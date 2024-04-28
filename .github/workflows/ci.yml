@@ -16,6 +16,11 @@ jobs:
       - name: Set environment variable
         run: echo "IMAGE_NAME=$(echo "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
       - name: Checkout code
         uses: actions/checkout@v3
 
@@ -80,6 +85,11 @@ jobs:
       - name: Set environment variable
         run: echo "IMAGE_NAME=$(echo "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
       - name: Checkout code
         uses: actions/checkout@v3
 
@@ -102,6 +112,9 @@ jobs:
 
             # Append environment variables directly to the docker.env file
             echo "DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/lof_main" >> docker.env
+            sudo echo "POSTGRES_HOST=${POSTGRES_HOST}" >> docker.env
+            sudo echo "POSTGRES_PORT=${POSTGRES_PORT}" >> docker.env
+            sudo echo "POSTGRES_DB=${POSTGRES_DB}" >> docker.env
             sudo echo "JWT_SECRET=${JWT_SECRET}" >> docker.env
             sudo echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> docker.env
             sudo echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> docker.env
