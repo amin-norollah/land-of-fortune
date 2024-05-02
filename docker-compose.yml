@@ -1,6 +1,8 @@
 services:
   web_api:
     image: psycho-realm:latest
+    env_file:
+      - .nofoz.env
     build:
       context: .
       dockerfile: Dockerfile
@@ -12,14 +14,21 @@ services:
       - DATABASE_URL=${DATABASE_URL}
     networks:
       - internal-network
-    restart: unless-stopped #restart automatically
+    restart: unless-stopped
     depends_on:
       - redis
       - postgresql
+    deploy:
+      resources:
+        limits:
+          memory: 512M # TODO: Limit based on server specs
+          cpus: '0.80' # TODO: Limit to 80% of 1 CPU
 
   redis:
     image: redis:7.4-alpine
     container_name: redis-db
+    env_file:
+      - .nofoz.env
     ports:
       - '127.0.0.1:6379:6379'
     environment:
@@ -28,9 +37,15 @@ services:
     networks:
       - internal-network
     restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 512M # TODO: Limit based on server specs
 
   postgresql:
     image: postgres:latest
+    env_file:
+      - .nofoz.env
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -40,6 +55,10 @@ services:
     networks:
       - internal-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M # TODO: Limit based on server specs
 
 networks:
   internal-network:

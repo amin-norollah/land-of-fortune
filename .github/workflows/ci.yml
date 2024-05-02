@@ -42,12 +42,6 @@ jobs:
             echo "--------------------------------------------"
             echo "⚠️ building application... ⚠️"        
             cd /var/www/psycho-realm
-            
-            if [ -f docker.env ]; then
-              echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File exists"
-            else
-              echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File does not exist"
-            fi
 
             echo "--------------------------------------------"
             echo "⚠️ Installing dependencies... ⚠️"
@@ -103,12 +97,6 @@ jobs:
             echo "⚠️ Installing dependencies... ⚠️"
             sudo npm install
 
-            if [ -f docker.env ]; then
-              echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File exists"
-            else
-              echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File does not exist"
-            fi
-
             echo "--------------------------------------------"
             echo "⚠️ Updating server environment variables ⚠️"
 
@@ -124,9 +112,6 @@ jobs:
 
             # rename main .nofoz.env file
             sudo mv docker.env .nofoz.env
-
-            # Reload the environment to apply changes
-            sudo source .nofoz.env
 
             # Set ownership of the file
             sudo chown -R www-data:www-data /var/www/psycho-realm
