@@ -27,7 +27,7 @@ jobs:
       - name: SSH into server and run the build process
         run: |
           echo "❗ Copying new files to the server... ❗"
-          scp -r -o StrictHostKeyChecking=no -P 1045 * .production.env ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/
+          scp -r -o StrictHostKeyChecking=no -P 1045 * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/
 
           echo "❗ Removing old files and building application... ❗"
           ssh -o StrictHostKeyChecking=no -p 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
@@ -43,7 +43,7 @@ jobs:
             echo "⚠️ building application... ⚠️"        
             cd /var/www/psycho-realm
             
-            if [ -f .production.env ]; then
+            if [ -f docker.env ]; then
               echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File exists"
             else
               echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File does not exist"
@@ -103,7 +103,7 @@ jobs:
             echo "⚠️ Installing dependencies... ⚠️"
             sudo npm install
 
-            if [ -f .production.env ]; then
+            if [ -f docker.env ]; then
               echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File exists"
             else
               echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File does not exist"
@@ -112,18 +112,18 @@ jobs:
             echo "--------------------------------------------"
             echo "⚠️ Updating server environment variables ⚠️"
 
-            # Append environment variables directly to the .production.env file
-            echo "DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/lof_main" >> .production.env
-            sudo echo "JWT_SECRET=${JWT_SECRET}" >> .production.env
-            sudo echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .production.env
-            sudo echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> .production.env
-            sudo echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .production.env
-            sudo echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .production.env
-            sudo echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}" >> .production.env
-            sudo echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> .production.env
+            # Append environment variables directly to the docker.env file
+            echo "DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/lof_main" >> docker.env
+            sudo echo "JWT_SECRET=${JWT_SECRET}" >> docker.env
+            sudo echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> docker.env
+            sudo echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> docker.env
+            sudo echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> docker.env
+            sudo echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> docker.env
+            sudo echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}" >> docker.env
+            sudo echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> docker.env
 
             # rename main .nofoz.env file
-            sudo mv .production.env .nofoz.env
+            sudo mv docker.env .nofoz.env
 
             # Reload the environment to apply changes
             sudo source .nofoz.env
