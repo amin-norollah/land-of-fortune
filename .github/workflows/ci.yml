@@ -43,6 +43,12 @@ jobs:
             echo "⚠️ building application... ⚠️"        
             cd /var/www/psycho-realm
             
+            if [ -f .production.env ]; then
+              echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File exists"
+            else
+              echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File does not exist"
+            fi
+
             echo "--------------------------------------------"
             echo "⚠️ Installing dependencies... ⚠️"
             sudo npm install
@@ -96,6 +102,12 @@ jobs:
             echo "--------------------------------------------"
             echo "⚠️ Installing dependencies... ⚠️"
             sudo npm install
+
+            if [ -f .production.env ]; then
+              echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File exists"
+            else
+              echo "⚠️⚠️⚠️⚠️⚠️⚠️⚠️ File does not exist"
+            fi
 
             echo "--------------------------------------------"
             echo "⚠️ Updating server environment variables ⚠️"
