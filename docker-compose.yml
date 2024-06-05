@@ -5,32 +5,17 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - target: 3000 # Container port
-        published: 0 # Host port (0 for dynamic)
-        protocol: tcp
-        mode: host
+      - '3000:3000'
     environment:
       - NODE_ENV=production
       - REDIS_PASSWORD=${REDIS_PASSWORD}
       - DATABASE_URL=${DATABASE_URL}
-    deploy:
-      replicas: 2
     networks:
       - internal-network
-    restart: unless-stopped #restart automatically\
+    restart: unless-stopped #restart automatically
     depends_on:
       - redis
       - postgresql
-
-  nginx:
-    image: nginx:latest
-    container_name: nginx
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf
-    ports:
-      - '8080:80'
-    networks:
-      - internal-network
 
   redis:
     image: redis:7.4-alpine
