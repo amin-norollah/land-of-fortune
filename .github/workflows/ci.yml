@@ -139,18 +139,18 @@ jobs:
             echo "--------------------------------------------"
             echo "⚠️ Cleaning up old Docker resources ⚠️"
 
-            # Prune images older than 6 hours (6 hours)
-            sudo docker image prune -af --filter "until=6h"
+            # Stop and remove all containers, networks, and orphaned containers
+            docker-compose down --remove-orphans
 
-            # Optionally, remove containers older than 6 hours (stopped containers)
-            sudo docker container prune -f --filter "until=6h"
+            # Remove images built locally by Docker Compose
+            docker-compose down --rmi local
 
-            # Optionally, remove networks older than 6 hours
-            sudo docker network prune -f --filter "until=6h"
+            # Prune only dangling resources that are not in use by any containers
+            sudo docker system prune --volumes -f --filter "until=6h"
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
-            sudo docker-compose down
+            sudo npm run docker-compose:down
 
             # Run docker-compose build, exit if it fails
             if ! sudo npm run docker-compose:build; then
