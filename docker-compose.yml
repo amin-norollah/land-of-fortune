@@ -23,7 +23,7 @@ services:
 
   ##########################
   redis:
-    image: redis:7.4-alpine
+    image: redis:7.4
     container_name: redis-db
     ports:
       - '127.0.0.1:6379:6379'
@@ -45,7 +45,7 @@ services:
 
   ##########################
   postgresql:
-    image: postgres:latest
+    image: postgres:17.0
     container_name: postgresql
     ports:
       - '5432:5432'
