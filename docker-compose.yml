@@ -50,6 +50,8 @@ services:
       - .nofoz.env
     volumes:
       - pgdata:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
     networks:
       - internal-network
     restart: unless-stopped
