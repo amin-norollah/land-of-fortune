@@ -103,10 +103,10 @@ jobs:
             echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}" >> .env.production
             echo "JWT_SECRET=${JWT_SECRET}" >> .env.production
             echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .env.production
-            echo "REFRESH_TOKEN_SECRET=${JWT_SECRET}" >> .env.production
+            echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> .env.production
             echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .env.production
             echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .env.production
-            echo "TELEGRAM_TOKEN=${JWT_SECRET}" >> .env.production
+            echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}" >> .env.production
             echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> .env.production
 
             # rename main .env file
