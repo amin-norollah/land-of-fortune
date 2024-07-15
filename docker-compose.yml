@@ -20,7 +20,7 @@ services:
     restart: unless-stopped #restart automatically\
     depends_on:
       - redis
-      - postgresql-db
+      - postgresql
 
   nginx:
     image: nginx:latest
@@ -44,7 +44,7 @@ services:
       - internal-network
     restart: always
 
-  postgresql-db:
+  postgresql:
     image: postgres:latest
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
