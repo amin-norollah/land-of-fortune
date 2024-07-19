@@ -99,7 +99,7 @@ jobs:
             echo "⚠️ Updating server environment variables ⚠️"
 
             # Append environment variables directly to the .env.production file
-            echo "POSTGRES_HOST=${POSTGRES_HOST}" >> .env.production
+            # echo "POSTGRES_HOST=${POSTGRES_HOST}" >> .env.production
             echo "POSTGRES_PORT=${POSTGRES_PORT}" >> .env.production
             echo "POSTGRES_DB=${POSTGRES_DB}" >> .env.production
             echo "POSTGRES_USER=${POSTGRES_USER}" >> .env.production
@@ -135,7 +135,7 @@ jobs:
             # docker system prune -af --volumes
 
             # Clean up stopped containers, networks, and volumes that are not in use
-            docker system prune -f --volumes
+            # docker system prune -f --volumes
 
             # Prune images older than 6 hours (6 hours)
             docker image prune -af --filter "until=6h"
