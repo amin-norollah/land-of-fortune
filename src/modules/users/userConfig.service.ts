@@ -1,0 +1,42 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaService } from 'src/shared/services/prisma.service';
+import { UsersConfig } from '@prisma/client';
+import { CreateUserConfigDto, UpdateUserConfigDto } from './dtos/userConfig.dto';
+import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { ConfigService } from 'src/shared/services/config.service';
+import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
+
+@Injectable()
+export class UsersConfigService {
+  cacheTTL: number = 30000;
+
+  constructor(
+    private prisma: PrismaService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly configService: ConfigService
+  ) {
+    this.cacheTTL = +configService.get<string>('USER_CACHE_TTL');
+  }
+
+  async findByUserId(user: IUserPayload): Promise<UsersConfig | null> {
+    //cache section
+    const cache = await this.cacheManager.get(user.username);
+    if (cache) return cache as UsersConfig;
+
+    //get user config and cache it
+    const config = this.prisma.usersConfig.findFirst({ where: { usersId: user.id } });
+    await this.cacheManager.set(user.username, config, this.cacheTTL);
+    return config;
+  }
+
+  async create(createDto: CreateUserConfigDto): Promise<UsersConfig> {
+    return this.prisma.usersConfig.create({ data: createDto });
+  }
+
+  async update(user: IUserPayload, configId: number, updateDto: UpdateUserConfigDto): Promise<UsersConfig> {
+    //remove if it is stored in the cache
+    this.cacheManager.del(user.username);
+
+    return this.prisma.usersConfig.update({ where: { id: configId, usersId: user.id }, data: updateDto });
+  }
+}

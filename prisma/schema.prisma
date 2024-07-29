@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // or other supported provider
+  url      = env("DATABASE_URL")
+}
+
+model Users {
+  id              String         @id @default(uuid())
+  telegramId      BigInt
+  telegramQueryId String
+  name            String
+  username        String
+  password        String?
+  coordinate      String
+  createdAt       DateTime       @default(now())
+  usersConfig     UsersConfig[]
+  scores          Scores[]
+  userFriends     Friends[]      @relation("userFriends")
+  refUserFriends  Friends[]      @relation("refUserFriends")
+  resource        Resource[]
+  userTasks       UserTasks[]
+  villages        Villages[]
+  countries       Countries[]
+  countryUsers    CountryUsers[]
+  mapConquer      MapConquers[]
+}
+
+model UsersConfig {
+  id      Int    @id @default(autoincrement())
+  prefix  String
+  image   String
+  level   Int
+  lang    String
+  usersId String
+  users   Users  @relation(fields: [usersId], references: [id])
+}
+
+model Scores {
+  id      Int    @id @default(autoincrement())
+  rank    Int
+  attack  Int
+  defense Int
+  usersId String
+  users   Users  @relation(fields: [usersId], references: [id])
+}
+
+model Friends {
+  id         Int    @id @default(autoincrement())
+  rate       Int
+  usersId    String
+  refUsersId String
+  users      Users  @relation("userFriends", fields: [usersId], references: [id])
+  refUsers   Users  @relation("refUserFriends", fields: [refUsersId], references: [id])
+}
+
+model Resource {
+  id              Int      @id @default(autoincrement())
+  amount          Int
+  rate            Int
+  maximum         Int
+  price           Int
+  updatedAt       DateTime @updatedAt
+  usersId         String
+  resourceTypesId Int
+
+  users         Users         @relation(fields: [usersId], references: [id])
+  resourceTypes ResourceTypes @relation(fields: [resourceTypesId], references: [id])
+}
+
+model ResourceTypes {
+  id               Int                @id @default(autoincrement())
+  name             String
+  resource         Resource[]
+  peopleReqs       PeopleReqs[]
+  buildingReqs     BuildingReqs[]
+  buildingGifts    BuildingGifts[]
+  mapTileResources MapTileResources[]
+}
+
+model Tasks {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String
+  value       String?
+  link        String?
+  command     String
+  time        DateTime
+  createdAt   DateTime    @default(now())
+  userTasks   UserTasks[]
+}
+
+model UserTasks {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  usersId   String
+  tasksId   Int
+  users     Users    @relation(fields: [usersId], references: [id])
+  tasks     Tasks    @relation(fields: [tasksId], references: [id])
+}
+
+model Villages {
+  id                           Int              @id @default(autoincrement())
+  title                        String
+  level                        Int
+  defense                      Int
+  coordinate                   String
+  createdAt                    DateTime         @default(now())
+  usersId                      String
+  users                        Users            @relation(fields: [usersId], references: [id])
+  villageAttacks_srcVillageId  VillageAttacks[] @relation("villageAttacks_srcVillageId")
+  villageAttacks_destVillageId VillageAttacks[] @relation("villageAttacks_destVillageId")
+  people                       People[]
+  buildings                    Buildings[]
+}
+
+model VillageAttacks {
+  id                  Int                   @id @default(autoincrement())
+  coordinate          String
+  time                DateTime
+  createAt            DateTime              @default(now())
+  srcVillageId        Int
+  destVillageId       Int
+  villages_src        Villages              @relation("villageAttacks_srcVillageId", fields: [srcVillageId], references: [id])
+  villages_dest       Villages              @relation("villageAttacks_destVillageId", fields: [destVillageId], references: [id])
+  villagePeopleAttack VillagePeopleAttack[]
+}
+
+model VillagePeopleAttack {
+  id              Int            @id @default(autoincrement())
+  num             Int
+  peopleId        Int
+  villageAttackId Int
+  people          People         @relation(fields: [peopleId], references: [id])
+  villageAttacks  VillageAttacks @relation(fields: [villageAttackId], references: [id])
+}
+
+model People {
+  id                  Int                   @id @default(autoincrement())
+  amount              Int
+  rate                Int
+  peopleTypesId       Int
+  villageId           Int
+  peopleTypes         PeopleTypes           @relation(fields: [peopleTypesId], references: [id])
+  villages            Villages              @relation(fields: [villageId], references: [id])
+  villagePeopleAttack VillagePeopleAttack[]
+}
+
+model PeopleTypes {
+  id            Int             @id @default(autoincrement())
+  name          String
+  factor        Int
+  attack        Int
+  defense       Int
+  speed         Int
+  time          Int
+  food          Int
+  people        People[]
+  peopleReqs    PeopleReqs[]
+  buildingReqs  BuildingReqs[]
+  buildingGifts BuildingGifts[]
+}
+
+model PeopleReqs {
+  id               Int             @id @default(autoincrement())
+  value            Int
+  peopleTypesId    Int
+  resourceTypesId  Int
+  peopleTypes      PeopleTypes     @relation(fields: [peopleTypesId], references: [id])
+  resourceTypes    ResourceTypes   @relation(fields: [resourceTypesId], references: [id])
+}
+
+model Buildings {
+  id             Int           @id @default(autoincrement())
+  mode           Boolean //for detect it is in progeress or not
+  level          Int
+  buildingTypeId Int
+  villageId      Int
+  buildingTypes  BuildingTypes @relation(fields: [buildingTypeId], references: [id])
+  villages       Villages      @relation(fields: [villageId], references: [id])
+}
+
+model BuildingTypes {
+  id            Int             @id @default(autoincrement())
+  name          String
+  factor        Int
+  time          Int
+  buildings     Buildings[]
+  buildingReqs  BuildingReqs[]
+  buildingGifts BuildingGifts[]
+}
+
+model BuildingReqs {
+  id               Int             @id @default(autoincrement())
+  value            Int
+  buildingTypesId  Int
+  resourceTypesId  Int?
+  peopleTypesId    Int?
+  buildingTypes    BuildingTypes   @relation(fields: [buildingTypesId], references: [id])
+  resourceTypes    ResourceTypes?  @relation(fields: [resourceTypesId], references: [id])
+  peopleTypes      PeopleTypes?    @relation(fields: [peopleTypesId], references: [id])
+}
+
+model BuildingGifts {
+  id               Int             @id @default(autoincrement())
+  value            Int
+  buildingTypesId  Int
+  resourceTypesId  Int?
+  peopleTypesId    Int?
+  buildingTypes    BuildingTypes   @relation(fields: [buildingTypesId], references: [id])
+  resourceTypes    ResourceTypes?  @relation(fields: [resourceTypesId], references: [id])
+  peopleTypes      PeopleTypes?    @relation(fields: [peopleTypesId], references: [id])
+}
+
+model Countries {
+  id           Int            @id @default(autoincrement())
+  title        String
+  level        Int
+  updatedAt    DateTime       @updatedAt
+  createdAt    DateTime       @default(now())
+  ownerId      String
+  users        Users          @relation(fields: [ownerId], references: [id])
+  countryUsers CountryUsers[]
+}
+
+model CountryUsers {
+  id        Int       @id @default(autoincrement())
+  countryId Int
+  userId    String
+  Country   Countries @relation(fields: [countryId], references: [id])
+  User      Users     @relation(fields: [userId], references: [id])
+}
+
+model Maps {
+  id        Int         @id @default(autoincrement())
+  title     String
+  createdAt DateTime
+  MapBlock  MapBlocks[]
+}
+
+model MapBlocks {
+  id         Int        @id @default(autoincrement())
+  coordinate String
+  mapId      Int
+  Map        Maps       @relation(fields: [mapId], references: [id])
+  MapTile    MapTiles[]
+}
+
+model MapTiles {
+  id              Int                @id @default(autoincrement())
+  coordinate      String
+  mapBlockId      Int
+  MapBlock        MapBlocks          @relation(fields: [mapBlockId], references: [id])
+  MapTileResource MapTileResources[]
+  MapConquer      MapConquers[]
+}
+
+model MapTileResources {
+  id               Int             @id @default(autoincrement())
+  value            String
+  resourceTypeId   Int
+  mapTileId        Int
+  ResourceType     ResourceTypes   @relation(fields: [resourceTypeId], references: [id])
+  MapTile          MapTiles        @relation(fields: [mapTileId], references: [id])
+}
+
+model MapConquers {
+  id        Int      @id @default(autoincrement())
+  mapTileId Int
+  userId    String
+  MapTile   MapTiles @relation(fields: [mapTileId], references: [id])
+  User      Users    @relation(fields: [userId], references: [id])
+}

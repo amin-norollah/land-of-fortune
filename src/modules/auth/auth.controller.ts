@@ -1,0 +1,73 @@
+import { Controller, Post, Body, UsePipes, UnauthorizedException } from '@nestjs/common';
+import { AuthService, RefreshTokenDto } from './auth.service';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { TelegramWebAppDataValidationPipe } from 'src/shared/pipes/telegram-web-app-data-validation/telegram-web-app-data-validation.pipe';
+import { TelegramWebAppDataDto } from '../users/dtos/telegramUser.dto';
+import { UsersService } from '../users/user.service';
+import { CreateUserDto } from '../users/dtos/user.dto';
+import { Users } from '@prisma/client';
+
+@ApiTags('auth')
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly userService: UsersService,
+    private readonly authService: AuthService
+  ) {}
+
+  /**
+   * logging in or creating a new user
+   *
+   */
+  @ApiOperation({
+    summary: 'Login or create new user',
+  })
+  @Post('login')
+  @UsePipes(TelegramWebAppDataValidationPipe) //validate the incoming TelegramWebAppDataDto
+  async loginOrCreateWithTelegram(@Body() telegramWebAppData: TelegramWebAppDataDto) {
+    let isNewUser = false;
+
+    //try to find the user by their Telegram ID
+    let user: Users | null = await this.userService.findByTelegramId(telegramWebAppData.user.id);
+
+    //if no user is found, create a new one
+    if (!user) {
+      isNewUser = true;
+      const createUser: CreateUserDto = {
+        name: `${telegramWebAppData.user.first_name} ${telegramWebAppData.user.last_name}`,
+        telegramId: telegramWebAppData.user.id,
+        telegramQueryId: telegramWebAppData.query_id,
+        username: telegramWebAppData.user.username,
+        coordinate: '1,1', //TODO: generate map and get coordinate
+      };
+      user = await this.userService.create(createUser);
+    }
+
+    //generate access and refresh tokens
+    const accessToken = await this.authService.generateJwtToken(user);
+    const refreshToken = await this.authService.generateRefreshTokens(user);
+    return { new: isNewUser, accessToken, refreshToken };
+  }
+
+  /**
+   * Refresh access token
+   *
+   */
+  @ApiOperation({
+    summary: 'Refresh access token',
+  })
+  @Post('refresh')
+  async refreshToken(@Body() refreshTokenDto: RefreshTokenDto) {
+    //verify the refresh token
+    try {
+      const userId = await this.authService.verifyRefreshToken(refreshTokenDto.refreshToken);
+      const user = await this.userService.findById(userId);
+
+      //generate new access and refresh tokens
+      const accessToken = await this.authService.generateJwtToken(user);
+      return { accessToken };
+    } catch (error) {
+      throw new UnauthorizedException(error.message);
+    }
+  }
+}

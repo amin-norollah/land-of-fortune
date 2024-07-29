@@ -1,0 +1,27 @@
+version: '3.9'
+
+services:
+  db:
+    image: docker.arvancloud.ir/postgres:latest
+    restart: always
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: lof_main
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      mynetwork:
+        ipv4_address: 172.16.238.10
+
+volumes:
+  postgres-data:
+
+networks:
+  mynetwork:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.16.238.0/24
