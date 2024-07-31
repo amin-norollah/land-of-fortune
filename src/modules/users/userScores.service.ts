@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Scores } from '@prisma/client';
 import { CreateUserScoresDto, UpdateUserScoresDto } from './dtos/userScores.dto';
-import { ScoreType } from 'src/shared/types/score.type';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { ConfigService } from 'src/shared/services/config.service';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
@@ -24,11 +23,11 @@ export class UsersScoreService {
    */
   async findByUserId(user: IUserPayload): Promise<Scores | null> {
     //cache section
-    const cache = await this.cacheManager.get(user.username);
+    const cache = await this.cacheManager.get('us-' + user.username);
     if (cache) return cache as Scores;
 
     const scores = this.prisma.scores.findFirst({ where: { usersId: user.id } });
-    await this.cacheManager.set(user.username, scores, this.cacheTTL);
+    await this.cacheManager.set('us-' + user.username, scores, this.cacheTTL);
     return scores;
   }
 
@@ -53,7 +52,7 @@ export class UsersScoreService {
     const updatedRank: UpdateUserScoresDto = { rank: newRank };
 
     //remove if it is stored in the cache
-    this.cacheManager.del(user.username);
+    await this.cacheManager.del('us-' + user.username);
 
     return this.prisma.scores.update({
       where: { id: currentScore.id, usersId: user.id },
@@ -64,7 +63,7 @@ export class UsersScoreService {
   /**
    *
    */
-  async updateScores(user: IUserPayload, newScore: { attack: ScoreType; defense: ScoreType }): Promise<Scores> {
+  async updateScores(user: IUserPayload, newScore: { attack?: number; defense?: number }): Promise<Scores> {
     const currentScore = await this.findByUserId(user);
     const updatedScore: UpdateUserScoresDto = {
       attack: this.calculateNewAverage(currentScore.attack, 120, newScore.attack),
@@ -72,7 +71,7 @@ export class UsersScoreService {
     };
 
     //remove if it is stored in the cache
-    this.cacheManager.del(user.username);
+    await this.cacheManager.del('us-' + user.username);
 
     return this.prisma.scores.update({
       where: { id: currentScore.id, usersId: user.id },
@@ -80,10 +79,9 @@ export class UsersScoreService {
     });
   }
 
-  private calculateNewAverage(avg: number, sequenceLength: number, type: ScoreType): number | undefined {
-    if (type === 'none') return undefined;
+  private calculateNewAverage(avg: number, sequenceLength: number, value: number | undefined): number | undefined {
+    if (!value) return undefined;
 
-    const value = type === 'win' ? 1 : -1;
-    return (avg * (sequenceLength - 1) + value) / sequenceLength;
+    return (avg * (sequenceLength - 1) + value + 1) / sequenceLength;
   }
 }

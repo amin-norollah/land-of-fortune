@@ -1,5 +1,31 @@
 {
-    "cSpell.words": [
-        "dtos",
-    ]
+  "cSpell.words": ["dtos"],
+  "todohighlight.keywords": [
+    "DEBUG:",
+    "REVIEW:",
+    {
+      "text": "NOTE:",
+      "color": "#006f75",
+      "backgroundColor": "#a1e1e3",
+      "overviewRulerColor": "grey"
+    },
+    {
+      "text": "HACK:",
+      "color": "#000",
+      "backgroundColor": "#a6a000",
+      "isWholeLine": false
+    },
+    {
+      "text": "TODO:",
+      "color": "#000",
+      "borderRadius": "2px",
+      "backgroundColor": "#a6a000"
+    },
+    {
+      "text": "todo:",
+      "color": "#000",
+      "borderRadius": "2px",
+      "backgroundColor": "#a6a000"
+    }
+  ]
 }

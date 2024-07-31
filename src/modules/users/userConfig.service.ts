@@ -20,12 +20,12 @@ export class UsersConfigService {
 
   async findByUserId(user: IUserPayload): Promise<UsersConfig | null> {
     //cache section
-    const cache = await this.cacheManager.get(user.username);
+    const cache = await this.cacheManager.get('uc-' + user.username);
     if (cache) return cache as UsersConfig;
 
     //get user config and cache it
     const config = this.prisma.usersConfig.findFirst({ where: { usersId: user.id } });
-    await this.cacheManager.set(user.username, config, this.cacheTTL);
+    await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
     return config;
   }
 
@@ -35,7 +35,7 @@ export class UsersConfigService {
 
   async update(user: IUserPayload, configId: number, updateDto: UpdateUserConfigDto): Promise<UsersConfig> {
     //remove if it is stored in the cache
-    this.cacheManager.del(user.username);
+    await this.cacheManager.del('uc-' + user.username);
 
     return this.prisma.usersConfig.update({ where: { id: configId, usersId: user.id }, data: updateDto });
   }

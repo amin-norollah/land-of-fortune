@@ -11,7 +11,7 @@ import { ResourceModule } from './modules/resource/resource.module';
 import { FriendsModule } from './modules/friends/friends.module';
 import { JwtStrategy } from './modules/auth/jwtStrategy';
 import { ConfigService } from './shared/services/config.service';
-import { CacheModule } from '@nestjs/cache-manager';
+import { CacheModule } from './modules/cache/cache.module';
 
 @Module({
   imports: [
@@ -23,10 +23,7 @@ import { CacheModule } from '@nestjs/cache-manager';
     ResourceModule,
     FriendsModule,
     TelegramBotModule,
-    CacheModule.register({
-      ttl: +process.env.DEFAULT_CACHE_TTL,
-      max: 100000,
-    }),
+    CacheModule,
   ],
   controllers: [AppController],
   providers: [JwtStrategy, ConfigService],

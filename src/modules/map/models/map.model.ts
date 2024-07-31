@@ -1,5 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Resources } from '../../resource/models/resource.model';
 
 export type MapItemCode =
   | 'fa1'
@@ -38,7 +37,7 @@ export class MapItemList {
 
 export class MapItem extends MapItemList {
   @ApiProperty()
-  resources: Resources;
+  resources: any; //Resources;
 }
 
 export class MapBlock {

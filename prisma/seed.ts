@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 const isDevelopment = true;
@@ -8,6 +8,14 @@ async function main() {
   if (isDevelopment)
     await prisma.users.createMany({
       data: [
+        {
+          telegramId: 5614989432,
+          telegramQueryId: '987654321',
+          name: 'Amin',
+          username: 'balrug',
+          password: '123',
+          coordinate: '1,1',
+        },
         {
           telegramId: 123456789,
           telegramQueryId: '987654321',
@@ -25,17 +33,83 @@ async function main() {
           coordinate: '6,6',
         },
         {
-          telegramId: 909013232,
-          telegramQueryId: '111222333',
-          name: 'Mike Jackson',
-          username: 'mikejackson',
+          telegramId: 951393734,
+          telegramQueryId: '384958272',
+          name: 'Jane Smith',
+          username: 'janesmith',
           password: '123',
-          coordinate: '2,8',
+          coordinate: '6,6',
         },
       ],
     });
 
   const users = isDevelopment ? await prisma.users.findMany() : [];
+
+  // Create user config
+  if (isDevelopment)
+    await prisma.usersConfig.createMany({
+      data: [
+        {
+          prefix: 'overlord',
+          image: 'w-5.png',
+          level: 5,
+          lang: 'en',
+          usersId: users[0].id,
+        },
+        {
+          prefix: 'king',
+          image: 'w-5.png',
+          level: 2,
+          lang: 'en',
+          usersId: users[1].id,
+        },
+        {
+          prefix: 'king',
+          image: 'w-5.png',
+          level: 3,
+          lang: 'en',
+          usersId: users[2].id,
+        },
+        {
+          prefix: 'king',
+          image: 'w-5.png',
+          level: 4,
+          lang: 'en',
+          usersId: users[3].id,
+        },
+      ],
+    });
+
+  // Create user scores
+  if (isDevelopment)
+    await prisma.scores.createMany({
+      data: [
+        {
+          rank: 10000,
+          attack: 1,
+          defense: 1,
+          usersId: users[0].id,
+        },
+        {
+          rank: 10000,
+          attack: 1,
+          defense: 1,
+          usersId: users[1].id,
+        },
+        {
+          rank: 10000,
+          attack: 1,
+          defense: 1,
+          usersId: users[2].id,
+        },
+        {
+          rank: 10000,
+          attack: 1,
+          defense: 1,
+          usersId: users[3].id,
+        },
+      ],
+    });
 
   // Create friends
   if (isDevelopment)
@@ -43,13 +117,13 @@ async function main() {
       data: [
         {
           rate: 4,
-          usersId: users[0].id,
-          refUsersId: users[1].id,
+          usersId: users[1].id,
+          refUsersId: users[0].id,
         },
         {
           rate: 3,
-          usersId: users[0].id,
-          refUsersId: users[2].id,
+          usersId: users[2].id,
+          refUsersId: users[0].id,
         },
       ],
     });
@@ -151,7 +225,8 @@ async function main() {
   await prisma.peopleTypes.createMany({
     data: [
       {
-        name: 'Worker',
+        name: 'worker',
+        type: false,
         factor: 1,
         attack: 0,
         defense: 2,
@@ -160,7 +235,8 @@ async function main() {
         food: 1,
       },
       {
-        name: 'Settler',
+        name: 'settler',
+        type: false,
         factor: 2.25,
         attack: 0,
         defense: 0,
@@ -169,7 +245,8 @@ async function main() {
         food: 1,
       },
       {
-        name: 'Scout',
+        name: 'scout',
+        type: true,
         factor: 1,
         attack: 40,
         defense: 10,
@@ -178,7 +255,8 @@ async function main() {
         food: 1,
       },
       {
-        name: 'Swordsman',
+        name: 'swordsman',
+        type: true,
         factor: 1,
         attack: 60,
         defense: 40,
@@ -187,7 +265,8 @@ async function main() {
         food: 1,
       },
       {
-        name: 'Axeman',
+        name: 'axeman',
+        type: true,
         factor: 1,
         attack: 65,
         defense: 35,
@@ -196,7 +275,8 @@ async function main() {
         food: 1,
       },
       {
-        name: 'Archer',
+        name: 'archer',
+        type: true,
         factor: 1,
         attack: 70,
         defense: 15,
@@ -205,7 +285,8 @@ async function main() {
         food: 1,
       },
       {
-        name: 'Cavalry',
+        name: 'cavalry',
+        type: true,
         factor: 1,
         attack: 80,
         defense: 60,
@@ -214,7 +295,8 @@ async function main() {
         food: 2,
       },
       {
-        name: 'Heavy Cavalry',
+        name: 'heavy cavalry',
+        type: true,
         factor: 1,
         attack: 90,
         defense: 70,
@@ -223,7 +305,8 @@ async function main() {
         food: 2,
       },
       {
-        name: 'Unemployed',
+        name: 'unemployed',
+        type: false,
         factor: 1,
         attack: 0,
         defense: 0,
@@ -235,41 +318,25 @@ async function main() {
   });
 
   // Create people
-  if (isDevelopment)
-    await prisma.people.createMany({
-      data: [
-        {
+  if (isDevelopment) {
+    const villages = await prisma.villages.findMany();
+    const peopleTypes = await prisma.peopleTypes.findMany();
+    const people = villages.flatMap((v) => {
+      return peopleTypes.map((t) => {
+        return {
           amount: 100,
+          block: 0,
           rate: 10,
-          peopleTypesId: 1,
-          villageId: 1,
-        },
-        {
-          amount: 22,
-          rate: 5,
-          peopleTypesId: 1,
-          villageId: 2,
-        },
-        {
-          amount: 5,
-          rate: 5,
-          peopleTypesId: 2,
-          villageId: 3,
-        },
-        {
-          amount: 12,
-          rate: 5,
-          peopleTypesId: 2,
-          villageId: 4,
-        },
-        {
-          amount: 8,
-          rate: 5,
-          peopleTypesId: 2,
-          villageId: 5,
-        },
-      ],
+          peopleTypesId: t.id,
+          villageId: v.id,
+        };
+      });
     });
+
+    await prisma.people.createMany({
+      data: people.flat(),
+    });
+  }
 
   // Create people requirements
   await prisma.peopleReqs.createMany({
@@ -1061,9 +1128,9 @@ async function main() {
   //   ],
   // });
 
-  console.log('✅✅✅✅✅✅✅✅✅');
+  console.log('✅✅✅✅✅✅✅✅✅✅✅');
   console.log('Data successfully added');
-  console.log('✅✅✅✅✅✅✅✅✅');
+  console.log('✅✅✅✅✅✅✅✅✅✅✅');
 }
 
 main()

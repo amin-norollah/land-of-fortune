@@ -1,0 +1,278 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from 'src/shared/services/prisma.service';
+import { BattleReport, BattleScores, CapturedPerson, DeadPerson, LootItem } from './dtos/battleReport';
+import { ScoreType } from 'src/shared/types/score.type';
+import { UsersScoreService } from '../users/userScores.service';
+import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
+import { VillageAttackWithPeople, VillagePeopleAttackWithPeople } from './dtos/villageAttack.dto';
+import { ResourceService } from '../resource/resource.service';
+import { UsersService } from '../users/user.service';
+import { People, Resource } from '@prisma/client';
+import { VillageWithPeople } from './dtos/village.dto';
+import { PeopleTypesService } from '../people/peopleTypes.service';
+import { PeopleTypes } from '../people/dtos/peopleTypes';
+import { PeopleService } from '../people/people.service';
+import { VillageService } from './village.service';
+
+@Injectable()
+export class BattleReportService {
+  constructor(
+    private prisma: PrismaService,
+    private readonly userService: UsersService,
+    private readonly userScoreService: UsersScoreService,
+    private readonly villageService: VillageService,
+    private readonly resourceService: ResourceService,
+    private readonly peopleService: PeopleService,
+    private readonly peopleTypesService: PeopleTypesService
+  ) {}
+
+  /**
+   * (if attacker requests)
+   * Calculates the attack process, updates scores, and applies punishment on the defender. Also generates a report as a JSON string.
+   *
+   * @async
+   * @param {IUserPayload} user - The user initiating the attack.
+   * @param {VillageAttackWithPeople} vilAttack - The details of the attack, including the source and destination villages.
+   * @returns {Promise<{ result: ScoreType, report: string }>} - An object containing the result of the attack (win or lose) and the battle report as a JSON string.
+   */
+  async reportFromAttacker(
+    user: IUserPayload,
+    vilAttack: VillageAttackWithPeople
+  ): Promise<{
+    result: ScoreType;
+    report: string;
+  }> {
+    //get all the people types
+    const peopleTypes = await this.peopleTypesService.findAll();
+
+    //find the defender's user and village
+    const desVillage: VillageWithPeople = await this.villageService.findWithoutCacheWithPeople(vilAttack.destVillageId);
+    const desUser = await this.getUser(desVillage.usersId);
+
+    //find the defender's resources
+    const desResources = await this.resourceService.findAll(desUser);
+
+    //calculate the battle report
+    const report: BattleReport = this.calculateAttack(vilAttack, desVillage, desResources.data, peopleTypes);
+
+    //update the scores for both the attacker and defender
+    this.userScoreService.updateScores(user, { attack: report.scores.attack });
+    this.userScoreService.updateScores(desUser, { attack: report.scores.defense });
+
+    //reduce the defender's resources
+    if (report.loots.length > 0) this.resourceService.updateLoots(desUser, 'sub', report.loots);
+
+    //reduce the defender's captives
+    if (report.captives.length > 0) this.peopleService.updateCaptives(desUser, desVillage.id, 'sub', report.captives);
+
+    //determine the result of the attack
+    const result: ScoreType = report.scores.attack > 0 ? 'win' : 'lose';
+    return { result: result, report: JSON.stringify(report) };
+  }
+
+  /**
+   * (if defender requests)
+   * Calculates the attack process, updates scores, and applies punishment on the defender. Also generates a report as a JSON string.
+   *
+   * @async
+   * @param {IUserPayload} user - The user initiating the attack.
+   * @param {VillageAttackWithPeople} vilAttack - The details of the attack, including the source and destination villages.
+   * @returns {Promise<{ result: ScoreType, report: string }>} - An object containing the result of the attack (win or lose) and the battle report as a JSON string.
+   */
+  async reportFromDefender(
+    user: IUserPayload,
+    vilAttack: VillageAttackWithPeople
+  ): Promise<{
+    result: ScoreType;
+    report: string;
+  }> {
+    //get all the people types
+    const peopleTypes = await this.peopleTypesService.findAll();
+
+    //find the attacker's user and village
+    const srcVillage = await this.villageService.findWithoutCache(vilAttack.srcVillageId);
+    const srcUser = await this.getUser(srcVillage.usersId);
+
+    //find the defender's village
+    const desVillage: VillageWithPeople = await this.villageService.findWithoutCacheWithPeople(vilAttack.destVillageId);
+
+    //find the defender's resources
+    const desResources = await this.resourceService.findAll(user);
+
+    //calculate the battle report
+    const report: BattleReport = this.calculateAttack(vilAttack, desVillage, desResources.data, peopleTypes);
+
+    //update the scores for both the attacker and defender
+    this.userScoreService.updateScores(srcUser, { attack: report.scores.attack });
+    this.userScoreService.updateScores(user, { attack: report.scores.defense });
+
+    //reduce the defender's resources
+    if (report.loots.length > 0) this.resourceService.updateLoots(user, 'sub', report.loots);
+
+    //reduce the defender's captives
+    if (report.captives.length > 0) this.peopleService.updateCaptives(user, desVillage.id, 'sub', report.captives);
+
+    //determine the result of the attack
+    const result: ScoreType = report.scores.attack > 0 ? 'win' : 'lose';
+
+    return { result: result, report: JSON.stringify(report) };
+  }
+
+  /**
+   * Handles the process of an attacker claiming the reward from a village attack.
+   *
+   * @param {IUserPayload} user - The user claiming the reward.
+   * @param {number} vilId - The ID of the village where the attack took place.
+   * @param {VillageAttackWithPeople} vilAttack - The details of the village attack.
+   */
+  async claimAttacker(user: IUserPayload, vilId: number, vilAttack: VillageAttackWithPeople) {
+    //get the battle report from the attack
+    const report: BattleReport = JSON.parse(vilAttack.report);
+
+    //release the available blocked people
+    const peopleBlocks: { release: number; dead: number; peopleId: number }[] = vilAttack.villagePeopleAttack.map(
+      (p) => {
+        const dead = report.dead.find((x) => x.peopleTypeId === p.people.peopleTypesId)?.num || 0;
+        return {
+          release: p.num,
+          dead: dead,
+          peopleId: p.peopleId,
+        };
+      }
+    );
+    await this.peopleService.releasePeople(user, vilId, peopleBlocks);
+
+    //add the captives to the winner
+    if (report.captives.length > 0) {
+      await this.peopleService.updateCaptives(user, vilId, 'add', report.captives);
+    }
+  }
+
+  /**
+   *
+   */
+  async getUser(userId: string) {
+    const tmp = await this.userService.findById(userId);
+    return { id: userId, username: tmp.username } as IUserPayload;
+  }
+
+  /**
+   *NOTE: main calculate method
+   */
+  private calculateAttack(
+    vilAttack: VillageAttackWithPeople,
+    desVil: VillageWithPeople,
+    desRes: Resource[],
+    peopleTypes: PeopleTypes[]
+  ): BattleReport {
+    //check capabilities
+    const allDefenseStrength =
+      desVil.defense +
+      desVil.people.reduce((total, people) => {
+        const type = peopleTypes.find((x) => x.id === people.peopleTypesId);
+        return total + (type.defense * people.amount - people.block);
+      }, 0);
+
+    const allAttackStrength = vilAttack.villagePeopleAttack.reduce((total, vilAttack) => {
+      const type = peopleTypes.find((x) => x.id === vilAttack.people.peopleTypesId);
+      return total + type.attack * vilAttack.num;
+    }, 0);
+
+    //score
+    const result = this.mapToRange(allAttackStrength - allDefenseStrength);
+    const scores: BattleScores = { attack: result, defense: -1 * result };
+
+    //dead
+    const dead: DeadPerson[] = this.calcDead(result, vilAttack.villagePeopleAttack);
+
+    //captives
+    const captives: CapturedPerson[] = this.calcCaptives(result, desVil.people, peopleTypes);
+
+    //loots
+    const loots: LootItem[] = this.calcLoots(result, desRes);
+
+    return {
+      scores,
+      loots,
+      captives,
+      dead,
+    };
+  }
+
+  /**
+   * Maps a given value to the range [-1, 1] by clamping
+   * the value to the range [-120, 120] and then scaling
+   * it accordingly.
+   */
+  private mapToRange(value: number): number {
+    const clampedValue = Math.max(-120, Math.min(120, value));
+    return clampedValue / 120;
+  }
+
+  /**
+   *
+   */
+  private calcDead(result: number, people: VillagePeopleAttackWithPeople[]): DeadPerson[] {
+    const margin = 0.3;
+    const percent = result > margin ? 0 : -1 * (result - margin) * 0.25;
+
+    if (percent > 0)
+      return people
+        .map((person) => {
+          return {
+            num: Math.floor(person.num * percent),
+            peopleTypeId: person.people.peopleTypesId,
+          };
+        })
+        .filter((x) => x.num > 0);
+    else return [];
+  }
+
+  /**
+   *
+   */
+  private calcCaptives(result: number, people: People[], peopleTypes: PeopleTypes[]): CapturedPerson[] {
+    const margin = 0.3;
+    const percent = result > -margin ? (result + margin) * 0.25 : 0;
+
+    const peopleType = peopleTypes;
+
+    const allPeople = people.reduce((total, people) => {
+      return total + people.amount;
+    }, 0);
+    if (percent > 0)
+      return people
+        .map((person) => {
+          const valid = peopleType.find((x) => x.id === person.peopleTypesId)?.type;
+          if (allPeople >= 65 && valid)
+            return {
+              num: Math.floor(person.amount * percent),
+              peopleTypeId: person.peopleTypesId,
+            };
+          else return { num: 0, peopleTypeId: 0 };
+        })
+        .filter((x) => x.num > 0);
+    else return [];
+  }
+
+  /**
+   *
+   */
+  private calcLoots(result: number, resource: Resource[]): LootItem[] {
+    const percent = Math.max(0, 0.5 * result);
+
+    if (percent > 0)
+      return resource
+        .map((res) => {
+          const amount = res.rate < res.amount ? res.rate : 0;
+          const rnd = Math.random() / 10;
+
+          return {
+            amount: Math.floor(amount * (percent + rnd)),
+            resourceTypesId: res.resourceTypesId,
+          };
+        })
+        .filter((x) => x.amount > 0);
+    else return [];
+  }
+}

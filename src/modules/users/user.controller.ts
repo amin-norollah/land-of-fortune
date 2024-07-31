@@ -67,8 +67,7 @@ export class UserController {
     @Param('id') id: number,
     @Body() updateUserConfigDto: UpdateUserConfigDto
   ): Promise<UsersConfig> {
-    const config = await this.userConfigService.update(user, id, updateUserConfigDto);
-    return config;
+    return this.userConfigService.update(user, id, updateUserConfigDto);
   }
 
   /**

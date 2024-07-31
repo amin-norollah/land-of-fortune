@@ -19,12 +19,19 @@ export class ResourceTypesService {
   /**
    *
    */
-  async findAll(): Promise<ResourceTypes[] | null> {
+  async findAll(): Promise<ResourceTypes[]> {
     //cache section
     const cache = await this.cacheManager.get('resourceTypes');
     if (cache) return cache as ResourceTypes[];
 
-    const resourceTypes = await this.prisma.resourceTypes.findMany({});
+    const resourceTypes = (await this.prisma.resourceTypes.findMany()).map((x) => {
+      return {
+        id: x.id,
+        name: x.name,
+      } as ResourceTypes;
+    });
     await this.cacheManager.set('resourceTypes', resourceTypes, this.cacheTTL);
+
+    return resourceTypes;
   }
 }

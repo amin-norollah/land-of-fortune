@@ -49,8 +49,9 @@ CREATE TABLE "Friends" (
 CREATE TABLE "Resource" (
     "id" SERIAL NOT NULL,
     "amount" INTEGER NOT NULL,
-    "rate" INTEGER NOT NULL,
+    "rate" DOUBLE PRECISION NOT NULL,
     "maximum" INTEGER NOT NULL,
+    "price" DOUBLE PRECISION NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "usersId" TEXT NOT NULL,
     "resourceTypesId" INTEGER NOT NULL,
@@ -64,15 +65,6 @@ CREATE TABLE "ResourceTypes" (
     "name" TEXT NOT NULL,
 
     CONSTRAINT "ResourceTypes_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "ResourceValues" (
-    "id" SERIAL NOT NULL,
-    "value" INTEGER NOT NULL,
-    "resourceId" INTEGER NOT NULL,
-
-    CONSTRAINT "ResourceValues_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -115,9 +107,9 @@ CREATE TABLE "Villages" (
 -- CreateTable
 CREATE TABLE "VillageAttacks" (
     "id" SERIAL NOT NULL,
-    "coordinate" TEXT NOT NULL,
     "time" TIMESTAMP(3) NOT NULL,
     "createAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "report" TEXT NOT NULL,
     "srcVillageId" INTEGER NOT NULL,
     "destVillageId" INTEGER NOT NULL,
 
@@ -138,7 +130,8 @@ CREATE TABLE "VillagePeopleAttack" (
 CREATE TABLE "People" (
     "id" SERIAL NOT NULL,
     "amount" INTEGER NOT NULL,
-    "rate" INTEGER NOT NULL,
+    "block" INTEGER NOT NULL,
+    "rate" DOUBLE PRECISION NOT NULL,
     "peopleTypesId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
 
@@ -165,7 +158,6 @@ CREATE TABLE "PeopleReqs" (
     "value" INTEGER NOT NULL,
     "peopleTypesId" INTEGER NOT NULL,
     "resourceTypesId" INTEGER NOT NULL,
-    "resourceValuesId" INTEGER,
 
     CONSTRAINT "PeopleReqs_pkey" PRIMARY KEY ("id")
 );
@@ -185,7 +177,7 @@ CREATE TABLE "Buildings" (
 CREATE TABLE "BuildingTypes" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
-    "factor" INTEGER NOT NULL,
+    "factor" DOUBLE PRECISION NOT NULL,
     "time" INTEGER NOT NULL,
 
     CONSTRAINT "BuildingTypes_pkey" PRIMARY KEY ("id")
@@ -198,7 +190,6 @@ CREATE TABLE "BuildingReqs" (
     "buildingTypesId" INTEGER NOT NULL,
     "resourceTypesId" INTEGER,
     "peopleTypesId" INTEGER,
-    "resourceValuesId" INTEGER,
 
     CONSTRAINT "BuildingReqs_pkey" PRIMARY KEY ("id")
 );
@@ -210,7 +201,6 @@ CREATE TABLE "BuildingGifts" (
     "buildingTypesId" INTEGER NOT NULL,
     "resourceTypesId" INTEGER,
     "peopleTypesId" INTEGER,
-    "resourceValuesId" INTEGER,
 
     CONSTRAINT "BuildingGifts_pkey" PRIMARY KEY ("id")
 );
@@ -269,7 +259,6 @@ CREATE TABLE "MapTileResources" (
     "value" TEXT NOT NULL,
     "resourceTypeId" INTEGER NOT NULL,
     "mapTileId" INTEGER NOT NULL,
-    "resourceValuesId" INTEGER,
 
     CONSTRAINT "MapTileResources_pkey" PRIMARY KEY ("id")
 );
@@ -282,6 +271,12 @@ CREATE TABLE "MapConquers" (
 
     CONSTRAINT "MapConquers_pkey" PRIMARY KEY ("id")
 );
+
+-- CreateIndex
+CREATE UNIQUE INDEX "UsersConfig_usersId_key" ON "UsersConfig"("usersId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Scores_usersId_key" ON "Scores"("usersId");
 
 -- AddForeignKey
 ALTER TABLE "UsersConfig" ADD CONSTRAINT "UsersConfig_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -300,9 +295,6 @@ ALTER TABLE "Resource" ADD CONSTRAINT "Resource_usersId_fkey" FOREIGN KEY ("user
 
 -- AddForeignKey
 ALTER TABLE "Resource" ADD CONSTRAINT "Resource_resourceTypesId_fkey" FOREIGN KEY ("resourceTypesId") REFERENCES "ResourceTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "ResourceValues" ADD CONSTRAINT "ResourceValues_resourceId_fkey" FOREIGN KEY ("resourceId") REFERENCES "Resource"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "UserTasks" ADD CONSTRAINT "UserTasks_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -338,9 +330,6 @@ ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_peopleTypesId_fkey" FOREIGN 
 ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_resourceTypesId_fkey" FOREIGN KEY ("resourceTypesId") REFERENCES "ResourceTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_resourceValuesId_fkey" FOREIGN KEY ("resourceValuesId") REFERENCES "ResourceValues"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "Buildings" ADD CONSTRAINT "Buildings_buildingTypeId_fkey" FOREIGN KEY ("buildingTypeId") REFERENCES "BuildingTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -356,9 +345,6 @@ ALTER TABLE "BuildingReqs" ADD CONSTRAINT "BuildingReqs_resourceTypesId_fkey" FO
 ALTER TABLE "BuildingReqs" ADD CONSTRAINT "BuildingReqs_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "BuildingReqs" ADD CONSTRAINT "BuildingReqs_resourceValuesId_fkey" FOREIGN KEY ("resourceValuesId") REFERENCES "ResourceValues"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "BuildingGifts" ADD CONSTRAINT "BuildingGifts_buildingTypesId_fkey" FOREIGN KEY ("buildingTypesId") REFERENCES "BuildingTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -366,9 +352,6 @@ ALTER TABLE "BuildingGifts" ADD CONSTRAINT "BuildingGifts_resourceTypesId_fkey" 
 
 -- AddForeignKey
 ALTER TABLE "BuildingGifts" ADD CONSTRAINT "BuildingGifts_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "BuildingGifts" ADD CONSTRAINT "BuildingGifts_resourceValuesId_fkey" FOREIGN KEY ("resourceValuesId") REFERENCES "ResourceValues"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Countries" ADD CONSTRAINT "Countries_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -390,9 +373,6 @@ ALTER TABLE "MapTileResources" ADD CONSTRAINT "MapTileResources_resourceTypeId_f
 
 -- AddForeignKey
 ALTER TABLE "MapTileResources" ADD CONSTRAINT "MapTileResources_mapTileId_fkey" FOREIGN KEY ("mapTileId") REFERENCES "MapTiles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "MapTileResources" ADD CONSTRAINT "MapTileResources_resourceValuesId_fkey" FOREIGN KEY ("resourceValuesId") REFERENCES "ResourceValues"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "MapConquers" ADD CONSTRAINT "MapConquers_mapTileId_fkey" FOREIGN KEY ("mapTileId") REFERENCES "MapTiles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

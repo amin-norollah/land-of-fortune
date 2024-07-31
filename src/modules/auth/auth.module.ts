@@ -7,17 +7,18 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { UsersService } from '../users/user.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { JwtGuard } from './jwt.guard';
-dotenv.config();
+import { CacheModule } from '../cache/cache.module';
 
 @Module({
-  controllers: [AuthController],
-  providers: [AuthService, ConfigService, UsersService, PrismaService, JwtGuard],
   imports: [
     JwtModule.register({
       secret: process.env.JWT_CONSTANT,
       signOptions: { expiresIn: process.env.JWT_EXPIRATION_TIME },
     }),
+    CacheModule,
   ],
   exports: [JwtModule],
+  controllers: [AuthController],
+  providers: [AuthService, ConfigService, UsersService, PrismaService, JwtGuard],
 })
 export class AuthModule {}
