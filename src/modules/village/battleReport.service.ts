@@ -129,8 +129,6 @@ export class BattleReportService {
     //get the battle report from the attack
     const report: BattleReport = JSON.parse(vilAttack.report);
 
-    console.log(report);
-
     //release the available blocked people
     const peopleBlocks: { release: number; dead: number; peopleId: number }[] = vilAttack.villagePeopleAttack.map(
       (p) => {

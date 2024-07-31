@@ -49,7 +49,6 @@ export class VillageController {
     @Param('id') viId: number,
     @Query() query
   ): Promise<Villages> {
-    console.log('query.name', query);
     if (query.name.length > 20) {
       throw new BadRequestException('Name must be limited to a maximum of 20 characters');
     }
