@@ -129,6 +129,8 @@ export class BattleReportService {
     //get the battle report from the attack
     const report: BattleReport = JSON.parse(vilAttack.report);
 
+    console.log(report);
+
     //release the available blocked people
     const peopleBlocks: { release: number; dead: number; peopleId: number }[] = vilAttack.villagePeopleAttack.map(
       (p) => {
@@ -145,6 +147,11 @@ export class BattleReportService {
     //add the captives to the winner
     if (report.captives.length > 0) {
       await this.peopleService.updateCaptives(user, vilId, 'add', report.captives);
+    }
+
+    //add the resource to the winner
+    if (report.loots.length > 0) {
+      await this.resourceService.updateLoots(user, 'add', report.loots);
     }
   }
 

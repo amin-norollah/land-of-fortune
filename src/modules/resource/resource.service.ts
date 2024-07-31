@@ -286,8 +286,7 @@ export class ResourceService {
               : Math.max(newAmount - loot.amount, 0);
         }
       }
-
-      return newAmount;
     }
+    return newAmount;
   }
 }

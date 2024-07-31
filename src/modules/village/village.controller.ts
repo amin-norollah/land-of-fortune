@@ -71,7 +71,7 @@ export class VillageController {
     @Body() body: BodyVillageAttackDto
   ): Promise<VillageAttacks> {
     //check if num people to attack available
-    const allPeople = await this.peopleService.findAll(user, body.srcVillageId);
+    const allPeople = await this.peopleService.findAll(user, +body.srcVillageId);
     for (const agent of body.agents) {
       const peo = allPeople.data.find((x) => x.id === agent.peopleId);
       if (peo.amount - peo.block < agent.num) {
@@ -145,7 +145,7 @@ export class VillageController {
 
     for (const d of dest) {
       if (d.time <= now && d.report === '') {
-        const attack: VillageAttackWithPeople = await this.vilAttackService.findOne(d.id);
+        const attack: VillageAttackWithPeople = await this.vilAttackService.findOne(+d.id);
         const { result, report } = await this.battleReportService.reportFromDefender(user, attack);
         d.report = report;
         await this.vilAttackService.update(d.id, {
@@ -170,12 +170,17 @@ export class VillageController {
     @Param('vilId') vilId: number,
     @Param('attackId') attackId: number
   ): Promise<void> {
-    const villageAttack: VillageAttackWithPeople = await this.vilAttackService.findOne(attackId);
+    const villageAttack: VillageAttackWithPeople = await this.vilAttackService.findOne(+attackId);
 
+    //guard
     if (villageAttack.claim || villageAttack.report === '') {
       throw new BadRequestException('The request is not valid');
     }
 
-    await this.battleReportService.claimAttacker(user, vilId, villageAttack);
+    //claim all rewards
+    await this.battleReportService.claimAttacker(user, +vilId, villageAttack);
+
+    //update claim to true
+    this.vilAttackService.update(villageAttack.id, { claim: true });
   }
 }
