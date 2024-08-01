@@ -70,4 +70,5 @@ export class AuthController {
       throw new UnauthorizedException(error.message);
     }
   }
+
 }
