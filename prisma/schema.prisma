@@ -107,6 +107,7 @@ model Villages {
   title                        String
   level                        Int
   defense                      Int
+  traps                        Int
   coordinate                   String
   createdAt                    DateTime         @default(now())
   usersId                      String

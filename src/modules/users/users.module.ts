@@ -7,10 +7,19 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { UsersConfigService } from './userConfig.service';
 import { UsersScoreService } from './userScores.service';
 import { CacheModule } from '../cache/cache.module';
+import { GeneralService } from 'src/shared/services/general.service';
 
 @Module({
   imports: [CacheModule],
   controllers: [UserController],
-  providers: [UsersService, UsersConfigService, UsersScoreService, PrismaService, JwtService, ConfigService],
+  providers: [
+    GeneralService,
+    UsersService,
+    UsersConfigService,
+    UsersScoreService,
+    PrismaService,
+    JwtService,
+    ConfigService,
+  ],
 })
 export class UsersModule {}

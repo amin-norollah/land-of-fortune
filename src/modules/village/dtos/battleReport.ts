@@ -1,8 +1,14 @@
 export class BattleReport {
   scores: BattleScores;
-  loots: LootItem[];
-  captives: CapturedPerson[];
-  dead: DeadPerson[];
+  attacker: {
+    loots: LootItem[];
+    captives: CapturedPerson[];
+    dead: DeadPerson[];
+  };
+  defender: {
+    captives: CapturedPerson[];
+    dead: DeadPerson[];
+  };
 }
 
 export interface BattleScores {

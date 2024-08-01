@@ -5,6 +5,7 @@ import { CreateUserScoresDto, UpdateUserScoresDto } from './dtos/userScores.dto'
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { ConfigService } from 'src/shared/services/config.service';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
+import { GeneralService } from 'src/shared/services/general.service';
 
 @Injectable()
 export class UsersScoreService {
@@ -13,6 +14,7 @@ export class UsersScoreService {
   constructor(
     private prisma: PrismaService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly generalService: GeneralService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('SCORE_CACHE_TTL');
@@ -61,13 +63,13 @@ export class UsersScoreService {
   }
 
   /**
-   *
+   * updates from battle report service
    */
   async updateScores(user: IUserPayload, newScore: { attack?: number; defense?: number }): Promise<Scores> {
     const currentScore = await this.findByUserId(user);
     const updatedScore: UpdateUserScoresDto = {
-      attack: this.calculateNewAverage(currentScore.attack, 120, newScore.attack),
-      defense: this.calculateNewAverage(currentScore.defense, 120, newScore.defense),
+      attack: this.generalService.calculateNewAverage(currentScore.attack, 120, newScore.attack),
+      defense: this.generalService.calculateNewAverage(currentScore.defense, 120, newScore.defense),
     };
 
     //remove if it is stored in the cache
@@ -77,11 +79,5 @@ export class UsersScoreService {
       where: { id: currentScore.id, usersId: user.id },
       data: updatedScore,
     });
-  }
-
-  private calculateNewAverage(avg: number, sequenceLength: number, value: number | undefined): number | undefined {
-    if (!value) return undefined;
-
-    return (avg * (sequenceLength - 1) + value + 1) / sequenceLength;
   }
 }

@@ -116,26 +116,48 @@ export class PeopleService {
   async updateCaptives(
     user: IUserPayload,
     vilId: number,
-    action: 'add' | 'sub',
-    captured: CapturedPerson[]
+    captured: {
+      add: CapturedPerson[];
+      sub: CapturedPerson[];
+    }
   ): Promise<void> {
     const now = new Date();
 
-    const updates = await Promise.all(
-      captured.map(async (cap) => {
-        const peo = await this.findOneByPeopleTypeId(user, vilId, cap.peopleTypeId);
+    //create a Map to store the updates
+    const updatesMap = new Map<number, { id: number; amount: number; updatedAt: Date }>();
+    let newAmount = 0;
+    //process the 'add' updates
+    for (const cap of captured.add) {
+      const peo = await this.findOneByPeopleTypeId(user, vilId, cap.peopleTypeId);
+      newAmount = peo.amount + cap.num;
 
-        const newAmount = action === 'add' ? peo.amount + cap.num : Math.max(peo.amount - cap.num, 0);
+      updatesMap.set(peo.id, {
+        id: peo.id,
+        amount: newAmount,
+        updatedAt: now,
+      });
+    }
 
-        return {
+    //process the 'sub' updates
+    for (const cap of captured.sub) {
+      const peo = await this.findOneByPeopleTypeId(user, vilId, cap.peopleTypeId);
+
+      //if the 'id' already exists in the Map, update the 'amount'
+      if (updatesMap.has(peo.id)) {
+        updatesMap.get(peo.id).amount = Math.max(updatesMap.get(peo.id).amount - cap.num, 0);
+      } else {
+        newAmount = Math.max(peo.amount - cap.num, 0);
+
+        updatesMap.set(peo.id, {
           id: peo.id,
           amount: newAmount,
           updatedAt: now,
-        };
-      })
-    );
+        });
+      }
+    }
 
-    // update parallel
+    //update the database in parallel
+    const updates = [...updatesMap.values()];
     await Promise.all(
       updates.map(async (update) => {
         const { id, amount, updatedAt } = update;

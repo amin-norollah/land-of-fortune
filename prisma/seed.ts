@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 const isDevelopment = true;
@@ -187,6 +187,7 @@ async function main() {
           title: 'Village 1',
           level: 5,
           defense: 0,
+          traps: 5,
           coordinate: '1,1',
           usersId: users[0].id,
         },
@@ -194,6 +195,7 @@ async function main() {
           title: 'Village 2',
           level: 2,
           defense: 0,
+          traps: 5,
           coordinate: '2,3',
           usersId: users[0].id,
         },
@@ -201,6 +203,7 @@ async function main() {
           title: 'Village 3',
           level: 2,
           defense: 0,
+          traps: 5,
           coordinate: '-2,1',
           usersId: users[0].id,
         },
@@ -208,6 +211,7 @@ async function main() {
           title: 'Village 4',
           level: 2,
           defense: 0,
+          traps: 5,
           coordinate: '6,6',
           usersId: users[1].id,
         },
@@ -215,6 +219,7 @@ async function main() {
           title: 'Village 5',
           level: 2,
           defense: 0,
+          traps: 5,
           coordinate: '2,8',
           usersId: users[2].id,
         },

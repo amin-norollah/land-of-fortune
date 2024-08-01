@@ -97,6 +97,7 @@ CREATE TABLE "Villages" (
     "title" TEXT NOT NULL,
     "level" INTEGER NOT NULL,
     "defense" INTEGER NOT NULL,
+    "trapes" INTEGER NOT NULL,
     "coordinate" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "usersId" TEXT NOT NULL,
@@ -109,6 +110,7 @@ CREATE TABLE "VillageAttacks" (
     "id" SERIAL NOT NULL,
     "time" TIMESTAMP(3) NOT NULL,
     "createAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "claim" BOOLEAN NOT NULL,
     "report" TEXT NOT NULL,
     "srcVillageId" INTEGER NOT NULL,
     "destVillageId" INTEGER NOT NULL,
@@ -122,6 +124,7 @@ CREATE TABLE "VillagePeopleAttack" (
     "num" INTEGER NOT NULL,
     "peopleId" INTEGER NOT NULL,
     "villageAttackId" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "VillagePeopleAttack_pkey" PRIMARY KEY ("id")
 );
@@ -132,6 +135,7 @@ CREATE TABLE "People" (
     "amount" INTEGER NOT NULL,
     "block" INTEGER NOT NULL,
     "rate" DOUBLE PRECISION NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
     "peopleTypesId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
 
@@ -142,6 +146,7 @@ CREATE TABLE "People" (
 CREATE TABLE "PeopleTypes" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
+    "type" BOOLEAN NOT NULL,
     "factor" INTEGER NOT NULL,
     "attack" INTEGER NOT NULL,
     "defense" INTEGER NOT NULL,
@@ -167,6 +172,7 @@ CREATE TABLE "Buildings" (
     "id" SERIAL NOT NULL,
     "mode" BOOLEAN NOT NULL,
     "level" INTEGER NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
     "buildingTypeId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
 
