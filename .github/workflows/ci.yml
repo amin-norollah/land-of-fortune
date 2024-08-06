@@ -137,14 +137,14 @@ jobs:
             # Clean up stopped containers, networks, and volumes that are not in use
             docker system prune -f --volumes
 
-            # Prune images older than 2 days (48 hours)
-            docker image prune -af --filter "until=48h"
+            # Prune images older than 6 hours (6 hours)
+            docker image prune -af --filter "until=6h"
 
-            # Optionally, remove containers older than 2 days (stopped containers)
-            docker container prune -f --filter "until=48h"
+            # Optionally, remove containers older than 6 hours (stopped containers)
+            docker container prune -f --filter "until=6h"
 
-            # Optionally, remove networks older than 2 days
-            docker network prune -f --filter "until=48h"
+            # Optionally, remove networks older than 6 hours
+            docker network prune -f --filter "until=6h"
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"

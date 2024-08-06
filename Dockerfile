@@ -13,13 +13,15 @@ RUN npm ci
 # Copy
 COPY . .
 
-# Build
-RUN npm run prisma:generate
-RUN npm run build
-
 # Copy the .env file and set permissions
 COPY .env /usr/pr_backend/.env
 RUN chown node:node /usr/pr_backend/.env
+RUN chown node:node /usr/pr_backend/prisma
+RUN chown node:node /usr/pr_backend/src
+
+# Build
+RUN npm run prisma:generate
+RUN npm run build
 
 # Use the node user from the image (instead of the root user)
 USER node
