@@ -97,28 +97,32 @@ jobs:
 
             echo "--------------------------------------------"
             echo "⚠️ Updating server environment variables ⚠️"
-            # Backup the existing /etc/environment file
-            sudo cp /etc/environment /etc/environment.bak
 
             # Append environment variables directly to the .env.production file
-            echo "POSTGRES_HOST=${ POSTGRES_HOST }" >> .env.production
-            echo "POSTGRES_PORT=${ POSTGRES_PORT }" >> .env.production
-            echo "POSTGRES_DB=${ POSTGRES_DB }" >> .env.production
-            echo "POSTGRES_USER=${ POSTGRES_USER }" >> .env.production
-            echo "POSTGRES_PASSWORD=${ POSTGRES_PASSWORD }" >> .env.production
-            echo "JWT_SECRET=${ JWT_SECRET }" >> .env.production
-            echo "JWT_EXPIRATION_TIME=${ JWT_EXPIRATION_TIME }" >> .env.production
-            echo "REFRESH_TOKEN_SECRET=${ JWT_SECRET }" >> .env.production
-            echo "REFRESH_TOKEN_EXPIRATION_TIME=${ REFRESH_TOKEN_EXPIRATION_TIME }" >> .env.production
-            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${ REFRESH_TOKEN_EXPIRATION_SPAN }" >> .env.production
-            echo "TELEGRAM_TOKEN=${ JWT_SECRET }" >> .env.production
-            echo "REDIS_PASSWORD=${ REDIS_PASSWORD }" >> .env.production
+            echo "POSTGRES_HOST=${POSTGRES_HOST}" >> .env.production
+            echo "POSTGRES_PORT=${POSTGRES_PORT}" >> .env.production
+            echo "POSTGRES_DB=${POSTGRES_DB}" >> .env.production
+            echo "POSTGRES_USER=${POSTGRES_USER}" >> .env.production
+            echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}" >> .env.production
+            echo "JWT_SECRET=${JWT_SECRET}" >> .env.production
+            echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .env.production
+            echo "REFRESH_TOKEN_SECRET=${JWT_SECRET}" >> .env.production
+            echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .env.production
+            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .env.production
+            echo "TELEGRAM_TOKEN=${JWT_SECRET}" >> .env.production
+            echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> .env.production
 
             # rename main .env file
             mv .env.production .env
 
             # Reload the environment to apply changes
-            source /etc/environment
+            source .env
+
+            # Set ownership of the file
+            sudo chown ${{ secrets.SSH_USER }}:docker .env
+
+            # Set permissions to allow only the owner and Docker to read/write the .env file
+            sudo chmod 640 .env
             
             echo "Environment variables written and secured."
 
@@ -132,6 +136,7 @@ jobs:
             echo "⚠️ Restarting Docker ⚠️"
             docker-compose down
 
+            # Run docker-compose build, exit if it fails
             if ! npm run docker-compose:build; then
               echo "❌ Error during Docker build. Exiting. ❌"
               exit 1
