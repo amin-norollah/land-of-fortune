@@ -12,6 +12,9 @@ import { FriendsModule } from './modules/friends/friends.module';
 import { JwtStrategy } from './modules/auth/jwtStrategy';
 import { ConfigService } from './shared/services/config.service';
 import { CacheModule } from './modules/cache/cache.module';
+import { ConfigModule } from './modules/config/config.module';
+import { BuildingsModule } from './modules/buildings/buildings.module';
+import { PeopleModule } from './modules/people/people.module';
 
 @Module({
   imports: [
@@ -24,6 +27,9 @@ import { CacheModule } from './modules/cache/cache.module';
     FriendsModule,
     TelegramBotModule,
     CacheModule,
+    BuildingsModule,
+    ConfigModule,
+    PeopleModule,
   ],
   controllers: [AppController],
   providers: [JwtStrategy, ConfigService],

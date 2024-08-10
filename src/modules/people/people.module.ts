@@ -7,10 +7,27 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { PeopleTypesService } from './peopleTypes.service';
 import { GeneralService } from 'src/shared/services/general.service';
+import { PeopleReqsService } from './peopleReqs.service';
+import { ResourceService } from '../resource/resource.service';
+import { ResourceTypesService } from '../resource/resourceTypes.service';
+import { FriendsService } from '../friends/friends.service';
+import { PeopleQueueService } from './peopleQueue.service';
 
 @Module({
   imports: [CacheModule],
   controllers: [PeopleController],
-  providers: [PeopleService, PeopleTypesService, PrismaService, ConfigService, JwtService, GeneralService],
+  providers: [
+    PeopleService,
+    PeopleTypesService,
+    PeopleQueueService,
+    PrismaService,
+    ConfigService,
+    JwtService,
+    GeneralService,
+    PeopleReqsService,
+    ResourceService,
+    ResourceTypesService,
+    FriendsService,
+  ],
 })
 export class PeopleModule {}

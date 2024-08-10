@@ -6,6 +6,8 @@ export class CreateInputUserConfigDto {
   image: string;
   @ApiProperty()
   lang: string;
+  @ApiProperty()
+  prefix: string;
 }
 
 export class CreateUserConfigDto {

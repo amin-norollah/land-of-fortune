@@ -5,8 +5,10 @@ import { JwtGuard } from '../auth/jwt.guard';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { UsersConfigService } from './userConfig.service';
 import { CreateInputUserConfigDto, CreateUserConfigDto, UpdateUserConfigDto } from './dtos/userConfig.dto';
-import { Scores, UsersConfig } from '@prisma/client';
+import { UsersConfig } from '@prisma/client';
 import { UsersScoreService } from './userScores.service';
+import { UsersService } from './user.service';
+import { UserPrefix } from 'src/shared/types/userPrefix.type';
 
 @ApiTags('users')
 @Controller('users')
@@ -14,6 +16,7 @@ import { UsersScoreService } from './userScores.service';
 @ApiBearerAuth()
 export class UserController {
   constructor(
+    private readonly usersService: UsersService,
     private readonly userConfigService: UsersConfigService,
     private readonly scoreService: UsersScoreService
   ) {}
@@ -22,11 +25,26 @@ export class UserController {
    *
    */
   @ApiOperation({
-    summary: 'Get user config',
+    summary: 'Get user config and scores',
   })
   @Get('config')
   async getConfig(@UserPayload() user: IUserPayload) {
-    return await this.userConfigService.findByUserId(user);
+    const _user = await this.usersService.findById(user.id);
+
+    const config = await this.userConfigService.findByUserId(user);
+
+    let scores = await this.scoreService.findByUserId(user);
+    if (!scores) scores = await this.scoreService.create(user.id);
+
+    return {
+      user: {
+        name: _user.name,
+        username: _user.username,
+        coordinate: _user.coordinate,
+      },
+      config,
+      scores,
+    };
   }
 
   /**
@@ -44,7 +62,7 @@ export class UserController {
 
     if (!config) {
       const createUserConfig: CreateUserConfigDto = {
-        prefix: 'overlord',
+        prefix: body.prefix as UserPrefix,
         image: body.image,
         level: 1,
         lang: body.lang,
@@ -69,70 +87,4 @@ export class UserController {
   ): Promise<UsersConfig> {
     return this.userConfigService.update(user, id, updateUserConfigDto);
   }
-
-  /**
-   *
-   */
-  @ApiOperation({
-    summary: 'Get user scores',
-  })
-  @Get('scores')
-  async getUserScores(@UserPayload() user: IUserPayload): Promise<Scores> {
-    let scores = await this.scoreService.findByUserId(user);
-
-    if (!scores) scores = await this.scoreService.create(user.id);
-
-    return scores;
-  }
-
-  // @ApiOperation({
-  //   summary: 'Get user',
-  // })
-  // @Get()
-  // async getAllUsers(): Promise<CustomResponse<UserResponseDto[]>> {
-  //   const users = await this.userService.getAllUsers();
-  //   return this.successResponse(users.map((user) => this.toUserResponseDto(user)));
-  // }
-
-  // @ApiOperation({
-  //   summary: 'Get user',
-  // })
-  // @Get(':id')
-  // async getUserById(@Param('id') id: number): Promise<CustomResponse<UserResponseDto>> {
-  //   const user = await this.userService.getUserById(id);
-  //   return this.successResponse(this.toUserResponseDto(user));
-  // }
-
-  // @ApiOperation({
-  //   summary: 'Get user',
-  // })
-  // @Post()
-  // async createUser(@Body() createUserDto: CreateUserDto): Promise<CustomResponse<UserResponseDto>> {
-  //   const user = await this.userService.createUser(createUserDto);
-  //   return this.successResponse(this.toUserResponseDto(user));
-  // }
-
-  // @ApiOperation({
-  //   summary: 'Get user',
-  // })
-  // @Put(':id')
-  // async updateUser(
-  //   @Param('id') id: number,
-  //   @Body() updateUserDto: UpdateUserDto
-  // ): Promise<CustomResponse<UserResponseDto>> {
-  //   const user = await this.userService.updateUser(id, updateUserDto);
-  //   return this.successResponse(this.toUserResponseDto(user));
-  // }
-
-  // private toUserResponseDto(user: User): UserResponseDto {
-  //   return {
-  //     id: user.id,
-  //     name: user.name,
-  //     telegramId: user.telegramId,
-  //     username: user.username,
-  //     coordinate: user.coordinate,
-  //     createdAt: user.createdAt,
-  //     updatedAt: user.updatedAt,
-  //   };
-  // }
 }

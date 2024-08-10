@@ -24,7 +24,7 @@ export class UsersConfigService {
     if (cache) return cache as UsersConfig;
 
     //get user config and cache it
-    const config = this.prisma.usersConfig.findFirst({ where: { usersId: user.id } });
+    const config = await this.prisma.usersConfig.findFirst({ where: { usersId: user.id } });
     await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
     return config;
   }

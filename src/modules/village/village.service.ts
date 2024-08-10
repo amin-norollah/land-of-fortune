@@ -5,6 +5,7 @@ import { PrismaService } from 'src/shared/services/prisma.service';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Villages } from '@prisma/client';
 import { CreateVillageDto, UpdateVillageDto } from './dtos/village.dto';
+import { PeopleService } from '../people/people.service';
 
 @Injectable()
 export class VillageService {
@@ -13,7 +14,8 @@ export class VillageService {
   constructor(
     private prisma: PrismaService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly peopleService: PeopleService
   ) {
     this.cacheTTL = +configService.get<string>('VILLAGE_CACHE_TTL');
   }
@@ -28,7 +30,7 @@ export class VillageService {
   /**
    *
    */
-  async findOne(user: IUserPayload, vilId: number): Promise<Villages> {
+  async findOne(user: IUserPayload, vilId: number): Promise<Villages | undefined> {
     const village = (await this.findAll(user)).find((x) => x.id === vilId);
 
     return village;
@@ -48,6 +50,7 @@ export class VillageService {
         usersId: user.id,
       },
     });
+
     await this.cacheManager.set('vil-' + user.username, village, this.cacheTTL);
     return village;
   }
@@ -75,6 +78,7 @@ export class VillageService {
 
   /**
    * TODO: map should create new village
+   * TODO: user should create first village of user
    */
   async create(user: IUserPayload, createDto: CreateVillageDto): Promise<Villages> {
     await this.cacheManager.del('vil-' + user.username);

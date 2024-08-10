@@ -125,7 +125,7 @@ export class BattleReportService {
 
     //reduce the defender's captives
     if (report.attacker.captives.length > 0 || report.defender.captives.length > 0) {
-      await this.peopleService.updateCaptives(user, village.id, {
+      await this.peopleService.updateCaptives(village.id, {
         add: report.defender.captives,
         sub: report.attacker.captives,
       });
@@ -140,7 +140,7 @@ export class BattleReportService {
         peopleId: p.id,
       };
     });
-    await this.peopleService.releasePeople(user, village.id, peopleDeads);
+    await this.peopleService.releasePeople(village.id, peopleDeads);
   }
 
   /**
@@ -165,11 +165,11 @@ export class BattleReportService {
         };
       }
     );
-    await this.peopleService.releasePeople(user, vilId, peopleBlocks);
+    await this.peopleService.releasePeople(vilId, peopleBlocks);
 
     //add the captives to the winner
     if (report.attacker.captives.length > 0) {
-      await this.peopleService.updateCaptives(user, vilId, {
+      await this.peopleService.updateCaptives(vilId, {
         add: report.attacker.captives,
         sub: report.defender.captives,
       });

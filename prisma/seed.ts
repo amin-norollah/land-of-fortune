@@ -9,6 +9,7 @@ async function main() {
     await prisma.users.createMany({
       data: [
         {
+          status: true,
           telegramId: 5614989432,
           telegramQueryId: '987654321',
           name: 'Amin',
@@ -17,6 +18,7 @@ async function main() {
           coordinate: '1,1',
         },
         {
+          status: true,
           telegramId: 123456789,
           telegramQueryId: '987654321',
           name: 'John Doe',
@@ -25,6 +27,7 @@ async function main() {
           coordinate: '1,1',
         },
         {
+          status: true,
           telegramId: 191993734,
           telegramQueryId: '384958272',
           name: 'Jane Smith',
@@ -33,6 +36,7 @@ async function main() {
           coordinate: '6,6',
         },
         {
+          status: true,
           telegramId: 951393734,
           telegramQueryId: '384958272',
           name: 'Jane Smith',
@@ -188,6 +192,7 @@ async function main() {
           level: 5,
           defense: 0,
           traps: 5,
+          maxPeople: 25,
           coordinate: '1,1',
           usersId: users[0].id,
         },
@@ -196,6 +201,7 @@ async function main() {
           level: 2,
           defense: 0,
           traps: 5,
+          maxPeople: 25,
           coordinate: '2,3',
           usersId: users[0].id,
         },
@@ -204,6 +210,7 @@ async function main() {
           level: 2,
           defense: 0,
           traps: 5,
+          maxPeople: 25,
           coordinate: '-2,1',
           usersId: users[0].id,
         },
@@ -212,6 +219,7 @@ async function main() {
           level: 2,
           defense: 0,
           traps: 5,
+          maxPeople: 25,
           coordinate: '6,6',
           usersId: users[1].id,
         },
@@ -220,6 +228,7 @@ async function main() {
           level: 2,
           defense: 0,
           traps: 5,
+          maxPeople: 25,
           coordinate: '2,8',
           usersId: users[2].id,
         },
@@ -232,7 +241,6 @@ async function main() {
       {
         name: 'worker',
         type: false,
-        factor: 1,
         attack: 0,
         defense: 2,
         time: 0,
@@ -242,7 +250,6 @@ async function main() {
       {
         name: 'settler',
         type: false,
-        factor: 2.25,
         attack: 0,
         defense: 0,
         time: 86400,
@@ -252,7 +259,6 @@ async function main() {
       {
         name: 'scout',
         type: true,
-        factor: 1,
         attack: 40,
         defense: 10,
         time: 120,
@@ -262,7 +268,6 @@ async function main() {
       {
         name: 'swordsman',
         type: true,
-        factor: 1,
         attack: 60,
         defense: 40,
         time: 180,
@@ -272,7 +277,6 @@ async function main() {
       {
         name: 'axeman',
         type: true,
-        factor: 1,
         attack: 65,
         defense: 35,
         time: 180,
@@ -282,7 +286,6 @@ async function main() {
       {
         name: 'archer',
         type: true,
-        factor: 1,
         attack: 70,
         defense: 15,
         time: 180,
@@ -292,7 +295,6 @@ async function main() {
       {
         name: 'cavalry',
         type: true,
-        factor: 1,
         attack: 80,
         defense: 60,
         time: 600,
@@ -302,7 +304,6 @@ async function main() {
       {
         name: 'heavy cavalry',
         type: true,
-        factor: 1,
         attack: 90,
         defense: 70,
         time: 1200,
@@ -312,7 +313,6 @@ async function main() {
       {
         name: 'unemployed',
         type: false,
-        factor: 1,
         attack: 0,
         defense: 0,
         time: 0,
@@ -595,54 +595,59 @@ async function main() {
   await prisma.buildingTypes.createMany({
     data: [
       {
-        name: 'Palace',
+        name: 'palace',
         factor: 2.25,
         time: 600,
       },
       {
-        name: 'Farm',
+        name: 'farm',
         factor: 1.75,
         time: 450,
       },
       {
-        name: 'Barracks',
-        factor: 2,
+        name: 'barracks',
+        factor: 2.25,
         time: 450,
       },
       {
-        name: 'Granary',
+        name: 'granary',
         factor: 2.5,
         time: 600,
       },
       {
-        name: 'Sawmill',
+        name: 'sawmill',
         factor: 1.75,
         time: 450,
       },
       {
-        name: 'Blacksmith',
+        name: 'blacksmith',
         factor: 2.25,
         time: 500,
       },
       {
-        name: 'Embassy',
+        name: 'embassy',
         factor: 2.25,
         time: 600,
       },
       {
-        name: 'Bakery',
+        name: 'bakery',
         factor: 2.5,
         time: 450,
       },
       {
-        name: 'Defense castle',
+        name: 'defense castle',
         factor: 2.25,
         time: 500,
       },
       {
-        name: 'Walls',
+        name: 'walls',
         factor: 1.5,
         time: 43200,
+      },
+      {
+        name: 'prison',
+        factor: 3,
+        time: 500,
       },
     ],
   });
@@ -969,6 +974,38 @@ async function main() {
         buildingTypesId: 10,
         peopleTypesId: 6,
       },
+
+      //prison
+      {
+        value: 350,
+        buildingTypesId: 11,
+        resourceTypesId: 1,
+      },
+      {
+        value: 500,
+        buildingTypesId: 11,
+        resourceTypesId: 2,
+      },
+      {
+        value: 100,
+        buildingTypesId: 11,
+        resourceTypesId: 3,
+      },
+      {
+        value: 50,
+        buildingTypesId: 11,
+        resourceTypesId: 4,
+      },
+      {
+        value: 500,
+        buildingTypesId: 11,
+        resourceTypesId: 5,
+      },
+      {
+        value: 2,
+        buildingTypesId: 11,
+        peopleTypesId: 9,
+      },
     ],
   });
 
@@ -1075,6 +1112,12 @@ async function main() {
       {
         value: 250,
         buildingTypesId: 10, //without ref means defense
+      },
+
+      // prison
+      {
+        value: 3,
+        buildingTypesId: 11, //without ref means traps
       },
     ],
   });

@@ -1,5 +1,5 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { VillageService } from './village.service';
 import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.decorator';
@@ -8,6 +8,8 @@ import { VillageAttacks, Villages } from '@prisma/client';
 import { BodyVillageAttackDto, CreateVillageAttackDto, VillageAttackWithPeople } from './dtos/villageAttack.dto';
 import { BattleReportService } from './battleReport.service';
 import { PeopleService } from '../people/people.service';
+import { VillageWithBuildingAndPeople } from './dtos/village.dto';
+import { BuildingsService } from '../buildings/buildings.service';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -18,18 +20,31 @@ export class VillageController {
     private readonly vilService: VillageService,
     private readonly vilAttackService: VillageAttackService,
     private readonly battleReportService: BattleReportService,
-    private readonly peopleService: PeopleService
+    private readonly peopleService: PeopleService,
+    private readonly buildingsService: BuildingsService
   ) {}
 
   /**
    *
    */
   @ApiOperation({
-    summary: 'Get user villages',
+    summary: 'Get user villages with buildings',
   })
-  @Get('village')
-  async getVillages(@UserPayload() user: IUserPayload): Promise<Villages[]> {
-    return this.vilService.findAll(user);
+  @Get()
+  async getVillages(@UserPayload() user: IUserPayload): Promise<VillageWithBuildingAndPeople[]> {
+    const villages = await this.vilService.findAll(user);
+    const villagesWithBuildings = await Promise.all(
+      villages.map(async (village) => {
+        const buildings = await this.buildingsService.findAll(village.id);
+        const people = await this.peopleService.findAllAndUpdate(village.id, village.maxPeople);
+        return {
+          ...village,
+          buildings: buildings,
+          people: people.data,
+        } as VillageWithBuildingAndPeople;
+      })
+    );
+    return villagesWithBuildings;
   }
 
   /**
@@ -38,21 +53,16 @@ export class VillageController {
   @ApiOperation({
     summary: 'Update the village title',
   })
-  @ApiQuery({
-    name: 'name',
-    required: true,
-    description: 'The name of village',
-  })
-  @Put('village/:id')
+  @Put('/:id')
   async updateUserConfig(
     @UserPayload() user: IUserPayload,
     @Param('id') viId: number,
-    @Query() query
+    @Body() body: { name: string }
   ): Promise<Villages> {
-    if (query.name.length > 20) {
+    if (body.name.length > 20) {
       throw new BadRequestException('Name must be limited to a maximum of 20 characters');
     }
-    return this.vilService.update(user, +viId, { title: query.name });
+    return this.vilService.update(user, +viId, { title: body.name });
   }
 
   /**
@@ -64,13 +74,13 @@ export class VillageController {
   @ApiBody({
     type: BodyVillageAttackDto,
   })
-  @Post('village/attack')
+  @Post('/attack')
   async createNewAttack(
     @UserPayload() user: IUserPayload,
     @Body() body: BodyVillageAttackDto
   ): Promise<VillageAttacks> {
     //check if num people to attack available
-    const allPeople = await this.peopleService.findAll(user, +body.srcVillageId);
+    const allPeople = await this.peopleService.findAll(+body.srcVillageId);
     for (const agent of body.agents) {
       const peo = allPeople.data.find((x) => x.id === agent.peopleId);
       if (peo.amount - peo.block < agent.num) {
@@ -80,7 +90,6 @@ export class VillageController {
 
     //block people
     await this.peopleService.blockPeople(
-      user,
       body.srcVillageId,
       body.agents.map((x) => {
         return {
@@ -110,7 +119,7 @@ export class VillageController {
   @ApiOperation({
     summary: 'Get village attacks',
   })
-  @Get('village/:vilId/attack')
+  @Get('/:vilId/attack')
   async getVillageAttacks(
     @UserPayload() user: IUserPayload,
     @Param('vilId') viId: number
@@ -163,7 +172,7 @@ export class VillageController {
   @ApiOperation({
     summary: 'Claim village attack',
   })
-  @Put('village/:vilId/attack/:attackId')
+  @Put('/:vilId/attack/:attackId')
   async claimVillageAttack(
     @UserPayload() user: IUserPayload,
     @Param('vilId') vilId: number,

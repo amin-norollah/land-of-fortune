@@ -13,7 +13,14 @@ export class PeopleReqsService {
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('PEOPLE_CACHE_TTL');
+    this.cacheTTL = +configService.get<string>('PEOPLE_TYPES_CACHE_TTL');
+  }
+
+  /**
+   *
+   */
+  async findAllByPeopleType(peopleTypeId: number) {
+    return (await this.findAll()).filter((x) => x.peopleTypesId === peopleTypeId);
   }
 
   /**

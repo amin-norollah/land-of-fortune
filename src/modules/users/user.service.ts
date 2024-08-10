@@ -27,7 +27,7 @@ export class UsersService {
     const cache = await this.cacheManager.get(cacheKey);
     if (cache) return cache as Users;
 
-    const user = this.prisma.users.findFirst({ where: { telegramId } });
+    const user = await this.prisma.users.findFirst({ where: { telegramId } });
     await this.cacheManager.set(cacheKey, user, this.cacheTTL);
     return user;
   }

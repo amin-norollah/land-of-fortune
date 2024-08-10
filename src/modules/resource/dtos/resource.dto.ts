@@ -14,5 +14,7 @@ export class CreateTradeDto {
   @ApiProperty()
   resourceId: number;
   @ApiProperty()
+  resourceTypeName: string;
+  @ApiProperty()
   numBuckets: number;
 }

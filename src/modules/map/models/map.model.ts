@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-export type MapItemCode =
+export type MapTileCode =
   | 'fa1'
   | 'fa2'
   | 'fa3'
@@ -24,29 +24,57 @@ export class MapCoordinate {
   x: number;
   @ApiProperty()
   y: number;
+
+  constructor(value: string) {
+    const split = value.split(',');
+    this.x = +split[0];
+    this.y = +split[1];
+  }
+
+  // tonString() {
+  //   console.log('dd', this.x);
+  //   return `${this.x},${this.y}`;
+  // }
 }
 
-export class MapItemList {
+export class MapTiles {
   @ApiProperty()
-  id: number;
+  id?: number;
   @ApiProperty()
-  code: MapItemCode;
+  coordinate: MapCoordinate;
+  @ApiProperty()
+  code: MapTileCode;
   @ApiProperty()
   extra?: string;
-}
-
-export class MapItem extends MapItemList {
   @ApiProperty()
-  resources: any; //Resources;
+  mapTileResources: MapTileResources[];
 }
 
-export class MapBlock {
+export class MapBlocksWithTiles {
   @ApiProperty()
   id: number;
   @ApiProperty()
   coordinate: MapCoordinate;
   @ApiProperty()
-  items: MapItemList[];
+  mapId: number;
+  @ApiProperty()
+  mapTiles: MapTiles[];
+
+  constructor(coordinate: MapCoordinate) {
+    this.coordinate = coordinate;
+    this.mapTiles = [];
+  }
+}
+
+export class MapTileResources {
+  @ApiProperty()
+  id?: number;
+  @ApiProperty()
+  rate: number;
+  @ApiProperty()
+  resourceTypeId: number;
+  @ApiProperty()
+  mapTileId?: number;
 }
 
 export class MapBlockCompressed {
@@ -54,7 +82,12 @@ export class MapBlockCompressed {
   c: string;
   i: {
     id: number;
-    c: MapItemCode;
+    c: string;
+    co: MapTileCode;
     e?: string;
+    r: {
+      id: number;
+      ra: number;
+    }[];
   }[];
 }

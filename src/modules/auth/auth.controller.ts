@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UsePipes, UnauthorizedException } from '@nestjs/common';
+import { Controller, Post, Body, UsePipes, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { AuthService, RefreshTokenDto } from './auth.service';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { TelegramWebAppDataValidationPipe } from 'src/shared/pipes/telegram-web-app-data-validation/telegram-web-app-data-validation.pipe';
@@ -34,6 +34,7 @@ export class AuthController {
     if (!user) {
       isNewUser = true;
       const createUser: CreateUserDto = {
+        status: true,
         name: `${telegramWebAppData.user.first_name} ${telegramWebAppData.user.last_name}`,
         telegramId: telegramWebAppData.user.id,
         telegramQueryId: telegramWebAppData.query_id,
@@ -41,6 +42,11 @@ export class AuthController {
         coordinate: '1,1', //TODO: generate map and get coordinate
       };
       user = await this.userService.create(createUser);
+    }
+
+    //for blocked users
+    if (!user.status) {
+      throw new BadRequestException(`The user's access privileges have been revoked due to a policy violation.`);
     }
 
     //generate access and refresh tokens
@@ -70,5 +76,4 @@ export class AuthController {
       throw new UnauthorizedException(error.message);
     }
   }
-
 }

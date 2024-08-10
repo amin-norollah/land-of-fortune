@@ -15,6 +15,9 @@ import { PeopleTypesService } from '../people/peopleTypes.service';
 import { GeneralService } from 'src/shared/services/general.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { FriendsService } from '../friends/friends.service';
+import { BuildingsService } from '../buildings/buildings.service';
+import { PeopleReqsService } from '../people/peopleReqs.service';
+import { PeopleQueueService } from '../people/peopleQueue.service';
 
 @Module({
   imports: [CacheModule],
@@ -24,6 +27,7 @@ import { FriendsService } from '../friends/friends.service';
     BattleReportService,
     VillageService,
     VillageAttackService,
+    BuildingsService,
     PrismaService,
     JwtService,
     ConfigService,
@@ -34,6 +38,8 @@ import { FriendsService } from '../friends/friends.service';
     PeopleService,
     PeopleTypesService,
     FriendsService,
+    PeopleReqsService,
+    PeopleQueueService,
   ],
 })
 export class VillageModule {}

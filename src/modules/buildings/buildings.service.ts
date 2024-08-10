@@ -3,9 +3,8 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { GeneralService } from 'src/shared/services/general.service';
-import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { Buildings } from '@prisma/client';
-import { UpdateBuildingDto } from './models/building.model';
+import { BuildingUpdate } from '@prisma/client';
+import { BuildingsWithUpdateRequests } from './models/building.model';
 
 @Injectable()
 export class BuildingsService {
@@ -21,28 +20,19 @@ export class BuildingsService {
   }
 
   /**
-   *
-   */
-  async setCache(user: IUserPayload, buildings: Buildings[]): Promise<void> {
-    await this.cacheManager.del('bui-' + user.username);
-    await this.cacheManager.set('bui-' + user.username, buildings, this.cacheTTL);
-  }
-
-  /**
    * Finds a single building based on the provided options.
    */
   async findOne(
-    user: IUserPayload,
     vilId: number,
     options: {
       buildingId?: number;
       buildingTypeId?: number;
     }
-  ): Promise<Buildings | undefined> {
+  ): Promise<BuildingsWithUpdateRequests | undefined> {
     const { buildingId, buildingTypeId } = options;
 
     //get all buildings for the given village
-    const { data: buildings } = await this.findAll(user, vilId);
+    const buildings = await this.findAll(vilId);
 
     //find the first building that matches the provided options
     return buildings.find((building) => {
@@ -59,23 +49,48 @@ export class BuildingsService {
   /**
    *
    */
-  async findAll(user: IUserPayload, vilId: number): Promise<{ type: 'cache' | 'db'; data: Buildings[] }> {
+  async findAll(vilId: number): Promise<BuildingsWithUpdateRequests[]> {
     //cache section
-    const cache = await this.cacheManager.get('bui-' + user.username);
-    if (cache) return { type: 'cache', data: cache as Buildings[] };
+    const cache = await this.cacheManager.get('bui-' + vilId);
+    if (cache) return cache as BuildingsWithUpdateRequests[];
 
-    const buildings = await this.prisma.buildings.findMany({ where: { villageId: vilId } });
+    let buildings = await this.prisma.buildings.findMany({
+      where: { villageId: vilId },
+      include: {
+        buildingUpdate: true,
+      },
+    });
 
-    return { type: 'db', data: buildings.sort((a, b) => a.buildingTypeId - b.buildingTypeId) };
+    buildings = buildings.sort((a, b) => a.buildingTypeId - b.buildingTypeId);
+
+    await this.cacheManager.set('bui-' + vilId, buildings, this.cacheTTL);
+    return buildings;
   }
 
   /**
    *
    */
-  async update(user: IUserPayload, vilId: number, buildingId: number): Promise<Buildings> {
+  async applyNewUpdate(vilId: number, buildingId: number, time: number): Promise<BuildingUpdate> {
     //remove if it is stored in the cache
-    await this.cacheManager.del('bui-' + user.username);
+    const now = new Date();
+    await this.cacheManager.del('bui-' + vilId);
+    return this.prisma.buildingUpdate.create({
+      data: {
+        finishAt: new Date(now.getTime() + time * 1000),
+        buildingId: buildingId,
+      },
+    });
+  }
 
-    return this.prisma.buildings.update({ where: { id: vilId, usersId: user.id }, data: updateDto });
+  /**
+   *
+   */
+  async removeUpdateRequest(buildingId: number, buildingUpdateId: number): Promise<void> {
+    await this.prisma.buildingUpdate.delete({
+      where: {
+        id: buildingUpdateId,
+        buildingId: buildingId,
+      },
+    });
   }
 }

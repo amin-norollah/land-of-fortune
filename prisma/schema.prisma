@@ -9,6 +9,7 @@ datasource db {
 
 model Users {
   id              String   @id @default(uuid())
+  status          Boolean
   telegramId      BigInt
   telegramQueryId String
   name            String
@@ -59,9 +60,9 @@ model Friends {
 
 model Resource {
   id              Int      @id @default(autoincrement())
-  amount          Int
+  amount          Float
   rate            Float
-  maximum         Int
+  maximum         Float
   price           Float
   updatedAt       DateTime @updatedAt
   usersId         String
@@ -108,6 +109,7 @@ model Villages {
   level                        Int
   defense                      Int
   traps                        Int
+  maxPeople                    Int
   coordinate                   String
   createdAt                    DateTime         @default(now())
   usersId                      String
@@ -116,6 +118,7 @@ model Villages {
   villageAttacks_destVillageId VillageAttacks[] @relation("villageAttacks_destVillageId")
   people                       People[]
   buildings                    Buildings[]
+  PeopleQueue                  PeopleQueue?
 }
 
 model VillageAttacks {
@@ -153,13 +156,26 @@ model People {
   peopleTypes         PeopleTypes           @relation(fields: [peopleTypesId], references: [id])
   villages            Villages              @relation(fields: [villageId], references: [id])
   villagePeopleAttack VillagePeopleAttack[]
+  PeopleQueue         PeopleQueue?
+}
+
+model PeopleQueue {
+  id        Int      @id @default(autoincrement())
+  endAt     DateTime
+  updatedAt DateTime
+
+  peopleId      Int         @unique
+  peopleTypesId Int
+  villageId     Int         @unique
+  people        People      @relation(fields: [peopleId], references: [id])
+  peopleTypes   PeopleTypes @relation(fields: [peopleTypesId], references: [id])
+  villages      Villages    @relation(fields: [villageId], references: [id])
 }
 
 model PeopleTypes {
   id            Int             @id @default(autoincrement())
   name          String
   type          Boolean //false: worker, true: warrior
-  factor        Int
   attack        Int
   defense       Int
   speed         Int
@@ -169,6 +185,7 @@ model PeopleTypes {
   peopleReqs    PeopleReqs[]
   buildingReqs  BuildingReqs[]
   buildingGifts BuildingGifts[]
+  peopleQueue   PeopleQueue[]
 }
 
 model PeopleReqs {
@@ -181,15 +198,23 @@ model PeopleReqs {
 }
 
 model Buildings {
-  id        Int      @id @default(autoincrement())
-  mode      Boolean //for detect it is in progeress or not
-  level     Int
-  updatedAt DateTime @updatedAt
+  id    Int     @id @default(autoincrement())
+  mode  Boolean //for detect it is in progeress or not
+  level Int
 
+  buildingUpdate BuildingUpdate?
   buildingTypeId Int
   villageId      Int
-  buildingTypes  BuildingTypes @relation(fields: [buildingTypeId], references: [id])
-  villages       Villages      @relation(fields: [villageId], references: [id])
+  buildingTypes  BuildingTypes   @relation(fields: [buildingTypeId], references: [id])
+  villages       Villages        @relation(fields: [villageId], references: [id])
+}
+
+model BuildingUpdate {
+  id         Int       @id @default(autoincrement())
+  finishAt   DateTime
+  createdAt  DateTime  @default(now())
+  buildingId Int       @unique
+  building   Buildings @relation(fields: [buildingId], references: [id])
 }
 
 model BuildingTypes {
@@ -254,32 +279,34 @@ model MapBlocks {
   id         Int        @id @default(autoincrement())
   coordinate String
   mapId      Int
-  Map        Maps       @relation(fields: [mapId], references: [id])
-  MapTile    MapTiles[]
+  map        Maps       @relation(fields: [mapId], references: [id])
+  mapTiles   MapTiles[]
 }
 
 model MapTiles {
-  id              Int                @id @default(autoincrement())
-  coordinate      String
-  mapBlockId      Int
-  MapBlock        MapBlocks          @relation(fields: [mapBlockId], references: [id])
-  MapTileResource MapTileResources[]
-  MapConquer      MapConquers[]
+  id               Int                @id @default(autoincrement())
+  code             String
+  coordinate       String
+  extra            String
+  mapBlockId       Int
+  mapBlock         MapBlocks          @relation(fields: [mapBlockId], references: [id])
+  mapTileResources MapTileResources[]
+  mapConquer       MapConquers?
 }
 
 model MapTileResources {
   id             Int           @id @default(autoincrement())
-  value          String
+  rate           String
   resourceTypeId Int
   mapTileId      Int
-  ResourceType   ResourceTypes @relation(fields: [resourceTypeId], references: [id])
-  MapTile        MapTiles      @relation(fields: [mapTileId], references: [id])
+  resourceType   ResourceTypes @relation(fields: [resourceTypeId], references: [id])
+  mapTile        MapTiles      @relation(fields: [mapTileId], references: [id])
 }
 
 model MapConquers {
   id        Int      @id @default(autoincrement())
-  mapTileId Int
+  mapTileId Int      @unique
   userId    String
-  MapTile   MapTiles @relation(fields: [mapTileId], references: [id])
-  User      Users    @relation(fields: [userId], references: [id])
+  mapTile   MapTiles @relation(fields: [mapTileId], references: [id])
+  user      Users    @relation(fields: [userId], references: [id])
 }

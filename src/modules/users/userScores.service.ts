@@ -28,7 +28,7 @@ export class UsersScoreService {
     const cache = await this.cacheManager.get('us-' + user.username);
     if (cache) return cache as Scores;
 
-    const scores = this.prisma.scores.findFirst({ where: { usersId: user.id } });
+    const scores = await this.prisma.scores.findFirst({ where: { usersId: user.id } });
     await this.cacheManager.set('us-' + user.username, scores, this.cacheTTL);
     return scores;
   }

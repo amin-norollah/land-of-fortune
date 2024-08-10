@@ -1,6 +1,7 @@
 -- CreateTable
 CREATE TABLE "Users" (
     "id" TEXT NOT NULL,
+    "status" BOOLEAN NOT NULL,
     "telegramId" BIGINT NOT NULL,
     "telegramQueryId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -48,9 +49,9 @@ CREATE TABLE "Friends" (
 -- CreateTable
 CREATE TABLE "Resource" (
     "id" SERIAL NOT NULL,
-    "amount" INTEGER NOT NULL,
+    "amount" DOUBLE PRECISION NOT NULL,
     "rate" DOUBLE PRECISION NOT NULL,
-    "maximum" INTEGER NOT NULL,
+    "maximum" DOUBLE PRECISION NOT NULL,
     "price" DOUBLE PRECISION NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "usersId" TEXT NOT NULL,
@@ -97,7 +98,8 @@ CREATE TABLE "Villages" (
     "title" TEXT NOT NULL,
     "level" INTEGER NOT NULL,
     "defense" INTEGER NOT NULL,
-    "trapes" INTEGER NOT NULL,
+    "traps" INTEGER NOT NULL,
+    "maxPeople" INTEGER NOT NULL,
     "coordinate" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "usersId" TEXT NOT NULL,
@@ -143,11 +145,22 @@ CREATE TABLE "People" (
 );
 
 -- CreateTable
+CREATE TABLE "PeopleQueue" (
+    "id" SERIAL NOT NULL,
+    "endAt" TIMESTAMP(3) NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "peopleId" INTEGER NOT NULL,
+    "peopleTypesId" INTEGER NOT NULL,
+    "villageId" INTEGER NOT NULL,
+
+    CONSTRAINT "PeopleQueue_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "PeopleTypes" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "type" BOOLEAN NOT NULL,
-    "factor" INTEGER NOT NULL,
     "attack" INTEGER NOT NULL,
     "defense" INTEGER NOT NULL,
     "speed" INTEGER NOT NULL,
@@ -172,11 +185,20 @@ CREATE TABLE "Buildings" (
     "id" SERIAL NOT NULL,
     "mode" BOOLEAN NOT NULL,
     "level" INTEGER NOT NULL,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
     "buildingTypeId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
 
     CONSTRAINT "Buildings_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "BuildingUpdate" (
+    "id" SERIAL NOT NULL,
+    "finishAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "buildingId" INTEGER NOT NULL,
+
+    CONSTRAINT "BuildingUpdate_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -284,6 +306,15 @@ CREATE UNIQUE INDEX "UsersConfig_usersId_key" ON "UsersConfig"("usersId");
 -- CreateIndex
 CREATE UNIQUE INDEX "Scores_usersId_key" ON "Scores"("usersId");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "PeopleQueue_peopleId_key" ON "PeopleQueue"("peopleId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PeopleQueue_villageId_key" ON "PeopleQueue"("villageId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "BuildingUpdate_buildingId_key" ON "BuildingUpdate"("buildingId");
+
 -- AddForeignKey
 ALTER TABLE "UsersConfig" ADD CONSTRAINT "UsersConfig_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
@@ -330,6 +361,15 @@ ALTER TABLE "People" ADD CONSTRAINT "People_peopleTypesId_fkey" FOREIGN KEY ("pe
 ALTER TABLE "People" ADD CONSTRAINT "People_villageId_fkey" FOREIGN KEY ("villageId") REFERENCES "Villages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "PeopleQueue" ADD CONSTRAINT "PeopleQueue_peopleId_fkey" FOREIGN KEY ("peopleId") REFERENCES "People"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PeopleQueue" ADD CONSTRAINT "PeopleQueue_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PeopleQueue" ADD CONSTRAINT "PeopleQueue_villageId_fkey" FOREIGN KEY ("villageId") REFERENCES "Villages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -340,6 +380,9 @@ ALTER TABLE "Buildings" ADD CONSTRAINT "Buildings_buildingTypeId_fkey" FOREIGN K
 
 -- AddForeignKey
 ALTER TABLE "Buildings" ADD CONSTRAINT "Buildings_villageId_fkey" FOREIGN KEY ("villageId") REFERENCES "Villages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "BuildingUpdate" ADD CONSTRAINT "BuildingUpdate_buildingId_fkey" FOREIGN KEY ("buildingId") REFERENCES "Buildings"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "BuildingReqs" ADD CONSTRAINT "BuildingReqs_buildingTypesId_fkey" FOREIGN KEY ("buildingTypesId") REFERENCES "BuildingTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

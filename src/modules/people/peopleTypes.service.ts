@@ -13,7 +13,15 @@ export class PeopleTypesService {
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('PEOPLE_CACHE_TTL');
+    this.cacheTTL = +configService.get<string>('PEOPLE_TYPES_CACHE_TTL');
+  }
+
+  /**
+   *
+   */
+  async findOne(options: { peopleTypeId?: number; peopleName?: string }) {
+    if (options.peopleTypeId) return (await this.findAll()).find((x) => x.id === options.peopleTypeId);
+    else return (await this.findAll()).find((x) => x.name === options.peopleName);
   }
 
   /**
@@ -29,7 +37,6 @@ export class PeopleTypesService {
         id: x.id,
         name: x.name,
         type: x.type,
-        factor: x.factor,
         attack: x.attack,
         defense: x.defense,
         speed: x.speed,

@@ -1,88 +1,90 @@
-// import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-// import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
-// import { MapService } from './map.service';
-// import { MapCoordinate, MapBlockCompressed, MapBlock } from './models/map.model';
+import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { MapService } from './map.service';
+import { MapBlocksWithTiles, MapCoordinate } from './models/map.model';
+import { MapBlocksService } from './mapBlocks.service';
 
-// @ApiTags('maps')
-// @Controller('maps')
-// export class MapController {
-//   constructor(private readonly mapService: MapService) {}
+@ApiTags('maps')
+@Controller('maps')
+export class MapController {
+  constructor(
+    private readonly mapService: MapService,
+    private readonly mapBlockService: MapBlocksService
+  ) {}
 
-//   @ApiOperation({
-//     summary: 'Get the list of blocks according to coordinates',
-//     description: 'Provides a list of map blocks based on the given coordinates.',
-//   })
-//   @ApiBody({
-//     description: 'List of map coordinates',
-//     type: [MapCoordinate],
-//   })
-//   @ApiResponse({
-//     status: 200,
-//     description: 'Returns a list of map blocks.',
-//   })
-//   @ApiResponse({
-//     status: 400,
-//     description: 'Bad request. Invalid coordinates provided.',
-//   })
-//   @HttpCode(200)
-//   @Post()
-//   getBlocks(@Body('') coordinates: MapCoordinate[]): MapBlockCompressed[] {
-//     const blocks: MapBlock[] = [];
+  @ApiOperation({
+    summary: 'Get the list of blocks according to coordinates',
+    description: 'Provides a list of map blocks based on the given coordinates.',
+  })
+  @ApiBody({
+    description: 'List of map coordinates',
+    type: [MapCoordinate],
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of map blocks.',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request. Invalid coordinates provided.',
+  })
+  @HttpCode(200)
+  @Post()
+  async getBlocks(@Body('') coordinates: MapCoordinate[]) {
+    const blocks: MapBlocksWithTiles[] = [];
+    for (const coordinate of coordinates) {
+      blocks.push(await this.mapBlockService.getBlocks(coordinate));
+    }
 
-//     for (const coordinate of coordinates) {
-//       blocks.push(this.mapService.generateBlock(coordinate));
-//     }
+    const compressed = this.mapBlockService.compressed(blocks);
+    return compressed;
+  }
 
-//     const compressed = this.mapService.compressed(blocks);
+  // @ApiOperation({
+  //   summary: 'Get the list of blocks according to coordinates',
+  //   description: 'Provides a list of map blocks based on the given coordinates.',
+  // })
+  // @ApiBody({
+  //   description: 'List of map coordinates',
+  //   type: [MapCoordinate],
+  // })
+  // @ApiResponse({
+  //   status: 200,
+  //   description: 'Returns a list of map blocks.',
+  // })
+  // @ApiResponse({
+  //   status: 400,
+  //   description: 'Bad request. Invalid coordinates provided.',
+  // })
+  // @HttpCode(200)
+  // @Get()
+  // getHexagon(@Param('id') id: number): Response<MapItem[]> {
+  //   const blocks: MapBlock[] = [];
 
-//     return compressed;
-//   }
+  //   for (const coordinate of coordinates) {
+  //     blocks.push(this.mapService.generateBlock(coordinate));
+  //   }
 
-//   // @ApiOperation({
-//   //   summary: 'Get the list of blocks according to coordinates',
-//   //   description: 'Provides a list of map blocks based on the given coordinates.',
-//   // })
-//   // @ApiBody({
-//   //   description: 'List of map coordinates',
-//   //   type: [MapCoordinate],
-//   // })
-//   // @ApiResponse({
-//   //   status: 200,
-//   //   description: 'Returns a list of map blocks.',
-//   // })
-//   // @ApiResponse({
-//   //   status: 400,
-//   //   description: 'Bad request. Invalid coordinates provided.',
-//   // })
-//   // @HttpCode(200)
-//   // @Get()
-//   // getHexagon(@Param('id') id: number): Response<MapItem[]> {
-//   //   const blocks: MapBlock[] = [];
+  //   return this.successResponse(blocks);
+  // }
 
-//   //   for (const coordinate of coordinates) {
-//   //     blocks.push(this.mapService.generateBlock(coordinate));
-//   //   }
+  //   @Get(':id')
+  //   findOne(@Param('id') id: string): string {
+  //     return `This action returns a #${id} user`;
+  //   }
 
-//   //   return this.successResponse(blocks);
-//   // }
+  //   @Post()
+  //   create(@Body() createUserDto: any): string {
+  //     return 'This action adds a new user';
+  //   }
 
-//   //   @Get(':id')
-//   //   findOne(@Param('id') id: string): string {
-//   //     return `This action returns a #${id} user`;
-//   //   }
+  //   @Put(':id')
+  //   update(@Param('id') id: string, @Body() updateUserDto: any): string {
+  //     return `This action updates a #${id} user`;
+  //   }
 
-//   //   @Post()
-//   //   create(@Body() createUserDto: any): string {
-//   //     return 'This action adds a new user';
-//   //   }
-
-//   //   @Put(':id')
-//   //   update(@Param('id') id: string, @Body() updateUserDto: any): string {
-//   //     return `This action updates a #${id} user`;
-//   //   }
-
-//   //   @Delete(':id')
-//   //   remove(@Param('id') id: string): string {
-//   //     return `This action removes a #${id} user`;
-//   //   }
-// }
+  //   @Delete(':id')
+  //   remove(@Param('id') id: string): string {
+  //     return `This action removes a #${id} user`;
+  //   }
+}
