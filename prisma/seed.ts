@@ -85,35 +85,35 @@ async function main() {
     });
 
   // Create user scores
-  if (isDevelopment)
-    await prisma.scores.createMany({
-      data: [
-        {
-          rank: 10000,
-          attack: 1,
-          defense: 1,
-          usersId: users[0].id,
-        },
-        {
-          rank: 10000,
-          attack: 1,
-          defense: 1,
-          usersId: users[1].id,
-        },
-        {
-          rank: 10000,
-          attack: 1,
-          defense: 1,
-          usersId: users[2].id,
-        },
-        {
-          rank: 10000,
-          attack: 1,
-          defense: 1,
-          usersId: users[3].id,
-        },
-      ],
-    });
+  // if (isDevelopment)
+  //   await prisma.scores.createMany({
+  //     data: [
+  //       {
+  //         rank: 10000,
+  //         attack: 1,
+  //         defense: 1,
+  //         usersId: users[0].id,
+  //       },
+  //       {
+  //         rank: 10000,
+  //         attack: 1,
+  //         defense: 1,
+  //         usersId: users[1].id,
+  //       },
+  //       {
+  //         rank: 10000,
+  //         attack: 1,
+  //         defense: 1,
+  //         usersId: users[2].id,
+  //       },
+  //       {
+  //         rank: 10000,
+  //         attack: 1,
+  //         defense: 1,
+  //         usersId: users[3].id,
+  //       },
+  //     ],
+  //   });
 
   // Create friends
   if (isDevelopment)
@@ -239,6 +239,15 @@ async function main() {
   await prisma.peopleTypes.createMany({
     data: [
       {
+        name: 'unemployed',
+        type: false,
+        attack: 0,
+        defense: 0,
+        time: 0,
+        speed: 0,
+        food: 1,
+      },
+      {
         name: 'worker',
         type: false,
         attack: 0,
@@ -259,28 +268,10 @@ async function main() {
       {
         name: 'scout',
         type: true,
-        attack: 40,
+        attack: 30,
         defense: 10,
         time: 120,
-        speed: 2,
-        food: 1,
-      },
-      {
-        name: 'swordsman',
-        type: true,
-        attack: 60,
-        defense: 40,
-        time: 180,
-        speed: 1,
-        food: 1,
-      },
-      {
-        name: 'axeman',
-        type: true,
-        attack: 65,
-        defense: 35,
-        time: 180,
-        speed: 1,
+        speed: 4,
         food: 1,
       },
       {
@@ -289,7 +280,34 @@ async function main() {
         attack: 70,
         defense: 15,
         time: 180,
+        speed: 4,
+        food: 1,
+      },
+      {
+        name: 'swordsman',
+        type: true,
+        attack: 60,
+        defense: 40,
+        time: 180,
         speed: 2,
+        food: 1,
+      },
+      {
+        name: 'axeman',
+        type: true,
+        attack: 65,
+        defense: 35,
+        time: 180,
+        speed: 2,
+        food: 1,
+      },
+      {
+        name: 'heavy axeman',
+        type: true,
+        attack: 70,
+        defense: 50,
+        time: 240,
+        speed: 1,
         food: 1,
       },
       {
@@ -298,7 +316,7 @@ async function main() {
         attack: 80,
         defense: 60,
         time: 600,
-        speed: 4,
+        speed: 6,
         food: 2,
       },
       {
@@ -307,17 +325,69 @@ async function main() {
         attack: 90,
         defense: 70,
         time: 1200,
-        speed: 3,
+        speed: 5,
         food: 2,
       },
+    ],
+  });
+
+  // Create building types
+  await prisma.buildingTypes.createMany({
+    data: [
       {
-        name: 'unemployed',
-        type: false,
-        attack: 0,
-        defense: 0,
-        time: 0,
-        speed: 0,
-        food: 1,
+        name: 'palace',
+        factor: 2.25,
+        time: 900,
+      },
+      {
+        name: 'farm',
+        factor: 1.75,
+        time: 650,
+      },
+      {
+        name: 'barracks',
+        factor: 2.25,
+        time: 650,
+      },
+      {
+        name: 'granary',
+        factor: 2.5,
+        time: 900,
+      },
+      {
+        name: 'sawmill',
+        factor: 1.75,
+        time: 650,
+      },
+      {
+        name: 'blacksmith',
+        factor: 2.25,
+        time: 1020,
+      },
+      {
+        name: 'embassy',
+        factor: 2.25,
+        time: 1200,
+      },
+      {
+        name: 'bakery',
+        factor: 2.5,
+        time: 850,
+      },
+      {
+        name: 'fortress',
+        factor: 2.25,
+        time: 1020,
+      },
+      {
+        name: 'walls',
+        factor: 1.5,
+        time: 43200,
+      },
+      {
+        name: 'prison',
+        factor: 3,
+        time: 1020,
       },
     ],
   });
@@ -346,196 +416,121 @@ async function main() {
   // Create people requirements
   await prisma.peopleReqs.createMany({
     data: [
+      //unemployed
+
       //worker
-      {
-        value: 0,
-        peopleTypesId: 1,
-        resourceTypesId: 1,
-      },
-      {
-        value: 0,
-        peopleTypesId: 1,
-        resourceTypesId: 2,
-      },
-      {
-        value: 0,
-        peopleTypesId: 1,
-        resourceTypesId: 3,
-      },
-      {
-        value: 0,
-        peopleTypesId: 1,
-        resourceTypesId: 4,
-      },
-      {
-        value: 0,
-        peopleTypesId: 1,
-        resourceTypesId: 5,
-      },
 
       //settler
       {
         value: 1000,
-        peopleTypesId: 2,
+        peopleTypesId: 3,
         resourceTypesId: 1,
       },
       {
         value: 500,
-        peopleTypesId: 2,
+        peopleTypesId: 3,
         resourceTypesId: 2,
       },
       {
         value: 500,
-        peopleTypesId: 2,
+        peopleTypesId: 3,
         resourceTypesId: 3,
       },
       {
         value: 250,
-        peopleTypesId: 2,
+        peopleTypesId: 3,
         resourceTypesId: 4,
       },
       {
         value: 1000,
-        peopleTypesId: 2,
+        peopleTypesId: 3,
         resourceTypesId: 5,
       },
 
       //scout
       {
         value: 50,
-        peopleTypesId: 3,
+        peopleTypesId: 4,
         resourceTypesId: 1,
-      },
-      {
-        value: 0,
-        peopleTypesId: 3,
-        resourceTypesId: 2,
-      },
-      {
-        value: 0,
-        peopleTypesId: 3,
-        resourceTypesId: 3,
-      },
-      {
-        value: 0,
-        peopleTypesId: 3,
-        resourceTypesId: 4,
       },
       {
         value: 50,
-        peopleTypesId: 3,
-        resourceTypesId: 5,
-      },
-
-      //swordsman
-      {
-        value: 110,
         peopleTypesId: 4,
-        resourceTypesId: 1,
-      },
-      {
-        value: 0,
-        peopleTypesId: 4,
-        resourceTypesId: 2,
-      },
-      {
-        value: 0,
-        peopleTypesId: 4,
-        resourceTypesId: 3,
-      },
-      {
-        value: 15,
-        peopleTypesId: 4,
-        resourceTypesId: 4,
-      },
-      {
-        value: 60,
-        peopleTypesId: 4,
-        resourceTypesId: 5,
-      },
-
-      //axe man
-      {
-        value: 120,
-        peopleTypesId: 5,
-        resourceTypesId: 1,
-      },
-      {
-        value: 0,
-        peopleTypesId: 5,
-        resourceTypesId: 2,
-      },
-      {
-        value: 0,
-        peopleTypesId: 5,
-        resourceTypesId: 3,
-      },
-      {
-        value: 12,
-        peopleTypesId: 5,
-        resourceTypesId: 4,
-      },
-      {
-        value: 60,
-        peopleTypesId: 5,
         resourceTypesId: 5,
       },
 
       //archer
       {
         value: 75,
-        peopleTypesId: 6,
+        peopleTypesId: 5,
         resourceTypesId: 1,
       },
       {
         value: 50,
-        peopleTypesId: 6,
+        peopleTypesId: 5,
         resourceTypesId: 2,
-      },
-      {
-        value: 0,
-        peopleTypesId: 6,
-        resourceTypesId: 3,
       },
       {
         value: 5,
-        peopleTypesId: 6,
+        peopleTypesId: 5,
         resourceTypesId: 4,
       },
       {
         value: 75,
+        peopleTypesId: 5,
+        resourceTypesId: 5,
+      },
+      {
+        value: 3, //min level
+        peopleTypesId: 10,
+        buildingTypesId: 3, //for barracks
+      },
+
+      //swordsman
+      {
+        value: 110,
+        peopleTypesId: 6,
+        resourceTypesId: 1,
+      },
+      {
+        value: 15,
+        peopleTypesId: 6,
+        resourceTypesId: 4,
+      },
+      {
+        value: 60,
         peopleTypesId: 6,
         resourceTypesId: 5,
       },
-
-      //cavalry
       {
-        value: 140,
+        value: 3, //min level
+        peopleTypesId: 10,
+        buildingTypesId: 3, //for barracks
+      },
+
+      //axe man
+      {
+        value: 120,
         peopleTypesId: 7,
         resourceTypesId: 1,
       },
       {
-        value: 50,
-        peopleTypesId: 7,
-        resourceTypesId: 2,
-      },
-      {
-        value: 50,
-        peopleTypesId: 7,
-        resourceTypesId: 3,
-      },
-      {
-        value: 75,
+        value: 12,
         peopleTypesId: 7,
         resourceTypesId: 4,
       },
       {
-        value: 90,
+        value: 60,
         peopleTypesId: 7,
         resourceTypesId: 5,
       },
+      {
+        value: 3, //min level
+        peopleTypesId: 10,
+        buildingTypesId: 3, //for barracks
+      },
 
-      //heavy cavalry
+      //heavy axe man
       {
         value: 160,
         peopleTypesId: 8,
@@ -547,107 +542,83 @@ async function main() {
         resourceTypesId: 2,
       },
       {
-        value: 50,
-        peopleTypesId: 8,
-        resourceTypesId: 3,
-      },
-      {
-        value: 90,
+        value: 75,
         peopleTypesId: 8,
         resourceTypesId: 4,
       },
       {
-        value: 90,
+        value: 70,
         peopleTypesId: 8,
         resourceTypesId: 5,
       },
-
-      //unemployed
       {
-        value: 0,
+        value: 5, //min level
+        peopleTypesId: 10,
+        buildingTypesId: 3, //for barracks
+      },
+
+      //cavalry
+      {
+        value: 140,
         peopleTypesId: 9,
         resourceTypesId: 1,
       },
       {
-        value: 0,
+        value: 50,
         peopleTypesId: 9,
         resourceTypesId: 2,
       },
       {
-        value: 0,
+        value: 50,
         peopleTypesId: 9,
         resourceTypesId: 3,
       },
       {
-        value: 0,
+        value: 75,
         peopleTypesId: 9,
         resourceTypesId: 4,
       },
       {
-        value: 0,
+        value: 90,
         peopleTypesId: 9,
         resourceTypesId: 5,
       },
-    ],
-  });
+      {
+        value: 5, //min level
+        peopleTypesId: 10,
+        buildingTypesId: 3, //for barracks
+      },
 
-  // Create building types
-  await prisma.buildingTypes.createMany({
-    data: [
+      //heavy cavalry
       {
-        name: 'palace',
-        factor: 2.25,
-        time: 600,
+        value: 160,
+        peopleTypesId: 10,
+        resourceTypesId: 1,
       },
       {
-        name: 'farm',
-        factor: 1.75,
-        time: 450,
+        value: 50,
+        peopleTypesId: 10,
+        resourceTypesId: 2,
       },
       {
-        name: 'barracks',
-        factor: 2.25,
-        time: 450,
+        value: 50,
+        peopleTypesId: 10,
+        resourceTypesId: 3,
       },
       {
-        name: 'granary',
-        factor: 2.5,
-        time: 600,
+        value: 90,
+        peopleTypesId: 10,
+        resourceTypesId: 4,
       },
       {
-        name: 'sawmill',
-        factor: 1.75,
-        time: 450,
+        value: 90,
+        peopleTypesId: 10,
+        resourceTypesId: 5,
       },
       {
-        name: 'blacksmith',
-        factor: 2.25,
-        time: 500,
-      },
-      {
-        name: 'embassy',
-        factor: 2.25,
-        time: 600,
-      },
-      {
-        name: 'bakery',
-        factor: 2.5,
-        time: 450,
-      },
-      {
-        name: 'defense castle',
-        factor: 2.25,
-        time: 500,
-      },
-      {
-        name: 'walls',
-        factor: 1.5,
-        time: 43200,
-      },
-      {
-        name: 'prison',
-        factor: 3,
-        time: 500,
+        value: 8, //min level
+        peopleTypesId: 10,
+        buildingTypesId: 3, //for barracks
       },
     ],
   });
@@ -911,7 +882,7 @@ async function main() {
         peopleTypesId: 9,
       },
 
-      //Defense castle
+      //fortress
       {
         value: 500,
         buildingTypesId: 9,
@@ -1102,7 +1073,7 @@ async function main() {
         resourceTypesId: 5,
       },
 
-      // Defense castle
+      // fortress
       {
         value: 125,
         buildingTypesId: 9, //without ref means defense

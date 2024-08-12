@@ -77,7 +77,8 @@ export class ConfigController {
           id: item.id,
           val: item.value,
           pTId: item.peopleTypesId,
-          rTId: item.resourceTypesId,
+          rTId: item.resourceTypesId || undefined,
+          bTId: item.buildingTypesId || undefined,
         } as ResponsePeopleReqsDto;
       }),
       buildingTypes: buildingTypes.map((item) => {
@@ -93,8 +94,8 @@ export class ConfigController {
           id: item.id,
           va: item.value,
           bTId: item.buildingTypesId,
-          rTId: item.resourceTypesId,
-          pTId: item.peopleTypesId,
+          rTId: item.resourceTypesId || undefined,
+          pTId: item.peopleTypesId || undefined,
         } as ResponseBuildingGiftsDto;
       }),
       buildingReqs: buildingReqs.map((item) => {

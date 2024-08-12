@@ -189,12 +189,14 @@ model PeopleTypes {
 }
 
 model PeopleReqs {
-  id              Int           @id @default(autoincrement())
+  id              Int            @id @default(autoincrement())
   value           Int
   peopleTypesId   Int
-  resourceTypesId Int
-  peopleTypes     PeopleTypes   @relation(fields: [peopleTypesId], references: [id])
-  resourceTypes   ResourceTypes @relation(fields: [resourceTypesId], references: [id])
+  resourceTypesId Int?
+  buildingTypesId Int?
+  peopleTypes     PeopleTypes    @relation(fields: [peopleTypesId], references: [id])
+  resourceTypes   ResourceTypes? @relation(fields: [resourceTypesId], references: [id])
+  buildingTypes   BuildingTypes? @relation(fields: [buildingTypesId], references: [id])
 }
 
 model Buildings {
@@ -225,6 +227,7 @@ model BuildingTypes {
   buildings     Buildings[]
   buildingReqs  BuildingReqs[]
   buildingGifts BuildingGifts[]
+  PeopleReqs    PeopleReqs[]
 }
 
 model BuildingReqs {

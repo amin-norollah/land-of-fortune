@@ -8,6 +8,8 @@ import { ResourceService } from '../resource/resource.service';
 import { PeopleReqsService } from './peopleReqs.service';
 import { PeopleQueueService } from './peopleQueue.service';
 import { PeopleTypesService } from './peopleTypes.service';
+import { BuildingsService } from '../buildings/buildings.service';
+import { BuildingTypesService } from '../buildings/buildingTypes.service';
 
 @ApiTags('People')
 @Controller('People')
@@ -19,7 +21,9 @@ export class PeopleController {
     private readonly peopleTypesService: PeopleTypesService,
     private readonly peopleQueueService: PeopleQueueService,
     private readonly peopleReqService: PeopleReqsService,
-    private readonly resourceService: ResourceService
+    private readonly resourceService: ResourceService,
+    private readonly buildingService: BuildingsService,
+    private readonly buildingTypesService: BuildingTypesService
   ) {}
 
   /**
@@ -87,7 +91,10 @@ export class PeopleController {
     const resources = await this.resourceService.findAll(user);
     const unemployed = await this.peopleService.findUnemployed(body.villageId);
 
-    //check if user has enough resource and unemployed people
+    const barrackType = await this.buildingTypesService.findOne({ buildingName: 'barracks' });
+    const barracksBuilding = await this.buildingService.findOne(body.villageId, { buildingTypeId: barrackType.id });
+
+    //check if user has enough resource, unemployed people and building requirement
     resources.data.forEach((res) => {
       const type = peopleReqs.find((x) => x.resourceTypesId === res.resourceTypesId);
       if (type) {
@@ -96,6 +103,13 @@ export class PeopleController {
         }
       }
     });
+
+    const barracksNeeds = peopleReqs.find((x) => x.buildingTypesId === barrackType.id);
+    if (barracksNeeds) {
+      if (barracksBuilding.level < barracksNeeds.value) {
+        throw new BadRequestException('Not enough barracks level!');
+      }
+    }
 
     if (unemployed.amount < body.num) {
       throw new BadRequestException('Not enough unemployed people!');

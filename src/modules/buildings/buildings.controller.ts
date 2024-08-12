@@ -8,7 +8,6 @@ import { JwtGuard } from '../auth/jwt.guard';
 import { CreateBuildingUpdateDto } from './models/building.model';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { VillageService } from '../village/village.service';
-import { BuildingTypes } from '@prisma/client';
 import { ResourceService } from '../resource/resource.service';
 import { PeopleService } from '../people/people.service';
 
@@ -43,7 +42,7 @@ export class BuildingsController {
    *
    */
   @ApiOperation({
-    summary: 'Create a new building update request',
+    summary: 'Create a new building upgrade request',
   })
   @ApiBody({
     type: CreateBuildingUpdateDto,
@@ -56,9 +55,6 @@ export class BuildingsController {
       throw new BadRequestException('The requested village does not belong to the user.');
     }
 
-    //get related building type
-    const buildingTypes = (await this.buildingTypesService.findAll()).find((x) => x.id === building.buildingTypeId);
-
     //get building and building requirements for update
     const building = await this.buildingsService.findOne(body.vilId, {
       buildingId: body.buildingId,
@@ -67,25 +63,29 @@ export class BuildingsController {
       (x) => x.buildingTypesId === building.buildingTypeId
     );
 
-    //check if building has no other updates
+    //get related building type
+    const buildingTypes = (await this.buildingTypesService.findAll()).find((x) => x.id === building.buildingTypeId);
+
+    //check if building has no other upgrades
     if (building.buildingUpdate) {
       throw new BadRequestException('The building is currently being updated.');
     }
 
     //check if user has enough resource for request
+    //and calculate correct values to used for upgrade
     const userResources = (await this.resourceService.findAll(user)).data;
     const villagePeople = (await this.peopleService.findAll(body.vilId)).data;
 
     for (const req of buildingReqs) {
       if (req.resourceTypesId) {
         const resource = userResources.find((res) => res.resourceTypesId === req.resourceTypesId);
-        req.value = this.getReqValue(req.value, building.level, buildingTypes);
+        req.value = this.getReqValue(req.value, building.level, buildingTypes.factor);
         if (resource.amount < req.value) {
           throw new BadRequestException('Insufficient resources for this update.');
         }
       } else if (req.peopleTypesId) {
         const person = villagePeople.find((p) => p.peopleTypesId === req.peopleTypesId);
-        req.value = this.getReqValue(req.value, building.level, buildingTypes);
+        req.value = this.getReqValue(req.value, building.level, buildingTypes.factor);
         if (person.amount < req.value) {
           throw new BadRequestException('Insufficient people for this update.');
         }
@@ -96,7 +96,7 @@ export class BuildingsController {
     await this.resourceService.useForBuildingOrPeople(
       user,
       buildingReqs
-        .filter((x) => x.resourceTypesId !== undefined)
+        .filter((x) => x.resourceTypesId !== undefined && x.resourceTypesId !== null)
         .map((x) => {
           return {
             resourceTypesId: x.resourceTypesId,
@@ -109,7 +109,7 @@ export class BuildingsController {
     await this.peopleService.useForBuildingOrPeople(
       body.vilId,
       buildingReqs
-        .filter((x) => x.peopleTypesId !== undefined)
+        .filter((x) => x.peopleTypesId !== undefined && x.peopleTypesId !== null)
         .map((x) => {
           return {
             peopleTypesId: x.peopleTypesId,
@@ -119,19 +119,19 @@ export class BuildingsController {
     );
 
     //update building
-    const time = this.getReqValue(buildingTypes.time, building.level, buildingTypes);
+    const time = this.getReqValue(buildingTypes.time, building.level, buildingTypes.factor);
     await this.buildingsService.applyNewUpdate(body.vilId, body.buildingId, time);
   }
 
-  private getReqValue(value: number, level: number, buildingTypes: BuildingTypes) {
-    return Math.floor(value * buildingTypes.factor * level);
+  private getReqValue(value: number, level: number, factor: number) {
+    return Math.floor(value + value * factor * (level - 1));
   }
 
   /**
    *
    */
   @ApiOperation({
-    summary: 'Complete building update and claim gifts',
+    summary: 'Complete building upgrade and claim gifts',
   })
   @ApiQuery({
     name: 'villageId',
@@ -141,14 +141,15 @@ export class BuildingsController {
   @Put('/:id')
   async claimBuildingUpdate(
     @UserPayload() user: IUserPayload,
-    @Param('id') buildingId: number,
+    @Param('id') buildingId: string,
     @Query() query
   ): Promise<void> {
     //get building
     const building = await this.buildingsService.findOne(+query.villageId, {
-      buildingId: buildingId,
+      buildingId: +buildingId,
     });
-    if (!building.buildingUpdate) {
+
+    if (!building || !building.buildingUpdate) {
       throw new BadRequestException('No building found for update.');
     }
 

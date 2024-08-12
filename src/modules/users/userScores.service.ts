@@ -37,10 +37,11 @@ export class UsersScoreService {
    *
    */
   async create(userId: string): Promise<Scores> {
+    console.log(userId);
     const createDto: CreateUserScoresDto = {
       rank: 100000,
-      attack: 100,
-      defense: 100,
+      attack: 0,
+      defense: 0,
       usersId: userId,
     };
     return this.prisma.scores.create({ data: createDto });

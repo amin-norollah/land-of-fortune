@@ -7,5 +7,5 @@ export type BuildingFixTypes =
   | 'blacksmith'
   | 'embassy'
   | 'bakery'
-  | 'defense castle'
+  | 'fortress'
   | 'walls';

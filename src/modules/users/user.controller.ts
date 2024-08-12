@@ -70,7 +70,23 @@ export class UserController {
       };
       config = await this.userConfigService.create(createUserConfig);
     }
-    return config;
+
+    //get user
+    const _user = await this.usersService.findById(user.id);
+
+    //get scores
+    let scores = await this.scoreService.findByUserId(user);
+    if (!scores) scores = await this.scoreService.create(user.id);
+
+    return {
+      user: {
+        name: _user.name,
+        username: _user.username,
+        coordinate: _user.coordinate,
+      },
+      config,
+      scores,
+    };
   }
 
   /**

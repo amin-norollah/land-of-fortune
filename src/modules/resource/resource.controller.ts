@@ -48,7 +48,7 @@ export class ResourceController {
       const resourcesDto: Prisma.ResourceCreateManyInput[] = resourceTypes.map((type: ResourceTypes) => {
         return {
           amount: 0,
-          rate: type.name === 'coin' ? 100 : type.name === 'iron' ? 10 : 25,
+          rate: type.name === 'coin' ? 50 : type.name === 'iron' ? 10 : 25,
           maximum: type.name === 'coin' ? 0 : 500,
           price: type.name === 'coin' ? 0 : type.name === 'iron' ? 0.8 : 0.5,
           usersId: user.id,
@@ -62,7 +62,13 @@ export class ResourceController {
       //set data to cache
       this.resourceService.setCache(user, createdData.data);
 
-      return createdData.data;
+      return createdData.data.map((resource) => {
+        const type = resourceTypes.find((x) => x.id === resource.resourceTypesId);
+        return {
+          ...resource,
+          resourceTypesName: type.name,
+        };
+      });
     }
 
     //update amounts after 1 hour(set in env)

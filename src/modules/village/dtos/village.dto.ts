@@ -1,4 +1,5 @@
-import { Buildings, People } from '@prisma/client';
+import { People } from '@prisma/client';
+import { BuildingsWithUpdateRequests } from 'src/modules/buildings/models/building.model';
 
 export class CreateVillageDto {
   title: string;
@@ -38,6 +39,6 @@ export class VillageWithBuildingAndPeople {
   coordinate: string;
   createdAt: Date;
   usersId: string;
-  buildings: Buildings[];
+  buildings: BuildingsWithUpdateRequests[];
   people: People[];
 }

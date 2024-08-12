@@ -17,7 +17,8 @@ export class ResponsePeopleReqsDto {
   id: number;
   val: number;
   pTId: number;
-  rTId: number;
+  rTId?: number;
+  bTId?: number;
 }
 
 export class ResponseBuildingTypesDto {

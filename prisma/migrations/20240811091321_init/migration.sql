@@ -175,7 +175,8 @@ CREATE TABLE "PeopleReqs" (
     "id" SERIAL NOT NULL,
     "value" INTEGER NOT NULL,
     "peopleTypesId" INTEGER NOT NULL,
-    "resourceTypesId" INTEGER NOT NULL,
+    "resourceTypesId" INTEGER,
+    "buildingTypesId" INTEGER,
 
     CONSTRAINT "PeopleReqs_pkey" PRIMARY KEY ("id")
 );
@@ -275,7 +276,9 @@ CREATE TABLE "MapBlocks" (
 -- CreateTable
 CREATE TABLE "MapTiles" (
     "id" SERIAL NOT NULL,
+    "code" TEXT NOT NULL,
     "coordinate" TEXT NOT NULL,
+    "extra" TEXT NOT NULL,
     "mapBlockId" INTEGER NOT NULL,
 
     CONSTRAINT "MapTiles_pkey" PRIMARY KEY ("id")
@@ -284,7 +287,7 @@ CREATE TABLE "MapTiles" (
 -- CreateTable
 CREATE TABLE "MapTileResources" (
     "id" SERIAL NOT NULL,
-    "value" TEXT NOT NULL,
+    "rate" TEXT NOT NULL,
     "resourceTypeId" INTEGER NOT NULL,
     "mapTileId" INTEGER NOT NULL,
 
@@ -314,6 +317,9 @@ CREATE UNIQUE INDEX "PeopleQueue_villageId_key" ON "PeopleQueue"("villageId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "BuildingUpdate_buildingId_key" ON "BuildingUpdate"("buildingId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "MapConquers_mapTileId_key" ON "MapConquers"("mapTileId");
 
 -- AddForeignKey
 ALTER TABLE "UsersConfig" ADD CONSTRAINT "UsersConfig_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -373,7 +379,10 @@ ALTER TABLE "PeopleQueue" ADD CONSTRAINT "PeopleQueue_villageId_fkey" FOREIGN KE
 ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_resourceTypesId_fkey" FOREIGN KEY ("resourceTypesId") REFERENCES "ResourceTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_resourceTypesId_fkey" FOREIGN KEY ("resourceTypesId") REFERENCES "ResourceTypes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_buildingTypesId_fkey" FOREIGN KEY ("buildingTypesId") REFERENCES "BuildingTypes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Buildings" ADD CONSTRAINT "Buildings_buildingTypeId_fkey" FOREIGN KEY ("buildingTypeId") REFERENCES "BuildingTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

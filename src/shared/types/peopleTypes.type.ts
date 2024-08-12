@@ -3,8 +3,9 @@ export type PeopleFixTypes =
   | 'worker'
   | 'settler'
   | 'scout'
+  | 'archer'
   | 'swordsman'
   | 'axe-man'
-  | 'archer'
+  | 'heavy axe-man'
   | 'cavalry'
   | 'heavy cavalry';

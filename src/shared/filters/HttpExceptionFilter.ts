@@ -3,7 +3,7 @@ import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus } from
 interface IErrorResponse<T> {
   status: number;
   message: string;
-  data: T | null;
+  data?: T;
 }
 
 @Catch(HttpException)
@@ -16,7 +16,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const customResponse: IErrorResponse<any> = {
       status,
       message: exception.message,
-      data: null,
     };
 
     if (status === HttpStatus.UNAUTHORIZED) {

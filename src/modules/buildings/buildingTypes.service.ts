@@ -19,6 +19,14 @@ export class BuildingTypesService {
   /**
    *
    */
+  async findOne(options: { buildingTypeId?: number; buildingName?: string }) {
+    if (options.buildingTypeId) return (await this.findAll()).find((x) => x.id === options.buildingTypeId);
+    else return (await this.findAll()).find((x) => x.name === options.buildingName);
+  }
+
+  /**
+   *
+   */
   async findAll(): Promise<BuildingTypes[]> {
     //cache section
     const cache = await this.cacheManager.get('buildingTypes');
