@@ -2,7 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { BuildingReqs } from '@prisma/client';
+import { ConfigFixTypes } from 'src/shared/types/configTypes.type';
+import { IBuildingReqs } from './models/buildingReqs.model';
 
 @Injectable()
 export class BuildingReqsService {
@@ -19,12 +20,21 @@ export class BuildingReqsService {
   /**
    *
    */
-  async findAll(): Promise<BuildingReqs[]> {
+  async findAll(): Promise<IBuildingReqs[]> {
     //cache section
     const cache = await this.cacheManager.get('buildingReqs');
-    if (cache) return cache as BuildingReqs[];
+    if (cache) return cache as IBuildingReqs[];
 
-    const buildingReqs: BuildingReqs[] = await this.prisma.buildingReqs.findMany();
+    const buildingReqs: IBuildingReqs[] = (await this.prisma.buildingReqs.findMany()).map((x) => {
+      return {
+        id: x.id,
+        value: x.value,
+        type: x.type as ConfigFixTypes,
+        buildingTypesId: x.buildingTypesId,
+        resourceTypesId: x.resourceTypesId,
+        peopleTypesId: x.peopleTypesId,
+      } as IBuildingReqs;
+    });
     await this.cacheManager.set('buildingReqs', buildingReqs, this.cacheTTL);
 
     return buildingReqs;

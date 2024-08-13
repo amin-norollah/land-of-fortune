@@ -8,6 +8,7 @@ import { GeneralService } from 'src/shared/services/general.service';
 import { JwtService } from '@nestjs/jwt';
 import { CacheModule } from '../cache/cache.module';
 import { FriendsService } from '../friends/friends.service';
+import { CoinService } from './coin.service';
 
 @Module({
   imports: [CacheModule],
@@ -20,6 +21,7 @@ import { FriendsService } from '../friends/friends.service';
     ConfigService,
     JwtService,
     FriendsService,
+    CoinService,
   ],
 })
 export class ResourceModule {}

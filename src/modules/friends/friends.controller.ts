@@ -3,9 +3,9 @@ import { FriendsService } from './friends.service';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { ResourceService } from '../resource/resource.service';
 import { CreateFriendRefDto, GetFriendRefDto } from './dtos/friends.dto';
+import { CoinService } from '../resource/coin.service';
 
 @ApiTags('friends')
 @Controller('friends')
@@ -14,7 +14,7 @@ import { CreateFriendRefDto, GetFriendRefDto } from './dtos/friends.dto';
 export class FriendsController {
   constructor(
     private readonly friendsService: FriendsService,
-    private readonly resourceTypesService: ResourceTypesService,
+    private readonly coinService: CoinService,
     private readonly resourceService: ResourceService
   ) {}
 
@@ -32,19 +32,16 @@ export class FriendsController {
       return cache;
     }
 
-    //if data is not on cache, we should calculate it
-    //find all friends
+    // if data is not on cache, we should calculate it
+    // find all friends
     const friends = await this.friendsService.findAllReferences(user);
 
-    //update their rates
+    // update their rates
     for (const friend of friends) {
-      const coin = await this.resourceService.findOneByResourceTypeName(
-        { id: friend.users.id, username: friend.users.username },
-        'coin'
-      );
+      const coin = await this.coinService.findOneOrCreate({ id: friend.users.id, username: friend.users.username });
 
       // calculate reward
-      const newRate = this.friendsService.calculateReward(coin.data.rate);
+      const newRate = this.friendsService.calculateReward(coin.rate);
 
       if (friend.rate !== newRate) {
         await this.friendsService.updateOne(friend.id, newRate);

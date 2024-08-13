@@ -7,28 +7,22 @@ import { Prisma, Resource } from '@prisma/client';
 import { GeneralService } from 'src/shared/services/general.service';
 import { ResourceTypesService } from './resourceTypes.service';
 import { ResourceFixTypes } from 'src/shared/types/resourceTypes.type';
-import { FriendsService } from '../friends/friends.service';
 import { LootItem } from '../village/dtos/battleReport';
 
 @Injectable()
 export class ResourceService {
   cacheTTL: number = 30000;
   amountUpdateTime: number = 1;
-  coinMaxTimeConstraint: number = 12;
-  coinMinTimeConstraint: number = 0.1;
 
   constructor(
     private prisma: PrismaService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
     private readonly configService: ConfigService,
     private readonly generalService: GeneralService,
-    private readonly resourceTypesService: ResourceTypesService,
-    private readonly friendsService: FriendsService
+    private readonly resourceTypesService: ResourceTypesService
   ) {
     this.cacheTTL = +configService.get<string>('RESOURCE_CACHE_TTL');
     this.amountUpdateTime = +configService.get<string>('RESOURCE_AUTOMATIC_UPDATE_TIME');
-    this.coinMaxTimeConstraint = +configService.get<string>('RESOURCE_COIN_MAX_TIME_CONSTRAINT');
-    this.coinMinTimeConstraint = +configService.get<string>('RESOURCE_COIN_MIN_TIME_CONSTRAINT');
   }
 
   /**
@@ -115,7 +109,7 @@ export class ResourceService {
     const resource = await this.findOneByResourceTypeId(user, resourceTypeId);
 
     //update resource until now
-    return this.updateOne(user, resource.data, undefined, { withoutTimeConstraint: true });
+    return this.updateOne(user, resource.data);
   }
 
   /**
@@ -144,60 +138,47 @@ export class ResourceService {
   /**
    *
    */
-  async updateRates(user: IUserPayload, resource: { resId: number; rate: number }[]): Promise<void> {
-    const now = new Date();
-    const updates = await Promise.all(
-      resource.map(async (res) => {
-        const target = await this.findOneByResourceId(user, res.resId);
-        return {
-          id: target.data.id,
-          usersId: user.id,
-          rate: target.data.rate + res.rate,
-          updatedAt: now,
-        };
-      })
-    );
-
+  async updateRatesAndMax(
+    user: IUserPayload,
+    resource: { id?: number; typeId?: number; rate: number; max: number }[]
+  ): Promise<void> {
     // update parallel
     await Promise.all(
-      updates.map(async (update) => {
-        const { id, usersId, rate, updatedAt } = update;
+      resource.map(async (res) => {
         await this.prisma.resource.update({
-          where: { id, usersId },
-          data: { updatedAt, rate },
+          where: { id: res.id, resourceTypesId: res.typeId, usersId: user.id },
+          data: {
+            rate: res.rate ? { increment: res.rate } : undefined,
+            maximum: res.max ? { increment: res.max } : undefined,
+          },
         });
       })
     );
 
-    await this.cacheManager.del('re-' + user.username);
+    await this.resetCache(user);
   }
 
   /**
    *
    */
   async updateAmountsRegularly(user: IUserPayload, resource: Resource[]): Promise<Resource[]> {
-    const now = new Date();
-    const resourceTypes = await this.resourceTypesService.findAll();
-    const updates = await Promise.all(
-      resource.map(async (res) => {
-        const newAmount = await this.calculateNewAmount(user, res, resourceTypes, now);
+    const updates = resource.map((res) => {
+      const newAmount = this.calculateNewAmount(res);
 
-        return {
-          id: res.id,
-          usersId: user.id,
-          amount: newAmount,
-          updatedAt: now,
-        };
-      })
-    );
+      return {
+        id: res.id,
+        usersId: user.id,
+        amount: newAmount,
+      };
+    });
 
     // update parallel
     const updatedResources = await Promise.all(
       updates.map(async (update) => {
-        const { id, usersId, amount, updatedAt } = update;
+        const { id, usersId, amount } = update;
         const updatedResource = await this.prisma.resource.update({
           where: { id, usersId },
-          data: { updatedAt, amount: amount },
+          data: { amount: amount },
         });
         return updatedResource;
       })
@@ -213,33 +194,25 @@ export class ResourceService {
     user: IUserPayload,
     resource: Resource,
     action?: 'add' | 'sub',
-    values?: { amount?: number; price?: number; rate?: number; maximum?: number; withoutTimeConstraint?: boolean }
+    values?: { amount?: number; price?: number; rate?: number; maximum?: number }
   ): Promise<Resource> {
-    const now = new Date();
-    const resourceTypes = await this.resourceTypesService.findAll();
-
     // calculate new amount
-    const newAmount = await this.calculateNewAmount(
-      user,
+    const newAmount = this.calculateNewAmount(
       resource,
-      resourceTypes,
-      now,
       action
         ? {
             action,
             amount: values.amount,
           }
-        : undefined,
-      values.withoutTimeConstraint
+        : undefined
     );
 
     //remove if it is stored in the cache
-    await this.cacheManager.del('re-' + user.username);
+    await this.resetCache(user);
 
     return this.prisma.resource.update({
       where: { id: resource.id },
       data: {
-        updatedAt: now,
         amount: newAmount,
         price: values.price,
         rate: values.rate,
@@ -252,50 +225,36 @@ export class ResourceService {
    *
    */
   async updateLoots(user: IUserPayload, action: 'add' | 'sub', loots: LootItem[]): Promise<void> {
-    const now = new Date();
-    const resourceTypes = await this.resourceTypesService.findAll();
-
     const updates = await Promise.all(
       loots.map(async (loot) => {
         const res = await this.findOneByResourceTypeId(user, loot.resourceTypesId);
-        const newAmount = await this.calculateNewAmount(
-          user,
-          res.data,
-          resourceTypes,
-          now,
-          {
-            action,
-            amount: loot.amount,
-          },
-          true
-        );
+        const newAmount = this.calculateNewAmount(res.data, {
+          action,
+          amount: loot.amount,
+        });
 
         return {
           id: res.data.id,
           usersId: user.id,
           amount: newAmount,
-          updatedAt: now,
         };
       })
     );
 
-    // update parallel
-    const updatedResources = await Promise.all(
+    //update parallel
+    await Promise.all(
       updates.map(async (update) => {
-        const { id, usersId, amount, updatedAt } = update;
+        const { id, usersId, amount } = update;
         const updatedResource = await this.prisma.resource.update({
           where: { id, usersId },
-          data: { updatedAt, amount: amount },
+          data: { amount: amount },
         });
         return updatedResource;
       })
     );
 
-    // updating resources for target user
-    this.setCache(
-      user,
-      updatedResources.sort((a, b) => a.resourceTypesId - b.resourceTypesId)
-    );
+    //clear from cache
+    this.resetCache(user);
   }
 
   /*
@@ -305,51 +264,37 @@ export class ResourceService {
     user: IUserPayload,
     requiredResources: { resourceTypesId: number; value: number }[]
   ): Promise<void> {
-    const now = new Date();
-    const resourceTypes = await this.resourceTypesService.findAll();
-
     const updates = await Promise.all(
       requiredResources.map(async (req) => {
         const res = await this.findOneByResourceTypeId(user, req.resourceTypesId);
 
-        const newAmount = await this.calculateNewAmount(
-          user,
-          res.data,
-          resourceTypes,
-          now,
-          {
-            action: 'sub',
-            amount: req.value,
-          },
-          true
-        );
+        const newAmount = this.calculateNewAmount(res.data, {
+          action: 'sub',
+          amount: req.value,
+        });
 
         return {
           id: res.data.id,
           usersId: user.id,
           amount: newAmount,
-          updatedAt: now,
         };
       })
     );
 
     // update parallel
-    const updatedResources = await Promise.all(
+    await Promise.all(
       updates.map(async (update) => {
-        const { id, usersId, amount, updatedAt } = update;
+        const { id, usersId, amount } = update;
         const updatedResource = await this.prisma.resource.update({
           where: { id, usersId },
-          data: { updatedAt, amount: amount },
+          data: { amount: amount },
         });
         return updatedResource;
       })
     );
 
-    // updating resources for target user
-    this.setCache(
-      user,
-      updatedResources.sort((a, b) => a.resourceTypesId - b.resourceTypesId)
-    );
+    //clear from cache
+    this.resetCache(user);
   }
 
   /**
@@ -364,50 +309,23 @@ export class ResourceService {
    * @returns {Promise<number|undefined>} - The calculated new amount
    * for the resource, or `undefined` if the calculation fails.
    */
-  private async calculateNewAmount(
-    user: IUserPayload,
-    res: any,
-    resourceTypes: any[],
-    now: Date,
-    loot?: { action: 'add' | 'sub'; amount: number },
-    withoutTimeConstraint: boolean = false
-  ): Promise<number | undefined> {
+  private calculateNewAmount(res: any, loot?: { action: 'add' | 'sub'; amount: number }): number | undefined {
     let newAmount: number | undefined = undefined;
+    const now = new Date();
 
-    const resType = resourceTypes.find((x) => x.id === res.resourceTypesId);
+    if (res.amount > res.maximum) {
+      newAmount = res.maximum;
+    } else {
+      const hours = this.generalService.getDifferenceInHours(res.updatedAt, now);
+      const rateAmount = Math.ceil(res.amount + hours * res.rate);
+      newAmount = Math.min(rateAmount, res.maximum);
 
-    //for coin
-    if (resType.name === 'coin') {
-      const reward = await this.friendsService.findTotalRewards(user);
-      const hours = Math.min(this.generalService.getDifferenceInHours(res.updatedAt, now), this.coinMaxTimeConstraint);
-      if (hours < this.coinMinTimeConstraint && !withoutTimeConstraint) return newAmount;
-
-      newAmount = res.amount + hours * (res.rate + reward);
       if (loot) {
-        if (loot.action === 'add') {
-          newAmount += loot.amount;
-        } else {
-          newAmount = Math.max(newAmount - loot.amount, 0);
-        }
+        newAmount =
+          loot.action === 'add' ? Math.min(newAmount + loot.amount, res.maximum) : Math.max(newAmount - loot.amount, 0);
       }
     }
-    //for others
-    else {
-      if (res.amount > res.maximum) {
-        newAmount = res.maximum;
-      } else {
-        const hours = this.generalService.getDifferenceInHours(res.updatedAt, now);
-        const rateAmount = Math.ceil(res.amount + hours * res.rate);
-        newAmount = Math.min(rateAmount, res.maximum);
 
-        if (loot) {
-          newAmount =
-            loot.action === 'add'
-              ? Math.min(newAmount + loot.amount, res.maximum)
-              : Math.max(newAmount - loot.amount, 0);
-        }
-      }
-    }
     return newAmount;
   }
 }

@@ -12,12 +12,6 @@ export class CreateVillageDto {
   usersId: string;
 }
 
-export class UpdateVillageDto {
-  title?: string;
-  level?: number;
-  defense?: number;
-}
-
 export class VillageWithPeople {
   id: number;
   title: string;

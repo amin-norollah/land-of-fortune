@@ -1,4 +1,5 @@
 import { BuildingFixTypes } from 'src/shared/types/buildingTypes.type';
+import { ConfigFixTypes } from 'src/shared/types/configTypes.type';
 import { PeopleFixTypes } from 'src/shared/types/peopleTypes.type';
 
 export class ResponsePeopleTypesDto {
@@ -16,6 +17,7 @@ export class ResponsePeopleTypesDto {
 export class ResponsePeopleReqsDto {
   id: number;
   val: number;
+  typ: ConfigFixTypes;
   pTId: number;
   rTId?: number;
   bTId?: number;
@@ -31,6 +33,7 @@ export class ResponseBuildingTypesDto {
 export class ResponseBuildingGiftsDto {
   id: number;
   va: number;
+  typ: ConfigFixTypes;
   bTId: number;
   rTId?: number;
   pTId?: number;
@@ -39,6 +42,7 @@ export class ResponseBuildingGiftsDto {
 export class ResponseBuildingReqsDto {
   id: number;
   va: number;
+  typ: ConfigFixTypes;
   bTId: number;
   rTId?: number;
   pTId?: number;

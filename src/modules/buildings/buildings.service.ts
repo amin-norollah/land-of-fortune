@@ -85,12 +85,19 @@ export class BuildingsService {
   /**
    *
    */
-  async removeUpdateRequest(buildingId: number, buildingUpdateId: number): Promise<void> {
+  async completeUpdateRequest(vilId: number, buildingId: number, buildingUpdateId: number): Promise<void> {
+    //remove building update
     await this.prisma.buildingUpdate.delete({
       where: {
         id: buildingUpdateId,
         buildingId: buildingId,
       },
     });
+
+    //add new level
+    await this.prisma.buildings.update({ where: { id: buildingId }, data: { level: { increment: 1 } } });
+
+    //clear cache
+    await this.cacheManager.del('bui-' + vilId);
   }
 }

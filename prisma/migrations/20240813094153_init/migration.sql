@@ -47,11 +47,23 @@ CREATE TABLE "Friends" (
 );
 
 -- CreateTable
-CREATE TABLE "Resource" (
+CREATE TABLE "Coin" (
     "id" SERIAL NOT NULL,
     "amount" DOUBLE PRECISION NOT NULL,
     "rate" DOUBLE PRECISION NOT NULL,
-    "maximum" DOUBLE PRECISION NOT NULL,
+    "extra" DOUBLE PRECISION NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "usersId" TEXT NOT NULL,
+
+    CONSTRAINT "Coin_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Resource" (
+    "id" SERIAL NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "rate" INTEGER NOT NULL,
+    "maximum" INTEGER NOT NULL,
     "price" DOUBLE PRECISION NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "usersId" TEXT NOT NULL,
@@ -174,6 +186,7 @@ CREATE TABLE "PeopleTypes" (
 CREATE TABLE "PeopleReqs" (
     "id" SERIAL NOT NULL,
     "value" INTEGER NOT NULL,
+    "type" TEXT NOT NULL,
     "peopleTypesId" INTEGER NOT NULL,
     "resourceTypesId" INTEGER,
     "buildingTypesId" INTEGER,
@@ -216,6 +229,7 @@ CREATE TABLE "BuildingTypes" (
 CREATE TABLE "BuildingReqs" (
     "id" SERIAL NOT NULL,
     "value" INTEGER NOT NULL,
+    "type" TEXT NOT NULL,
     "buildingTypesId" INTEGER NOT NULL,
     "resourceTypesId" INTEGER,
     "peopleTypesId" INTEGER,
@@ -227,6 +241,7 @@ CREATE TABLE "BuildingReqs" (
 CREATE TABLE "BuildingGifts" (
     "id" SERIAL NOT NULL,
     "value" INTEGER NOT NULL,
+    "type" TEXT NOT NULL,
     "buildingTypesId" INTEGER NOT NULL,
     "resourceTypesId" INTEGER,
     "peopleTypesId" INTEGER,
@@ -303,11 +318,41 @@ CREATE TABLE "MapConquers" (
     CONSTRAINT "MapConquers_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "Royals" (
+    "id" SERIAL NOT NULL,
+    "name" TEXT NOT NULL,
+    "sex" TEXT NOT NULL,
+    "role" TEXT NOT NULL,
+    "royality" BYTEA NOT NULL,
+    "age" BYTEA NOT NULL,
+    "honors" BYTEA NOT NULL,
+    "block" BOOLEAN NOT NULL,
+    "userId" TEXT NOT NULL,
+    "fatherId" INTEGER,
+    "motherId" INTEGER,
+
+    CONSTRAINT "Royals_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "RoyalUpdates" (
+    "id" SERIAL NOT NULL,
+    "finishAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "royalId" INTEGER NOT NULL,
+
+    CONSTRAINT "RoyalUpdates_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "UsersConfig_usersId_key" ON "UsersConfig"("usersId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Scores_usersId_key" ON "Scores"("usersId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Coin_usersId_key" ON "Coin"("usersId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "PeopleQueue_peopleId_key" ON "PeopleQueue"("peopleId");
@@ -321,6 +366,9 @@ CREATE UNIQUE INDEX "BuildingUpdate_buildingId_key" ON "BuildingUpdate"("buildin
 -- CreateIndex
 CREATE UNIQUE INDEX "MapConquers_mapTileId_key" ON "MapConquers"("mapTileId");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "RoyalUpdates_royalId_key" ON "RoyalUpdates"("royalId");
+
 -- AddForeignKey
 ALTER TABLE "UsersConfig" ADD CONSTRAINT "UsersConfig_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
@@ -332,6 +380,9 @@ ALTER TABLE "Friends" ADD CONSTRAINT "Friends_usersId_fkey" FOREIGN KEY ("usersI
 
 -- AddForeignKey
 ALTER TABLE "Friends" ADD CONSTRAINT "Friends_refUsersId_fkey" FOREIGN KEY ("refUsersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Coin" ADD CONSTRAINT "Coin_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Resource" ADD CONSTRAINT "Resource_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -437,3 +488,9 @@ ALTER TABLE "MapConquers" ADD CONSTRAINT "MapConquers_mapTileId_fkey" FOREIGN KE
 
 -- AddForeignKey
 ALTER TABLE "MapConquers" ADD CONSTRAINT "MapConquers_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Royals" ADD CONSTRAINT "Royals_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "RoyalUpdates" ADD CONSTRAINT "RoyalUpdates_royalId_fkey" FOREIGN KEY ("royalId") REFERENCES "Royals"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

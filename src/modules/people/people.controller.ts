@@ -10,6 +10,7 @@ import { PeopleQueueService } from './peopleQueue.service';
 import { PeopleTypesService } from './peopleTypes.service';
 import { BuildingsService } from '../buildings/buildings.service';
 import { BuildingTypesService } from '../buildings/buildingTypes.service';
+import { CoinService } from '../resource/coin.service';
 
 @ApiTags('People')
 @Controller('People')
@@ -21,6 +22,7 @@ export class PeopleController {
     private readonly peopleTypesService: PeopleTypesService,
     private readonly peopleQueueService: PeopleQueueService,
     private readonly peopleReqService: PeopleReqsService,
+    private readonly coinService: CoinService,
     private readonly resourceService: ResourceService,
     private readonly buildingService: BuildingsService,
     private readonly buildingTypesService: BuildingTypesService
@@ -88,13 +90,22 @@ export class PeopleController {
   @Post()
   async addNewPeople(@UserPayload() user: IUserPayload, @Body() body: CreateNewPeopleDTO): Promise<void> {
     const peopleReqs = await this.peopleReqService.findAllByPeopleType(body.peopleTypeId);
+
+    const coin = await this.coinService.findOneOrCreate(user);
     const resources = await this.resourceService.findAll(user);
     const unemployed = await this.peopleService.findUnemployed(body.villageId);
 
     const barrackType = await this.buildingTypesService.findOne({ buildingName: 'barracks' });
     const barracksBuilding = await this.buildingService.findOne(body.villageId, { buildingTypeId: barrackType.id });
 
-    //check if user has enough resource, unemployed people and building requirement
+    //check if user has enough coin, resources, unemployed people and building requirement
+    //coin
+    const coinReq = peopleReqs.find((x) => x.type === 'coin');
+    if (coin.amount < coinReq.value * body.num) {
+      throw new BadRequestException('Not enough coins!');
+    }
+
+    //resources
     resources.data.forEach((res) => {
       const type = peopleReqs.find((x) => x.resourceTypesId === res.resourceTypesId);
       if (type) {
@@ -104,6 +115,7 @@ export class PeopleController {
       }
     });
 
+    //building
     const barracksNeeds = peopleReqs.find((x) => x.buildingTypesId === barrackType.id);
     if (barracksNeeds) {
       if (barracksBuilding.level < barracksNeeds.value) {
@@ -111,9 +123,13 @@ export class PeopleController {
       }
     }
 
+    //unemployed
     if (unemployed.amount < body.num) {
       throw new BadRequestException('Not enough unemployed people!');
     }
+
+    //burn coins
+    await this.coinService.updateAmount(user, 'sub', coinReq.value);
 
     //burn required resources
     await this.resourceService.useForBuildingOrPeople(

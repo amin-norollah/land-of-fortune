@@ -37,7 +37,6 @@ export class UsersScoreService {
    *
    */
   async create(userId: string): Promise<Scores> {
-    console.log(userId);
     const createDto: CreateUserScoresDto = {
       rank: 100000,
       attack: 0,

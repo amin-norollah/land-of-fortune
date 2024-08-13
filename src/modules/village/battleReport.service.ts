@@ -6,13 +6,14 @@ import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { VillageAttackWithPeople, VillagePeopleAttackWithPeople } from './dtos/villageAttack.dto';
 import { ResourceService } from '../resource/resource.service';
 import { UsersService } from '../users/user.service';
-import { People, Resource } from '@prisma/client';
+import { Coin, People, Resource } from '@prisma/client';
 import { VillageWithPeople } from './dtos/village.dto';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { PeopleTypes } from '../people/dtos/peopleTypes';
 import { PeopleService } from '../people/people.service';
 import { VillageService } from './village.service';
 import { GeneralService } from 'src/shared/services/general.service';
+import { CoinService } from '../resource/coin.service';
 
 @Injectable()
 export class BattleReportService {
@@ -21,6 +22,7 @@ export class BattleReportService {
     private readonly userService: UsersService,
     private readonly userScoreService: UsersScoreService,
     private readonly villageService: VillageService,
+    private readonly coinService: CoinService,
     private readonly resourceService: ResourceService,
     private readonly peopleService: PeopleService,
     private readonly peopleTypesService: PeopleTypesService
@@ -50,10 +52,11 @@ export class BattleReportService {
     const desUser = await this.getUser(desVillage.usersId);
 
     //find the defender's resources
+    const desCoin = await this.coinService.findOneOrCreate(desUser);
     const desResources = await this.resourceService.findAll(desUser);
 
     //calculate the battle report
-    const report: BattleReport = this.calculateAttack(vilAttack, desVillage, desResources.data, peopleTypes);
+    const report: BattleReport = this.calculateAttack(vilAttack, desVillage, desResources.data, peopleTypes, desCoin);
 
     //update the scores for both the attacker and defender
     await this.userScoreService.updateScores(user, { attack: report.scores.attack });
@@ -94,10 +97,11 @@ export class BattleReportService {
     const desVillage: VillageWithPeople = await this.villageService.findWithoutCacheWithPeople(vilAttack.destVillageId);
 
     //find the defender's resources
+    const desCoin = await this.coinService.findOneOrCreate(user);
     const desResources = await this.resourceService.findAll(user);
 
     //calculate the battle report
-    const report: BattleReport = this.calculateAttack(vilAttack, desVillage, desResources.data, peopleTypes);
+    const report: BattleReport = this.calculateAttack(vilAttack, desVillage, desResources.data, peopleTypes, desCoin);
 
     //update the scores for both the attacker and defender
     await this.userScoreService.updateScores(srcUser, { attack: report.scores.attack });
@@ -120,8 +124,15 @@ export class BattleReportService {
    * @param vilAttack
    */
   async claimDefender(user: IUserPayload, report: BattleReport, village: VillageWithPeople) {
+    //reduce the defender's coins
+    if (report.attacker.coins > 0) {
+      await this.coinService.updateAmount(user, 'sub', report.attacker.coins);
+    }
+
     //reduce the defender's resources
-    if (report.attacker.loots.length > 0) await this.resourceService.updateLoots(user, 'sub', report.attacker.loots);
+    if (report.attacker.loots.length > 0) {
+      await this.resourceService.updateLoots(user, 'sub', report.attacker.loots);
+    }
 
     //reduce the defender's captives
     if (report.attacker.captives.length > 0 || report.defender.captives.length > 0) {
@@ -175,6 +186,11 @@ export class BattleReportService {
       });
     }
 
+    //add the coins to the winner
+    if (report.attacker.coins > 0) {
+      await this.coinService.updateAmount(user, 'add', report.attacker.coins);
+    }
+
     //add the resource to the winner
     if (report.attacker.loots.length > 0) {
       await this.resourceService.updateLoots(user, 'add', report.attacker.loots);
@@ -196,7 +212,8 @@ export class BattleReportService {
     vilAttack: VillageAttackWithPeople,
     desVil: VillageWithPeople,
     desRes: Resource[],
-    peopleTypes: PeopleTypes[]
+    peopleTypes: PeopleTypes[],
+    coin: Coin
   ): BattleReport {
     //check capabilities
     const allDefenseStrength =
@@ -225,6 +242,9 @@ export class BattleReportService {
     //loots
     const lootsAttacker: LootItem[] = this.calcLoots(result, desRes);
 
+    //coins
+    const coinAttacker: number = this.calcCoins(result, coin);
+
     //Defender Section
     //dead
     const deadDefender: DeadPerson[] = this.calcDeadDefender(result, desVil.people);
@@ -235,6 +255,7 @@ export class BattleReportService {
     return {
       scores,
       attacker: {
+        coins: coinAttacker,
         loots: lootsAttacker,
         captives: captivesAttacker,
         dead: deadAttacker,
@@ -302,7 +323,7 @@ export class BattleReportService {
       return resource
         .map((res) => {
           const amount = res.rate < res.amount ? res.rate : 0;
-          const rnd = Math.random() / 10;
+          const rnd = Math.random() / 10; //10 percent random data
 
           return {
             amount: Math.floor(amount * (percent + rnd)),
@@ -311,6 +332,20 @@ export class BattleReportService {
         })
         .filter((x) => x.amount > 0);
     else return [];
+  }
+
+  /**
+   *
+   */
+  private calcCoins(result: number, coin: Coin): number {
+    const percent = Math.max(0, 0.2 * result);
+
+    if (percent > 0) {
+      const amount = coin.rate < coin.amount ? coin.rate : 0;
+      const rnd = Math.random() / 5; //20 percent random data
+
+      return Math.floor(amount * (percent + rnd) * 10) / 10;
+    } else return 0;
   }
 
   /**

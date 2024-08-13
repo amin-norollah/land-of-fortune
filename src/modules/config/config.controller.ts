@@ -76,6 +76,7 @@ export class ConfigController {
         return {
           id: item.id,
           val: item.value,
+          typ: item.type,
           pTId: item.peopleTypesId,
           rTId: item.resourceTypesId || undefined,
           bTId: item.buildingTypesId || undefined,
@@ -93,6 +94,7 @@ export class ConfigController {
         return {
           id: item.id,
           va: item.value,
+          typ: item.type,
           bTId: item.buildingTypesId,
           rTId: item.resourceTypesId || undefined,
           pTId: item.peopleTypesId || undefined,
@@ -102,6 +104,7 @@ export class ConfigController {
         return {
           id: item.id,
           va: item.value,
+          typ: item.type,
           bTId: item.buildingTypesId,
           rTId: item.resourceTypesId,
           pTId: item.peopleTypesId,

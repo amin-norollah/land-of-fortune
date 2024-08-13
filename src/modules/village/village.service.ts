@@ -4,7 +4,7 @@ import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Villages } from '@prisma/client';
-import { CreateVillageDto, UpdateVillageDto } from './dtos/village.dto';
+import { CreateVillageDto } from './dtos/village.dto';
 import { PeopleService } from '../people/people.service';
 
 @Injectable()
@@ -45,14 +45,14 @@ export class VillageService {
     if (cache) return cache as Villages[];
 
     //find all villages
-    const village = await this.prisma.villages.findMany({
+    const villages = await this.prisma.villages.findMany({
       where: {
         usersId: user.id,
       },
     });
 
-    await this.cacheManager.set('vil-' + user.username, village, this.cacheTTL);
-    return village;
+    await this.cacheManager.set('vil-' + user.username, villages, this.cacheTTL);
+    return villages;
   }
 
   /**
@@ -86,13 +86,43 @@ export class VillageService {
   }
 
   /**
-   * TODO: buildings' upgrade should update villages level
-   * attack should update villages defense
+   * TODO: attack should update villages defense
    */
-  async update(user: IUserPayload, vilId: number, updateDto: UpdateVillageDto): Promise<Villages> {
+  async updateTitle(user: IUserPayload, vilId: number, title: string): Promise<Villages> {
     //remove if it is stored in the cache
     await this.cacheManager.del('vil-' + user.username);
 
-    return this.prisma.villages.update({ where: { id: vilId, usersId: user.id }, data: updateDto });
+    return this.prisma.villages.update({ where: { id: vilId, usersId: user.id }, data: { title } });
+  }
+
+  /**
+   * Updates the level of a village for a given user.
+   * @param user - The user payload.
+   * @param vilId - The ID of the village to update.
+   * @returns The updated village.
+   */
+  async updateOne(
+    user: IUserPayload,
+    vilId: number,
+    updates: {
+      level?: number;
+      defense?: number;
+      traps?: number;
+      maxPeople?: number;
+    }
+  ): Promise<Villages> {
+    // Remove the village from the cache
+    await this.cacheManager.del('vil-' + user.username);
+
+    // Update the village with the provided updates
+    return this.prisma.villages.update({
+      where: { id: vilId, usersId: user.id },
+      data: {
+        level: updates.level ? { increment: updates.level } : undefined,
+        defense: updates.defense ? { increment: updates.defense } : undefined,
+        traps: updates.traps ? { increment: updates.traps } : undefined,
+        maxPeople: updates.maxPeople ? { increment: updates.maxPeople } : undefined,
+      },
+    });
   }
 }

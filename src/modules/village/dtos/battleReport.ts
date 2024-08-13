@@ -1,6 +1,7 @@
 export class BattleReport {
   scores: BattleScores;
   attacker: {
+    coins: number;
     loots: LootItem[];
     captives: CapturedPerson[];
     dead: DeadPerson[];

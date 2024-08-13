@@ -17,6 +17,7 @@ import { FriendsService } from '../friends/friends.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { PeopleReqsService } from '../people/peopleReqs.service';
 import { PeopleQueueService } from '../people/peopleQueue.service';
+import { CoinService } from '../resource/coin.service';
 
 @Module({
   imports: [CacheModule],
@@ -38,6 +39,7 @@ import { PeopleQueueService } from '../people/peopleQueue.service';
     FriendsService,
     PeopleReqsService,
     PeopleQueueService,
+    CoinService,
   ],
 })
 export class BuildingsModule {}

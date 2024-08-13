@@ -8,6 +8,7 @@ import { GeneralService } from 'src/shared/services/general.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { ResourceService } from '../resource/resource.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
+import { CoinService } from '../resource/coin.service';
 
 @Module({
   imports: [CacheModule],
@@ -20,6 +21,7 @@ import { ResourceTypesService } from '../resource/resourceTypes.service';
     PrismaService,
     ConfigService,
     JwtService,
+    CoinService,
   ],
 })
 export class FriendsModule {}

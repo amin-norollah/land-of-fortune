@@ -3,12 +3,13 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { ResourceService } from './resource.service';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { Prisma, Resource } from '@prisma/client';
+import { Coin, Prisma, Resource } from '@prisma/client';
 import { ResourceTypesService } from './resourceTypes.service';
 import { ResourceTypes } from './dtos/resourceTypes.model';
 import { GeneralService } from 'src/shared/services/general.service';
 import { CreateTradeDto } from './dtos/resource.dto';
 import { ConfigService } from 'src/shared/services/config.service';
+import { CoinService } from './coin.service';
 
 @ApiTags('resource')
 @Controller('resource')
@@ -21,6 +22,7 @@ export class ResourceController {
 
   constructor(
     private readonly configService: ConfigService,
+    private readonly coinService: CoinService,
     private readonly resourceService: ResourceService,
     private readonly resourceTypesService: ResourceTypesService,
     private readonly generalService: GeneralService
@@ -48,9 +50,9 @@ export class ResourceController {
       const resourcesDto: Prisma.ResourceCreateManyInput[] = resourceTypes.map((type: ResourceTypes) => {
         return {
           amount: 0,
-          rate: type.name === 'coin' ? 50 : type.name === 'iron' ? 10 : 25,
-          maximum: type.name === 'coin' ? 0 : 500,
-          price: type.name === 'coin' ? 0 : type.name === 'iron' ? 0.8 : 0.5,
+          rate: type.name === 'iron' ? 10 : 25,
+          maximum: 500,
+          price: type.name === 'iron' ? 0.8 : 0.5,
           usersId: user.id,
           resourceTypesId: type.id,
         };
@@ -76,17 +78,13 @@ export class ResourceController {
       this.generalService.getDifferenceInHours(foundData.data[0].updatedAt, new Date()) >
       this.resourceService.amountUpdateTime
     ) {
-      //filter coin because it is claimable
-      const coinResource = resourceTypes.find((x) => x.name === 'coin');
-      const resources = foundData.data.filter((x) => x.resourceTypesId !== coinResource.id);
-
-      // calculate new amounts and add coin again to array to send back
-      const coin = foundData.data.find((x) => x.resourceTypesId === coinResource.id);
-      const updatedData = await this.resourceService.updateAmountsRegularly(user, resources);
-      foundData.data = [coin, ...updatedData];
+      //calculate new amounts
+      foundData.data = await this.resourceService.updateAmountsRegularly(user, foundData.data);
       foundData.type = 'db';
+    }
 
-      //set data to cache
+    //cache data for when we get ata from db
+    if (foundData.type === 'db') {
       await this.resourceService.setCache(user, foundData.data);
     }
 
@@ -103,19 +101,22 @@ export class ResourceController {
    *
    */
   @ApiOperation({
+    summary: 'Get or create coins',
+  })
+  @Get('coin')
+  async getCoins(@UserPayload() user: IUserPayload) {
+    return this.coinService.findOneOrCreate(user);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
     summary: 'Claim user coins',
   })
   @Post('coin/claim')
   async claimCoins(@UserPayload() user: IUserPayload) {
-    //get resource types
-    const coinType = (await this.resourceTypesService.findAll()).find((x) => x.name === 'coin');
-
-    const foundData = await this.resourceService.findOneAndUpdate(user, coinType.id);
-
-    return {
-      ...foundData,
-      resourceTypesName: coinType.name,
-    };
+    return this.coinService.claimCoins(user);
   }
 
   /**
@@ -132,11 +133,11 @@ export class ResourceController {
     @UserPayload() user: IUserPayload,
     @Body() tradeDto: CreateTradeDto
   ): Promise<{
-    coin: Resource;
+    coin: Coin;
     target: any;
   }> {
     //get target and coin
-    const coin = await this.resourceService.findOneByResourceTypeName(user, 'coin');
+    const coin = await this.coinService.findOneOrCreate(user);
     const target = await this.resourceService.findOneByResourceId(user, tradeDto.resourceId);
 
     //calculate new price and trade worth
@@ -145,7 +146,7 @@ export class ResourceController {
     //guard
     if (
       (target.data.amount < numItemInTrade && tradeDto.type === 'sell') ||
-      (coin.data.amount < worth && tradeDto.type === 'buy') ||
+      (coin.amount < worth && tradeDto.type === 'buy') ||
       (numItemInTrade < 100 && tradeDto.type === 'sell')
     ) {
       throw new BadRequestException('Trade is not valid!');
@@ -153,10 +154,7 @@ export class ResourceController {
 
     //manage trade
     const actionCoin = tradeDto.type === 'buy' ? 'sub' : 'add';
-    const mainCoin = await this.resourceService.updateOne(user, coin.data, actionCoin, {
-      amount: worth,
-      withoutTimeConstraint: true,
-    });
+    const mainCoin = await this.coinService.updateAmount(user, actionCoin, worth);
 
     //manage target
     const actionTarget = tradeDto.type === 'buy' ? 'add' : 'sub';

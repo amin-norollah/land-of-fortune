@@ -62,7 +62,7 @@ export class VillageController {
     if (body.name.length > 20) {
       throw new BadRequestException('Name must be limited to a maximum of 20 characters');
     }
-    return this.vilService.update(user, +viId, { title: body.name });
+    return this.vilService.updateTitle(user, +viId, body.name);
   }
 
   /**

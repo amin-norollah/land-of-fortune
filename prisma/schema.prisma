@@ -28,6 +28,8 @@ model Users {
   countries      Countries[]
   countryUsers   CountryUsers[]
   mapConquer     MapConquers[]
+  coin           Coin?
+  Royals         Royals[]
 }
 
 model UsersConfig {
@@ -58,11 +60,22 @@ model Friends {
   refUsers   Users  @relation("refUserFriends", fields: [refUsersId], references: [id])
 }
 
+model Coin {
+  id        Int      @id @default(autoincrement())
+  amount    Float
+  rate      Float
+  extra     Float
+  updatedAt DateTime
+  usersId   String   @unique
+
+  users Users @relation(fields: [usersId], references: [id])
+}
+
 model Resource {
   id              Int      @id @default(autoincrement())
-  amount          Float
-  rate            Float
-  maximum         Float
+  amount          Int
+  rate            Int
+  maximum         Int
   price           Float
   updatedAt       DateTime @updatedAt
   usersId         String
@@ -191,6 +204,7 @@ model PeopleTypes {
 model PeopleReqs {
   id              Int            @id @default(autoincrement())
   value           Int
+  type            String
   peopleTypesId   Int
   resourceTypesId Int?
   buildingTypesId Int?
@@ -233,6 +247,7 @@ model BuildingTypes {
 model BuildingReqs {
   id              Int            @id @default(autoincrement())
   value           Int
+  type            String
   buildingTypesId Int
   resourceTypesId Int?
   peopleTypesId   Int?
@@ -244,6 +259,7 @@ model BuildingReqs {
 model BuildingGifts {
   id              Int            @id @default(autoincrement())
   value           Int
+  type            String
   buildingTypesId Int
   resourceTypesId Int?
   peopleTypesId   Int?
@@ -312,4 +328,30 @@ model MapConquers {
   userId    String
   mapTile   MapTiles @relation(fields: [mapTileId], references: [id])
   user      Users    @relation(fields: [userId], references: [id])
+}
+
+//todo:
+model Royals {
+  id           Int           @id @default(autoincrement())
+  name         String
+  sex          String
+  role         String
+  royality     Bytes
+  age          Bytes
+  honors       Bytes
+  block        Boolean
+  userId       String
+  user         Users         @relation(fields: [userId], references: [id])
+  RoyalUpdates RoyalUpdates?
+
+  fatherId Int?
+  motherId Int?
+}
+
+model RoyalUpdates {
+  id        Int      @id @default(autoincrement())
+  finishAt  DateTime
+  createdAt DateTime @default(now())
+  royalId   Int      @unique
+  royal     Royals   @relation(fields: [royalId], references: [id])
 }
