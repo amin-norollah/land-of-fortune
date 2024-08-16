@@ -236,7 +236,6 @@ model BuildingUpdate {
 model BuildingTypes {
   id            Int             @id @default(autoincrement())
   name          String
-  factor        Float
   time          Int
   buildings     Buildings[]
   buildingReqs  BuildingReqs[]

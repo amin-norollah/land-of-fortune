@@ -57,9 +57,6 @@ export class BuildingsController {
       (x) => x.buildingTypesId === building.buildingTypeId
     );
 
-    //get related building type
-    const buildingTypes = (await this.buildingTypesService.findAll()).find((x) => x.id === building.buildingTypeId);
-
     //check if building has no other updates
     if (building.buildingUpdate) {
       throw new BadRequestException('The building is currently being updated.');
@@ -74,21 +71,21 @@ export class BuildingsController {
     for (const req of buildingReqs) {
       switch (req.type) {
         case 'coin':
-          req.value = this.getReqValue(req.value, building.level, buildingTypes.factor);
+          req.value = this.getReqValue(req.value, building.level);
           if (userCoin.amount < req.value) {
             throw new BadRequestException('Insufficient coins for this update.');
           }
           break;
         case 'resource':
           const resource = userResources.find((res) => res.resourceTypesId === req.resourceTypesId);
-          req.value = this.getReqValue(req.value, building.level, buildingTypes.factor);
+          req.value = this.getReqValue(req.value, building.level);
           if (resource.amount < req.value) {
             throw new BadRequestException('Insufficient resources for this update.');
           }
           break;
         case 'people':
           const person = villagePeople.find((p) => p.peopleTypesId === req.peopleTypesId);
-          req.value = this.getReqValue(req.value, building.level, buildingTypes.factor);
+          req.value = this.getReqValue(req.value, building.level);
           if (person.amount < req.value) {
             throw new BadRequestException('Insufficient people for this update.');
           }
@@ -125,13 +122,16 @@ export class BuildingsController {
         })
     );
 
+    //get related building type
+    const buildingTypes = (await this.buildingTypesService.findAll()).find((x) => x.id === building.buildingTypeId);
+
     //create new request for update building
-    const time = this.getReqValue(buildingTypes.time, building.level, buildingTypes.factor);
+    const time = this.getReqValue(buildingTypes.time, building.level);
     return this.buildingsService.applyNewUpdate(body.vilId, body.buildingId, time);
   }
 
-  private getReqValue(value: number, level: number, factor: number) {
-    return Math.floor(value + value * factor * (level - 1));
+  private getReqValue(value: number, level: number) {
+    return Math.floor(level > 1 ? value * level + value * Math.pow(1.1, level) : value * level);
   }
 
   /**
@@ -153,14 +153,10 @@ export class BuildingsController {
   ): Promise<void> {
     const vilId = +query.villageId;
 
-    //get related building type
-    const buildingTypes = (await this.buildingTypesService.findAll()).find((x) => x.id === building.buildingTypeId);
-
     //get building
     const building = await this.buildingsService.findOne(vilId, {
       buildingId: +buildingId,
     });
-
     if (!building || !building.buildingUpdate) {
       throw new BadRequestException('No building found for update.');
     }
@@ -181,7 +177,7 @@ export class BuildingsController {
     const coinExtraRate = gifts.find((x) => x.type === 'coin')?.value;
 
     if (coinExtraRate) {
-      await this.coinService.updateRates(user, this.getReqValue(coinExtraRate, building.level, buildingTypes.factor));
+      await this.coinService.updateRates(user, this.getReqValue(coinExtraRate, building.level));
     }
 
     //resources and max resources
@@ -189,7 +185,7 @@ export class BuildingsController {
       .filter((x) => x.type === 'resource' || x.type === 'maxResource')
       .reduce((acc, gift) => {
         const existingGift = acc.find((g) => g.typeId === gift.resourceTypesId);
-        const value = this.getReqValue(gift.value, building.level, buildingTypes.factor);
+        const value = this.getReqValue(gift.value, building.level);
         if (existingGift) {
           if (gift.type === 'resource') {
             existingGift.rate += value;
@@ -216,7 +212,7 @@ export class BuildingsController {
       .map((x) => {
         return {
           typeId: x.peopleTypesId,
-          rate: this.getReqValue(x.value, building.level, buildingTypes.factor),
+          rate: this.getReqValue(x.value, building.level),
         };
       });
     if (peopleGifts.length > 0) {
@@ -227,21 +223,21 @@ export class BuildingsController {
     const defenseExtraRate = gifts.find((x) => x.type === 'defense')?.value;
     if (defenseExtraRate)
       await this.villageService.updateOne(user, vilId, {
-        defense: this.getReqValue(defenseExtraRate, building.level, buildingTypes.factor),
+        defense: this.getReqValue(defenseExtraRate, building.level),
       });
 
     //village traps
     const trapsExtraRate = gifts.find((x) => x.type === 'traps')?.value;
     if (trapsExtraRate)
       await this.villageService.updateOne(user, vilId, {
-        traps: this.getReqValue(trapsExtraRate, building.level, buildingTypes.factor),
+        traps: this.getReqValue(trapsExtraRate, building.level),
       });
 
     //village max people
     const maxPeopleExtraRate = gifts.find((x) => x.type === 'maxPeople')?.value;
     if (maxPeopleExtraRate)
       await this.villageService.updateOne(user, vilId, {
-        maxPeople: this.getReqValue(maxPeopleExtraRate, building.level, buildingTypes.factor),
+        maxPeople: this.getReqValue(maxPeopleExtraRate, building.level),
       });
   }
 }

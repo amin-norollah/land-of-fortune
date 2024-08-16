@@ -219,58 +219,51 @@ async function main() {
     data: [
       {
         name: 'palace',
-        factor: 2.25,
         time: 900,
       },
       {
         name: 'farm',
-        factor: 1.75,
         time: 650,
       },
       {
         name: 'barracks',
-        factor: 2.25,
         time: 650,
       },
       {
         name: 'granary',
-        factor: 2.5,
         time: 900,
       },
       {
         name: 'sawmill',
-        factor: 1.75,
         time: 650,
       },
       {
         name: 'blacksmith',
-        factor: 2.25,
         time: 1020,
       },
       {
         name: 'embassy',
-        factor: 2.25,
         time: 1200,
       },
       {
         name: 'bakery',
-        factor: 2.5,
         time: 850,
       },
       {
         name: 'fortress',
-        factor: 2.25,
         time: 1020,
       },
       {
         name: 'walls',
-        factor: 1.5,
         time: 43200,
       },
       {
         name: 'prison',
-        factor: 3,
         time: 1020,
+      },
+      {
+        name: 'mine',
+        time: 900,
       },
     ],
   });
@@ -282,7 +275,7 @@ async function main() {
     const people = villages.flatMap((v) => {
       return peopleTypes.map((t) => {
         return {
-          amount: 100,
+          amount: 1,
           block: 0,
           rate: 10,
           peopleTypesId: t.id,
@@ -543,7 +536,7 @@ async function main() {
       return buildingTypes.map((t) => {
         return {
           mode: false,
-          level: 1,
+          level: 0,
           buildingTypeId: t.id,
           villageId: v.id,
         };
@@ -662,6 +655,12 @@ async function main() {
         buildingTypesId: 3,
         resourceTypesId: 4,
       },
+      {
+        value: 1,
+        type: 'people',
+        buildingTypesId: 3,
+        peopleTypesId: 1,
+      },
 
       //granary
       {
@@ -692,6 +691,12 @@ async function main() {
         type: 'resource',
         buildingTypesId: 4,
         resourceTypesId: 4,
+      },
+      {
+        value: 1,
+        type: 'people',
+        buildingTypesId: 4,
+        peopleTypesId: 1,
       },
 
       //Sawmill
@@ -724,6 +729,12 @@ async function main() {
         buildingTypesId: 5,
         resourceTypesId: 4,
       },
+      {
+        value: 1,
+        type: 'people',
+        buildingTypesId: 5,
+        peopleTypesId: 1,
+      },
 
       //Blacksmith
       {
@@ -754,6 +765,12 @@ async function main() {
         type: 'resource',
         buildingTypesId: 6,
         resourceTypesId: 4,
+      },
+      {
+        value: 1,
+        type: 'people',
+        buildingTypesId: 6,
+        peopleTypesId: 1,
       },
 
       //Embassy
@@ -843,7 +860,7 @@ async function main() {
         resourceTypesId: 1,
       },
       {
-        value: 500,
+        value: 750,
         type: 'resource',
         buildingTypesId: 9,
         resourceTypesId: 2,
@@ -940,6 +957,43 @@ async function main() {
         buildingTypesId: 11,
         peopleTypesId: 4,
       },
+
+      //mine
+      {
+        value: 100,
+        type: 'coin',
+        buildingTypesId: 12,
+      },
+      {
+        value: 750,
+        type: 'resource',
+        buildingTypesId: 12,
+        resourceTypesId: 1,
+      },
+      {
+        value: 750,
+        type: 'resource',
+        buildingTypesId: 12,
+        resourceTypesId: 2,
+      },
+      {
+        value: 400,
+        type: 'resource',
+        buildingTypesId: 12,
+        resourceTypesId: 3,
+      },
+      {
+        value: 350,
+        type: 'resource',
+        buildingTypesId: 12,
+        resourceTypesId: 4,
+      },
+      {
+        value: 5,
+        type: 'people',
+        buildingTypesId: 12,
+        peopleTypesId: 1,
+      },
     ],
   });
 
@@ -984,14 +1038,14 @@ async function main() {
         buildingTypesId: 3,
       },
       {
-        value: 5,
+        value: 10,
         type: 'defense',
         buildingTypesId: 3,
       },
 
       // Granary
       {
-        value: 8,
+        value: 3,
         type: 'coin',
         buildingTypesId: 4,
       },
@@ -1045,7 +1099,7 @@ async function main() {
         buildingTypesId: 6,
       },
       {
-        value: 15,
+        value: 3,
         type: 'resource',
         buildingTypesId: 6,
         resourceTypesId: 3,
@@ -1096,6 +1150,25 @@ async function main() {
         value: 3,
         type: 'traps',
         buildingTypesId: 11, //without ref means trap
+      },
+
+      // mine
+      {
+        value: 8,
+        type: 'coin',
+        buildingTypesId: 6,
+      },
+      {
+        value: 10,
+        type: 'resource',
+        buildingTypesId: 12,
+        resourceTypesId: 3,
+      },
+      {
+        value: 7,
+        type: 'resource',
+        buildingTypesId: 12,
+        resourceTypesId: 3,
       },
     ],
   });

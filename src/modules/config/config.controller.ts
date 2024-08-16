@@ -86,7 +86,6 @@ export class ConfigController {
         return {
           id: item.id,
           na: item.name,
-          fa: item.factor,
           ti: item.time,
         } as ResponseBuildingTypesDto;
       }),

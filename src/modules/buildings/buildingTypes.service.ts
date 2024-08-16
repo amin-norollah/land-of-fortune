@@ -36,7 +36,6 @@ export class BuildingTypesService {
       return {
         id: x.id,
         name: x.name,
-        factor: x.factor,
         time: x.time,
       } as BuildingTypes;
     });

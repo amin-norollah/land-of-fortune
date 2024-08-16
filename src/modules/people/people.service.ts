@@ -8,6 +8,7 @@ import { CapturedPerson } from '../village/dtos/battleReport';
 import { PeopleTypesService } from './peopleTypes.service';
 import { GeneralService } from 'src/shared/services/general.service';
 import { PeopleQueueService } from './peopleQueue.service';
+import { PeopleTypes } from './dtos/peopleTypes';
 
 @Injectable()
 export class PeopleService {
@@ -80,6 +81,24 @@ export class PeopleService {
 
     //cleared cache and find people again
     return this.findAll(vilId);
+  }
+
+  /**
+   *
+   */
+  async createPeople(vilId: number, peopleType: PeopleTypes[]) {
+    const dto = peopleType.map((x) => {
+      return {
+        amount: x.name === 'unemployed' ? 10 : 0,
+        block: 0,
+        rate: x.name === 'unemployed' ? 5 : 0,
+        peopleTypesId: x.id,
+        villageId: vilId,
+      };
+    });
+    this.prisma.people.createMany({
+      data: dto,
+    });
   }
 
   /*

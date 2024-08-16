@@ -219,7 +219,6 @@ CREATE TABLE "BuildingUpdate" (
 CREATE TABLE "BuildingTypes" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
-    "factor" DOUBLE PRECISION NOT NULL,
     "time" INTEGER NOT NULL,
 
     CONSTRAINT "BuildingTypes_pkey" PRIMARY KEY ("id")

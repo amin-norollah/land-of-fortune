@@ -8,4 +8,5 @@ export type BuildingFixTypes =
   | 'embassy'
   | 'bakery'
   | 'fortress'
+  | 'mine'
   | 'walls';

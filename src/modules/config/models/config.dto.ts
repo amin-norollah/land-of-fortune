@@ -26,7 +26,6 @@ export class ResponsePeopleReqsDto {
 export class ResponseBuildingTypesDto {
   id: number;
   na: BuildingFixTypes;
-  fa: number;
   ti: number;
 }
 
