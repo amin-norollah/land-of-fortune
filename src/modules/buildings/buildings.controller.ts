@@ -71,21 +71,21 @@ export class BuildingsController {
     for (const req of buildingReqs) {
       switch (req.type) {
         case 'coin':
-          req.value = this.getReqValue(req.value, building.level);
+          req.value = this.getReqValue(req.value, building.level + 1);
           if (userCoin.amount < req.value) {
             throw new BadRequestException('Insufficient coins for this update.');
           }
           break;
         case 'resource':
           const resource = userResources.find((res) => res.resourceTypesId === req.resourceTypesId);
-          req.value = this.getReqValue(req.value, building.level);
+          req.value = this.getReqValue(req.value, building.level + 1);
           if (resource.amount < req.value) {
             throw new BadRequestException('Insufficient resources for this update.');
           }
           break;
         case 'people':
           const person = villagePeople.find((p) => p.peopleTypesId === req.peopleTypesId);
-          req.value = this.getReqValue(req.value, building.level);
+          req.value = this.getReqValue(req.value, building.level + 1);
           if (person.amount < req.value) {
             throw new BadRequestException('Insufficient people for this update.');
           }
@@ -126,7 +126,8 @@ export class BuildingsController {
     const buildingTypes = (await this.buildingTypesService.findAll()).find((x) => x.id === building.buildingTypeId);
 
     //create new request for update building
-    const time = this.getReqValue(buildingTypes.time, building.level);
+    const time = this.getReqValue(buildingTypes.time, building.level + 1);
+
     return this.buildingsService.applyNewUpdate(body.vilId, body.buildingId, time);
   }
 

@@ -349,6 +349,11 @@ export class PeopleController {
     return undefined;
   }
 
+  //TODO: using for settler
+  private getReqValue(value: number, level: number) {
+    return Math.floor(level > 1 ? value * level + value * Math.pow(1.1, level) : value * level);
+  }
+
   /**
    *
    */
