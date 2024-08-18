@@ -91,6 +91,7 @@ async function main() {
       data: [
         {
           title: 'Village 1',
+          capital: true,
           level: 5,
           defense: 0,
           traps: 5,
@@ -101,6 +102,7 @@ async function main() {
         },
         {
           title: 'Village 2',
+          capital: false,
           level: 2,
           defense: 0,
           traps: 3,
@@ -111,6 +113,7 @@ async function main() {
         },
         {
           title: 'Village 3',
+          capital: false,
           level: 2,
           defense: 0,
           traps: 5,
@@ -148,7 +151,7 @@ async function main() {
         type: false,
         attack: 0,
         defense: 0,
-        time: 86400,
+        time: 43200,
         speed: 1,
         food: 1,
       },
@@ -276,16 +279,20 @@ async function main() {
   if (isDevelopment) {
     const villages = await prisma.villages.findMany();
     const peopleTypes = await prisma.peopleTypes.findMany();
-    const people = villages.flatMap((v) => {
-      return peopleTypes.map((t) => {
-        return {
-          amount: t.id === 1 ? 25 : 0,
-          block: 0,
-          peopleTypesId: t.id,
-          villageId: v.id,
-        };
-      });
-    });
+    const people = villages
+      .flatMap((v) => {
+        return peopleTypes.map((t) => {
+          if (t.id !== 2 || v.capital)
+            return {
+              amount: t.id === 1 ? 25 : 0,
+              block: 0,
+              peopleTypesId: t.id,
+              villageId: v.id,
+            };
+          else return undefined;
+        });
+      })
+      .filter((x) => x !== undefined);
 
     await prisma.people.createMany({
       data: people.flat(),

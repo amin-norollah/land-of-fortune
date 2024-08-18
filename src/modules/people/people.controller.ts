@@ -228,6 +228,11 @@ export class PeopleController {
     //get settler
     const settler = await this.peopleService.findOneByPeopleTypeId(villageId, settlerType.id);
 
+    //guard
+    if (!settler) {
+      throw new BadRequestException('This village is not capital.');
+    }
+
     //settler queue
     const settlerQueue = await this.peopleQueueService.findOne(villageId, settlerType.id);
 
@@ -254,7 +259,7 @@ export class PeopleController {
     summary: 'Add new settler unit',
   })
   @ApiBody({
-    type: CreateNewPeopleDTO,
+    type: CreateNewSettlerDTO,
   })
   @Post('/settler')
   async addNewSettler(
@@ -275,6 +280,9 @@ export class PeopleController {
     //guard
     //should have no settler in progress or available
     const settler = await this.peopleService.findSettlers(villageId);
+    if (!settler) {
+      throw new BadRequestException('This village is not capital.');
+    }
     const settlerQueue = await this.peopleQueueService.findOne(villageId, settlerType.id);
     if (settler.amount > 0 || settlerQueue) {
       throw new BadRequestException('Creating multiple settlers is not allowed!');

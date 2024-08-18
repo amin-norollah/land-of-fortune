@@ -103,6 +103,8 @@ export class PeopleService {
     //add new amount for each person
     const output = [];
     const worker = inPeople.find((x) => x.peopleTypesId === workerType.id);
+    if (!worker) return inPeople;
+
     for (const person of inPeople) {
       if (person.peopleTypesId !== worker.id) {
         const addAmount = await this.peopleQueueService.applyQueuedPeople(vilId, person.id, worker.id, peopleQueue);

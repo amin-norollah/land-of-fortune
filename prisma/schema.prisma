@@ -120,6 +120,7 @@ model UserTasks {
 model Villages {
   id                           Int              @id @default(autoincrement())
   title                        String
+  capital                      Boolean
   level                        Int
   defense                      Int
   traps                        Int

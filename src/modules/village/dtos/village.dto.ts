@@ -3,6 +3,7 @@ import { BuildingsWithUpdateRequests } from 'src/modules/buildings/models/buildi
 
 export class CreateVillageDto {
   title: string;
+  capital: boolean;
   level: number;
   defense: number;
   traps: number;

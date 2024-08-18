@@ -109,6 +109,7 @@ CREATE TABLE "UserTasks" (
 CREATE TABLE "Villages" (
     "id" SERIAL NOT NULL,
     "title" TEXT NOT NULL,
+    "capital" BOOLEAN NOT NULL,
     "level" INTEGER NOT NULL,
     "defense" INTEGER NOT NULL,
     "traps" INTEGER NOT NULL,
