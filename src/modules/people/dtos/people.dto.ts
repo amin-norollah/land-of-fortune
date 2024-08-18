@@ -13,15 +13,9 @@ export class CreateNewPeopleDTO {
 
 export class PeopleQueueDTO {
   @ApiProperty()
-  endAt: Date;
-  @ApiProperty()
-  updatedAt: Date;
-  @ApiProperty()
-  peopleId: number;
-  @ApiProperty()
-  peopleTypeId: number;
-  @ApiProperty()
   num: number;
+  @ApiProperty()
+  createdAt: Date;
 }
 
 export class GetPeopleWithQueueDTO {
@@ -32,7 +26,27 @@ export class GetPeopleWithQueueDTO {
   @ApiProperty()
   block: number;
   @ApiProperty()
-  rate: number;
+  updatedAt: Date;
+  @ApiProperty()
+  peopleTypesId: number;
+  @ApiProperty()
+  villageId: number;
+  @ApiProperty()
+  queue: PeopleQueueDTO;
+}
+
+export class CreateNewSettlerDTO {
+  @ApiProperty()
+  villageId: number;
+}
+
+export class GetSettlerWithQueueDTO {
+  @ApiProperty()
+  id: number;
+  @ApiProperty()
+  amount: number;
+  @ApiProperty()
+  block: number;
   @ApiProperty()
   updatedAt: Date;
   @ApiProperty()
@@ -40,5 +54,14 @@ export class GetPeopleWithQueueDTO {
   @ApiProperty()
   villageId: number;
   @ApiProperty()
-  queue: PeopleQueueDTO[];
+  queue: PeopleQueueDTO;
+}
+
+export class DismissedUnitsDTO {
+  @ApiProperty()
+  villageId: number;
+  @ApiProperty()
+  peopleId: number;
+  @ApiProperty()
+  num: number;
 }

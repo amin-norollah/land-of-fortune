@@ -15,6 +15,7 @@ export class CreateUserConfigDto {
   image: string;
   level: number;
   lang: string;
+  happiness: number;
   usersId: string;
 }
 

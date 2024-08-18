@@ -35,4 +35,12 @@ export class UsersService {
   async create(createUserDto: CreateUserDto): Promise<Users> {
     return this.prisma.users.create({ data: createUserDto });
   }
+
+  async block(userId: string): Promise<void> {
+    await this.prisma.users.update({ where: { id: userId }, data: { status: false } });
+  }
+
+  async unblock(userId: string): Promise<void> {
+    await this.prisma.users.update({ where: { id: userId }, data: { status: true } });
+  }
 }

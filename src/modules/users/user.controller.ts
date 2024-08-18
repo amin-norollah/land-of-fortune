@@ -9,10 +9,12 @@ import { UsersConfig } from '@prisma/client';
 import { UsersScoreService } from './userScores.service';
 import { UsersService } from './user.service';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @ApiTags('users')
 @Controller('users')
 @UseGuards(JwtGuard)
+@UseGuards(ThrottlerGuard)
 @ApiBearerAuth()
 export class UserController {
   constructor(
@@ -66,6 +68,7 @@ export class UserController {
         image: body.image,
         level: 1,
         lang: body.lang,
+        happiness: 0,
         usersId: user.id,
       };
       config = await this.userConfigService.create(createUserConfig);

@@ -51,10 +51,10 @@ export class BuildingsService {
    */
   async findAll(vilId: number): Promise<BuildingsWithUpdateRequests[]> {
     //cache section
-    const cache = await this.cacheManager.get('bui-' + vilId);
-    if (cache) return cache as BuildingsWithUpdateRequests[];
+    let buildings = await this.cacheManager.get<BuildingsWithUpdateRequests[]>('bui-' + vilId);
+    if (buildings) return buildings;
 
-    let buildings = await this.prisma.buildings.findMany({
+    buildings = await this.prisma.buildings.findMany({
       where: { villageId: vilId },
       include: {
         buildingUpdate: true,
@@ -68,22 +68,30 @@ export class BuildingsService {
   }
 
   /**
-   *
+   * add update with update cache
    */
   async applyNewUpdate(vilId: number, buildingId: number, time: number): Promise<BuildingUpdate> {
-    //remove if it is stored in the cache
     const now = new Date();
-    await this.cacheManager.del('bui-' + vilId);
-    return this.prisma.buildingUpdate.create({
+    const update = await this.prisma.buildingUpdate.create({
       data: {
         finishAt: new Date(now.getTime() + time * 1000),
         buildingId: buildingId,
       },
     });
+
+    //update cache
+    const buildings = await this.findAll(vilId);
+    const building = buildings.find((x) => x.id === update.buildingId);
+    if (building) {
+      building.buildingUpdate = update;
+      await this.cacheManager.set(`bui-${vilId}`, buildings, this.cacheTTL);
+    }
+
+    return update;
   }
 
   /**
-   *
+   * complete update with update cache
    */
   async completeUpdateRequest(vilId: number, buildingId: number, buildingUpdateId: number): Promise<void> {
     //remove building update
@@ -95,9 +103,15 @@ export class BuildingsService {
     });
 
     //add new level
-    await this.prisma.buildings.update({ where: { id: buildingId }, data: { level: { increment: 1 } } });
+    const updatedBuilding = await this.prisma.buildings.update({
+      where: { id: buildingId },
+      data: { level: { increment: 1 } },
+    });
 
-    //clear cache
-    await this.cacheManager.del('bui-' + vilId);
+    //update cache
+    const buildings = await this.findAll(vilId);
+    const buildingsWithoutTarget = buildings.filter((x) => x.id !== updatedBuilding.id);
+    buildingsWithoutTarget.push(updatedBuilding);
+    await this.cacheManager.set(`bui-${vilId}`, buildingsWithoutTarget, this.cacheTTL);
   }
 }

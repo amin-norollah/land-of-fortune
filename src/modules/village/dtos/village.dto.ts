@@ -6,6 +6,7 @@ export class CreateVillageDto {
   level: number;
   defense: number;
   traps: number;
+  peopleRate: number;
   maxPeople: number;
   coordinate: string;
   createdAt: Date;
@@ -18,6 +19,8 @@ export class VillageWithPeople {
   level: number;
   defense: number;
   traps: number;
+  peopleRate: number;
+  maxPeople: number;
   coordinate: string;
   createdAt: Date;
   usersId: string;
@@ -30,6 +33,8 @@ export class VillageWithBuildingAndPeople {
   level: number;
   defense: number;
   traps: number;
+  peopleRate: number;
+  maxPeople: number;
   coordinate: string;
   createdAt: Date;
   usersId: string;

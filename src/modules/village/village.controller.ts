@@ -1,4 +1,14 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Put,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { VillageService } from './village.service';
@@ -10,13 +20,17 @@ import { BattleReportService } from './battleReport.service';
 import { PeopleService } from '../people/people.service';
 import { VillageWithBuildingAndPeople } from './dtos/village.dto';
 import { BuildingsService } from '../buildings/buildings.service';
+import { UsersService } from '../users/user.service';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @ApiTags('villages')
 @Controller('villages')
+@UseGuards(ThrottlerGuard)
 @UseGuards(JwtGuard)
 @ApiBearerAuth()
 export class VillageController {
   constructor(
+    private readonly userService: UsersService,
     private readonly vilService: VillageService,
     private readonly vilAttackService: VillageAttackService,
     private readonly battleReportService: BattleReportService,
@@ -28,15 +42,15 @@ export class VillageController {
    *
    */
   @ApiOperation({
-    summary: 'Get user villages with buildings',
+    summary: 'Get user villages with buildings and people',
   })
   @Get()
   async getVillages(@UserPayload() user: IUserPayload): Promise<VillageWithBuildingAndPeople[]> {
     const villages = await this.vilService.findAll(user);
-    const villagesWithBuildings = await Promise.all(
+    const villagesWithBuildingsAndPeople = await Promise.all(
       villages.map(async (village) => {
         const buildings = await this.buildingsService.findAll(village.id);
-        const people = await this.peopleService.findAllAndUpdate(village.id, village.maxPeople);
+        const people = await this.peopleService.findAllAndUpdate(village.id, village.peopleRate, village.maxPeople);
         return {
           ...village,
           buildings: buildings,
@@ -44,7 +58,7 @@ export class VillageController {
         } as VillageWithBuildingAndPeople;
       })
     );
-    return villagesWithBuildings;
+    return villagesWithBuildingsAndPeople;
   }
 
   /**
@@ -84,7 +98,7 @@ export class VillageController {
     for (const agent of body.agents) {
       const peo = allPeople.data.find((x) => x.id === agent.peopleId);
       if (peo.amount - peo.block < agent.num) {
-        throw new BadRequestException(`Not available soldiers. pId:${peo.id} `);
+        throw new BadRequestException(`Not available units. pId:${peo.id} `);
       }
     }
 
@@ -129,9 +143,10 @@ export class VillageController {
   }> {
     //check if user wants to get valid data
     const village = await this.vilService.findOne(user, +viId);
-
     if (!village) {
-      throw new BadRequestException('Do not attempt to cheat!');
+      //block the user for this cheating
+      await this.userService.block(user.id);
+      throw new UnauthorizedException();
     }
 
     //get src and dest attacks

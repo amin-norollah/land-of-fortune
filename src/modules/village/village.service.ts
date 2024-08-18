@@ -4,7 +4,7 @@ import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Villages } from '@prisma/client';
-import { CreateVillageDto } from './dtos/village.dto';
+import { CreateVillageDto, VillageWithPeople } from './dtos/village.dto';
 import { PeopleService } from '../people/people.service';
 
 @Injectable()
@@ -24,7 +24,7 @@ export class VillageService {
    * TODO: map service or building service can call it
    */
   async removeUserVillageFromCache(user: IUserPayload) {
-    await this.cacheManager.del('vil-' + user.username);
+    await this.cacheManager.del(`vil-${user.username}`);
   }
 
   /**
@@ -41,22 +41,22 @@ export class VillageService {
    */
   async findAll(user: IUserPayload): Promise<Villages[]> {
     //cache section
-    const cache = await this.cacheManager.get('vil-' + user.username);
-    if (cache) return cache as Villages[];
+    let villages = await this.cacheManager.get<Villages[]>(`vil-${user.username}`);
+    if (villages) return villages;
 
     //find all villages
-    const villages = await this.prisma.villages.findMany({
+    villages = await this.prisma.villages.findMany({
       where: {
         usersId: user.id,
       },
     });
 
-    await this.cacheManager.set('vil-' + user.username, villages, this.cacheTTL);
+    await this.cacheManager.set(`vil-${user.username}`, villages, this.cacheTTL);
     return villages;
   }
 
   /**
-   *
+   * used in battle report. to prevent fetch unnecessary data to cache
    */
   async findWithoutCache(vilId: number) {
     return this.prisma.villages.findUnique({
@@ -67,7 +67,7 @@ export class VillageService {
   /**
    *
    */
-  async findWithoutCacheWithPeople(vilId: number) {
+  async findWithoutCacheWithPeople(vilId: number): Promise<VillageWithPeople> {
     return this.prisma.villages.findUnique({
       where: { id: vilId },
       include: {
@@ -81,7 +81,7 @@ export class VillageService {
    * TODO: user should create first village of user
    */
   async create(user: IUserPayload, createDto: CreateVillageDto): Promise<Villages> {
-    await this.cacheManager.del('vil-' + user.username);
+    await this.cacheManager.del(`vil-${user.username}`);
     return this.prisma.villages.create({ data: createDto });
   }
 
@@ -89,10 +89,17 @@ export class VillageService {
    * TODO: attack should update villages defense
    */
   async updateTitle(user: IUserPayload, vilId: number, title: string): Promise<Villages> {
-    //remove if it is stored in the cache
-    await this.cacheManager.del('vil-' + user.username);
+    const update = await this.prisma.villages.update({ where: { id: vilId, usersId: user.id }, data: { title } });
 
-    return this.prisma.villages.update({ where: { id: vilId, usersId: user.id }, data: { title } });
+    //update cache
+    const villages = await this.findAll(user);
+    const village = villages.find((x) => x.id === update.id);
+    if (village) {
+      village.title = update.title;
+      await this.cacheManager.set(`vil-${user.username}`, villages, this.cacheTTL);
+    }
+
+    return update;
   }
 
   /**
@@ -108,21 +115,28 @@ export class VillageService {
       level?: number;
       defense?: number;
       traps?: number;
+      peopleRate?: number;
       maxPeople?: number;
     }
   ): Promise<Villages> {
-    // Remove the village from the cache
-    await this.cacheManager.del('vil-' + user.username);
-
-    // Update the village with the provided updates
-    return this.prisma.villages.update({
+    //update the village with the provided updates
+    const update = await this.prisma.villages.update({
       where: { id: vilId, usersId: user.id },
       data: {
         level: updates.level ? { increment: updates.level } : undefined,
         defense: updates.defense ? { increment: updates.defense } : undefined,
         traps: updates.traps ? { increment: updates.traps } : undefined,
+        peopleRate: updates.peopleRate ? { increment: updates.peopleRate } : undefined,
         maxPeople: updates.maxPeople ? { increment: updates.maxPeople } : undefined,
       },
     });
+
+    //update cache
+    const villages = await this.findAll(user);
+    const villagesWithoutTarget = villages.filter((x) => x.id !== update.id);
+    villagesWithoutTarget.push(update);
+    await this.cacheManager.set(`vil-${user.username}`, villagesWithoutTarget, this.cacheTTL);
+
+    return update;
   }
 }

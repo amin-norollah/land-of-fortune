@@ -7,10 +7,19 @@ import { GeneralService } from 'src/shared/services/general.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { ConfigService } from 'src/shared/services/config.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
+import { JwtService } from '@nestjs/jwt';
 
 @Module({
   imports: [CacheModule],
   controllers: [MapController],
-  providers: [GeneralService, ConfigService, PrismaService, MapService, MapBlocksService, ResourceTypesService],
+  providers: [
+    GeneralService,
+    JwtService,
+    ConfigService,
+    PrismaService,
+    MapService,
+    MapBlocksService,
+    ResourceTypesService,
+  ],
 })
 export class MapModule {}

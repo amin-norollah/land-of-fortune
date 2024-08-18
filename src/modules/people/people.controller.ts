@@ -1,9 +1,25 @@
-import { BadRequestException, Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { PeopleService } from './people.service';
 import { ApiTags, ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { CreateNewPeopleDTO, GetPeopleWithQueueDTO, PeopleQueueDTO } from './dtos/people.dto';
+import {
+  CreateNewPeopleDTO,
+  CreateNewSettlerDTO,
+  DismissedUnitsDTO,
+  GetPeopleWithQueueDTO,
+  GetSettlerWithQueueDTO,
+  PeopleQueueDTO,
+} from './dtos/people.dto';
 import { ResourceService } from '../resource/resource.service';
 import { PeopleReqsService } from './peopleReqs.service';
 import { PeopleQueueService } from './peopleQueue.service';
@@ -11,13 +27,21 @@ import { PeopleTypesService } from './peopleTypes.service';
 import { BuildingsService } from '../buildings/buildings.service';
 import { BuildingTypesService } from '../buildings/buildingTypes.service';
 import { CoinService } from '../resource/coin.service';
+import { UsersConfigService } from '../users/userConfig.service';
+import { VillageService } from '../village/village.service';
+import { UsersService } from '../users/user.service';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
-@ApiTags('People')
-@Controller('People')
+@ApiTags('people')
+@Controller('people')
 @UseGuards(JwtGuard)
+@UseGuards(ThrottlerGuard)
 @ApiBearerAuth()
 export class PeopleController {
   constructor(
+    private readonly userService: UsersService,
+    private readonly userConfigService: UsersConfigService,
+    private readonly villageService: VillageService,
     private readonly peopleService: PeopleService,
     private readonly peopleTypesService: PeopleTypesService,
     private readonly peopleQueueService: PeopleQueueService,
@@ -32,7 +56,7 @@ export class PeopleController {
    *
    */
   @ApiOperation({
-    summary: 'Get people with queues',
+    summary: 'Get people with queues without settlers, unemployed and workers',
   })
   @ApiQuery({
     name: 'villageId',
@@ -46,56 +70,68 @@ export class PeopleController {
   async getQueues(@UserPayload() user: IUserPayload, @Query() query): Promise<GetPeopleWithQueueDTO[]> {
     const villageId = +query.villageId;
 
-    //get people first
-    const people = await this.peopleService.findAll(villageId);
+    //fetch in parallel
+    const [people, peopleQueues, peopleTypes] = await Promise.all([
+      this.peopleService.findAll(villageId),
+      this.peopleQueueService.findAll(villageId),
+      this.peopleTypesService.findAll(),
+    ]);
 
-    //then get people queue (now it is updated)
-    const peopleQueues = await this.peopleQueueService.findAll(villageId);
+    //map people to include queue data
+    const unemployedType = peopleTypes.find((x) => x.name === 'unemployed');
+    const workerType = peopleTypes.find((x) => x.name === 'worker');
+    const settlerType = peopleTypes.find((x) => x.name === 'settler');
+    return people.data
+      .filter(
+        (x) =>
+          x.peopleTypesId !== unemployedType.id &&
+          x.peopleTypesId !== workerType.id &&
+          x.peopleTypesId !== settlerType.id
+      )
+      .map((person) => {
+        const queue = peopleQueues.length > 0 ? peopleQueues.find((x) => x.peopleId === person.id) : undefined;
 
-    const configData = await Promise.all(
-      peopleQueues.map(async (queue) => {
-        const peopleType = await this.peopleTypesService.findOne({ peopleTypeId: queue.peopleTypesId });
-        const allTime = Math.floor(
-          Math.abs(new Date(queue.endAt).getTime() - new Date(queue.updatedAt).getTime()) / 1000
-        );
-        const num = Math.max(Math.floor(allTime / peopleType.time), 0);
-
-        return {
-          endAt: queue.endAt,
-          updatedAt: queue.updatedAt,
-          peopleId: queue.peopleId,
-          peopleTypeId: queue.peopleTypesId,
-          num,
-        } as PeopleQueueDTO;
+        if (queue) {
+          return {
+            ...person,
+            queue: {
+              num: queue.num,
+              createdAt: queue.createdAt,
+            } as PeopleQueueDTO,
+          };
+        } else {
+          return {
+            ...person,
+            queue: undefined,
+          };
+        }
       })
-    );
-
-    return people.data.map((person) => {
-      return {
-        ...person,
-        queue: configData.filter((x) => x.peopleId === person.id),
-      };
-    });
+      .sort((a, b) => a.peopleTypesId - b.peopleTypesId);
   }
 
   /**
    *
    */
   @ApiOperation({
-    summary: 'Add New People',
+    summary: 'Add new military units',
   })
   @ApiBody({
     type: CreateNewPeopleDTO,
   })
   @Post()
-  async addNewPeople(@UserPayload() user: IUserPayload, @Body() body: CreateNewPeopleDTO): Promise<void> {
-    const peopleReqs = await this.peopleReqService.findAllByPeopleType(body.peopleTypeId);
+  async addNewUnits(
+    @UserPayload() user: IUserPayload,
+    @Body() body: CreateNewPeopleDTO
+  ): Promise<PeopleQueueDTO | undefined> {
+    //fetch in parallel
+    const [peopleReqs, coin, resources, unemployed, barrackType] = await Promise.all([
+      this.peopleReqService.findAllByPeopleType(body.peopleTypeId),
+      this.coinService.findOneOrCreate(user),
+      this.resourceService.findAll(user),
+      this.peopleService.findUnemployed(body.villageId),
+      this.buildingTypesService.findOne({ buildingName: 'barracks' }),
+    ]);
 
-    const coin = await this.coinService.findOneOrCreate(user);
-    const resources = await this.resourceService.findAll(user);
-    const unemployed = await this.peopleService.findUnemployed(body.villageId);
-
-    const barrackType = await this.buildingTypesService.findOne({ buildingName: 'barracks' });
     const barracksBuilding = await this.buildingService.findOne(body.villageId, { buildingTypeId: barrackType.id });
 
     //check if user has enough coin, resources, unemployed people and building requirement
@@ -107,11 +143,8 @@ export class PeopleController {
 
     //resources
     resources.data.forEach((res) => {
-      const type = peopleReqs.find((x) => x.resourceTypesId === res.resourceTypesId);
-      if (type) {
-        if (res.amount < type.value * body.num) {
-          throw new BadRequestException('Not enough resources!');
-        }
+      if (res.amount < body.num) {
+        throw new BadRequestException('Not enough resources!');
       }
     });
 
@@ -135,7 +168,7 @@ export class PeopleController {
     await this.resourceService.useForBuildingOrPeople(
       user,
       peopleReqs
-        .filter((x) => x.resourceTypesId !== undefined)
+        .filter((x) => x.type === 'resource')
         .map((x) => {
           return {
             resourceTypesId: x.resourceTypesId,
@@ -144,20 +177,199 @@ export class PeopleController {
         })
     );
 
-    //use unemployed people
-    await this.peopleService.useForBuildingOrPeople(
+    //use unemployed people (fixed to 1)
+    await this.peopleService.useForBuildingOrPeople(body.villageId, [
+      {
+        peopleTypesId: unemployed.peopleTypesId,
+        value: body.num,
+      },
+    ]);
+
+    //create request for change people type
+    const queue = await this.peopleQueueService.createRequest(
       body.villageId,
-      peopleReqs
-        .filter((x) => x.peopleTypesId !== undefined)
+      body.peopleId,
+      body.peopleTypeId,
+      body.num
+    );
+
+    if (queue) {
+      const _queue: PeopleQueueDTO = {
+        num: queue.num,
+        createdAt: queue.createdAt,
+      };
+
+      return _queue;
+    }
+    return undefined;
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Get settler with queue',
+  })
+  @ApiQuery({
+    name: 'villageId',
+    required: true,
+    description: 'The id of village',
+  })
+  @ApiResponse({
+    type: GetSettlerWithQueueDTO,
+  })
+  @Get('/settler')
+  async getSettlerQueues(@UserPayload() user: IUserPayload, @Query() query): Promise<GetSettlerWithQueueDTO> {
+    const villageId = +query.villageId;
+
+    //settler type
+    const settlerType = await this.peopleTypesService.findOne({ peopleName: 'settler' });
+
+    //get settler
+    const settler = await this.peopleService.findOneByPeopleTypeId(villageId, settlerType.id);
+
+    //settler queue
+    const settlerQueue = await this.peopleQueueService.findOne(villageId, settlerType.id);
+
+    if (settlerQueue) {
+      return {
+        ...settler,
+        queue: {
+          num: settlerQueue.num,
+          createdAt: settlerQueue.createdAt,
+        },
+      };
+    } else {
+      return {
+        ...settler,
+        queue: undefined,
+      };
+    }
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Add new settler unit',
+  })
+  @ApiBody({
+    type: CreateNewPeopleDTO,
+  })
+  @Post('/settler')
+  async addNewSettler(
+    @UserPayload() user: IUserPayload,
+    @Body() body: CreateNewSettlerDTO
+  ): Promise<PeopleQueueDTO | undefined> {
+    const villageId = +body.villageId;
+
+    //fetch in parallel
+    const [settlerType, coin, resources, unemployed, userConfig] = await Promise.all([
+      this.peopleTypesService.findOne({ peopleName: 'settler' }),
+      this.coinService.findOneOrCreate(user),
+      this.resourceService.findAll(user),
+      this.peopleService.findUnemployed(villageId),
+      this.userConfigService.findByUserId(user),
+    ]);
+
+    //guard
+    //should have no settler in progress or available
+    const settler = await this.peopleService.findSettlers(villageId);
+    const settlerQueue = await this.peopleQueueService.findOne(villageId, settlerType.id);
+    if (settler.amount > 0 || settlerQueue) {
+      throw new BadRequestException('Creating multiple settlers is not allowed!');
+    }
+
+    //get settler reqs
+    const settlerReqs = await this.peopleReqService.findAllByPeopleType(settlerType.id);
+
+    //check if user has enough coin, resources, unemployed people and building requirement
+    //coin
+    const coinReq = settlerReqs.find((x) => x.type === 'coin');
+    if (coin.amount < coinReq.value * userConfig.level) {
+      throw new BadRequestException('Not enough coins!');
+    }
+
+    //resources
+    resources.data.forEach((res) => {
+      const type = settlerReqs.find((x) => x.resourceTypesId === res.resourceTypesId);
+      if (type) {
+        if (res.amount < type.value * userConfig.level) {
+          throw new BadRequestException('Not enough resources!');
+        }
+      }
+    });
+
+    //unemployed (fixed to 1)
+    if (unemployed.amount < 1) {
+      throw new BadRequestException('Not enough unemployed people!');
+    }
+
+    //burn coins
+    await this.coinService.updateAmount(user, 'sub', coinReq.value * userConfig.level);
+
+    //burn required resources
+    await this.resourceService.useForBuildingOrPeople(
+      user,
+      settlerReqs
+        .filter((x) => x.resourceTypesId !== undefined)
         .map((x) => {
           return {
-            peopleTypesId: x.peopleTypesId,
-            value: x.value,
+            resourceTypesId: x.resourceTypesId,
+            value: x.value * userConfig.level,
           };
         })
     );
 
+    //use unemployed people (fixed to 1)
+    await this.peopleService.useForBuildingOrPeople(villageId, [
+      {
+        peopleTypesId: unemployed.peopleTypesId,
+        value: 1,
+      },
+    ]);
+
     //create request for change people type
-    await this.peopleQueueService.createRequest(body.villageId, body.peopleId, body.peopleTypeId, body.num);
+    const queue = await this.peopleQueueService.createRequest(villageId, settler.id, settler.peopleTypesId, 1);
+
+    if (queue) {
+      return {
+        num: queue.num,
+        createdAt: queue.createdAt,
+      };
+    }
+    return undefined;
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Dismiss the people',
+  })
+  @ApiBody({
+    type: DismissedUnitsDTO,
+  })
+  @Post('/dismiss')
+  async dismiss(@UserPayload() user: IUserPayload, @Body() body: DismissedUnitsDTO): Promise<void> {
+    const villageId = +body.villageId;
+    const peopleId = +body.peopleId;
+    const num = +body.num;
+
+    //check if user has access to this village
+    const village = await this.villageService.findOne(user, villageId);
+    if (!village) {
+      //block the user for this cheating
+      await this.userService.block(user.id);
+      throw new UnauthorizedException();
+    }
+
+    //check if user has enough warriors
+    const target = await this.peopleService.findOneByPeopleId(villageId, peopleId);
+    if (target.amount < num) {
+      throw new BadRequestException('Insufficient units to dismiss.');
+    }
+
+    await this.peopleService.dismissUnits(villageId, peopleId, num);
   }
 }

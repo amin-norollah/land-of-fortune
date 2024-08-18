@@ -1,11 +1,14 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { MapService } from './map.service';
 import { MapBlocksWithTiles, MapCoordinate } from './models/map.model';
 import { MapBlocksService } from './mapBlocks.service';
+import { JwtGuard } from '../auth/jwt.guard';
 
 @ApiTags('maps')
 @Controller('maps')
+@UseGuards(JwtGuard)
+@ApiBearerAuth()
 export class MapController {
   constructor(
     private readonly mapService: MapService,

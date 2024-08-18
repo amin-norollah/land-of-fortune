@@ -20,6 +20,7 @@ CREATE TABLE "UsersConfig" (
     "image" TEXT NOT NULL,
     "level" INTEGER NOT NULL,
     "lang" TEXT NOT NULL,
+    "happiness" INTEGER NOT NULL,
     "usersId" TEXT NOT NULL,
 
     CONSTRAINT "UsersConfig_pkey" PRIMARY KEY ("id")
@@ -111,6 +112,7 @@ CREATE TABLE "Villages" (
     "level" INTEGER NOT NULL,
     "defense" INTEGER NOT NULL,
     "traps" INTEGER NOT NULL,
+    "peopleRate" INTEGER NOT NULL,
     "maxPeople" INTEGER NOT NULL,
     "coordinate" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -148,7 +150,6 @@ CREATE TABLE "People" (
     "id" SERIAL NOT NULL,
     "amount" INTEGER NOT NULL,
     "block" INTEGER NOT NULL,
-    "rate" DOUBLE PRECISION NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "peopleTypesId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
@@ -159,8 +160,8 @@ CREATE TABLE "People" (
 -- CreateTable
 CREATE TABLE "PeopleQueue" (
     "id" SERIAL NOT NULL,
-    "endAt" TIMESTAMP(3) NOT NULL,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "num" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "peopleId" INTEGER NOT NULL,
     "peopleTypesId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
@@ -323,9 +324,9 @@ CREATE TABLE "Royals" (
     "name" TEXT NOT NULL,
     "sex" TEXT NOT NULL,
     "role" TEXT NOT NULL,
-    "royality" BYTEA NOT NULL,
-    "age" BYTEA NOT NULL,
-    "honors" BYTEA NOT NULL,
+    "royality" INTEGER NOT NULL,
+    "age" INTEGER NOT NULL,
+    "honors" INTEGER NOT NULL,
     "block" BOOLEAN NOT NULL,
     "userId" TEXT NOT NULL,
     "fatherId" INTEGER,

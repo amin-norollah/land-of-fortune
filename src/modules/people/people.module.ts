@@ -15,11 +15,16 @@ import { PeopleQueueService } from './peopleQueue.service';
 import { BuildingsService } from '../buildings/buildings.service';
 import { BuildingTypesService } from '../buildings/buildingTypes.service';
 import { CoinService } from '../resource/coin.service';
+import { UsersConfigService } from '../users/userConfig.service';
+import { UsersService } from '../users/user.service';
+import { VillageService } from '../village/village.service';
 
 @Module({
   imports: [CacheModule],
   controllers: [PeopleController],
   providers: [
+    UsersService,
+    VillageService,
     PeopleService,
     PeopleTypesService,
     PeopleQueueService,
@@ -34,6 +39,7 @@ import { CoinService } from '../resource/coin.service';
     BuildingsService,
     BuildingTypesService,
     CoinService,
+    UsersConfigService,
   ],
 })
 export class PeopleModule {}

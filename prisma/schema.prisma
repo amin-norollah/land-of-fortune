@@ -33,13 +33,14 @@ model Users {
 }
 
 model UsersConfig {
-  id      Int    @id @default(autoincrement())
-  prefix  String
-  image   String
-  level   Int
-  lang    String
-  usersId String @unique
-  users   Users  @relation(fields: [usersId], references: [id])
+  id        Int    @id @default(autoincrement())
+  prefix    String
+  image     String
+  level     Int
+  lang      String
+  happiness Int
+  usersId   String @unique
+  users     Users  @relation(fields: [usersId], references: [id])
 }
 
 model Scores {
@@ -122,6 +123,7 @@ model Villages {
   level                        Int
   defense                      Int
   traps                        Int
+  peopleRate                   Int
   maxPeople                    Int
   coordinate                   String
   createdAt                    DateTime         @default(now())
@@ -139,7 +141,7 @@ model VillageAttacks {
   time                DateTime
   createAt            DateTime              @default(now())
   claim               Boolean
-  report              String
+  report              String //Json has overhead
   srcVillageId        Int
   destVillageId       Int
   villages_src        Villages              @relation("villageAttacks_srcVillageId", fields: [srcVillageId], references: [id])
@@ -161,7 +163,6 @@ model People {
   id            Int      @id @default(autoincrement())
   amount        Int
   block         Int
-  rate          Float
   updatedAt     DateTime @updatedAt
   peopleTypesId Int
   villageId     Int
@@ -174,8 +175,8 @@ model People {
 
 model PeopleQueue {
   id        Int      @id @default(autoincrement())
-  endAt     DateTime
-  updatedAt DateTime
+  num       Int
+  createdAt DateTime @default(now())
 
   peopleId      Int         @unique
   peopleTypesId Int
@@ -335,9 +336,9 @@ model Royals {
   name         String
   sex          String
   role         String
-  royality     Bytes
-  age          Bytes
-  honors       Bytes
+  royality     Int
+  age          Int
+  honors       Int
   block        Boolean
   userId       String
   user         Users         @relation(fields: [userId], references: [id])

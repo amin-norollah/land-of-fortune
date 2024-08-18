@@ -207,16 +207,11 @@ export class BuildingsController {
     }
 
     //people
-    const peopleGifts = gifts
-      .filter((x) => x.type === 'people')
-      .map((x) => {
-        return {
-          typeId: x.peopleTypesId,
-          rate: this.getReqValue(x.value, building.level),
-        };
+    const peopleGifts = gifts.find((x) => x.type === 'people');
+    if (peopleGifts) {
+      await this.villageService.updateOne(user, building.villageId, {
+        peopleRate: peopleGifts.value,
       });
-    if (peopleGifts.length > 0) {
-      await this.peopleService.updateRates(building.villageId, peopleGifts);
     }
 
     //village defense

@@ -6,6 +6,7 @@ import { ResponseInterceptor } from './shared/interceptors/response.interceptor'
 import * as compression from 'compression';
 
 import * as dotenv from 'dotenv';
+import helmet from 'helmet';
 dotenv.config();
 
 async function bootstrap() {
@@ -13,22 +14,22 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
   app.enableCors();
 
-  const config = new DocumentBuilder()
-    .setTitle('Psycho Realm')
-    .setDescription('The API description')
-    .setVersion('1.0')
-    .addTag('maps')
-    .addBearerAuth()
-    .build();
+  //swagger only in dev mode
+  // if (process.env.NODE_ENV === 'development') {
+  const config = new DocumentBuilder().setTitle('Land of Fortune').setVersion('1.0').addBearerAuth().build();
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('swagger', app, document, {
+    jsonDocumentUrl: 'swagger/json',
+  });
+  // }
 
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalInterceptors(new ResponseInterceptor());
   app.use(compression());
+  app.use(helmet());
 
   await app.listen(process.env.SERVER_PORT, () => {
-    console.log(`\n✅ Server run on port: \n✅ http://localhost:${process.env.SERVER_PORT}/api\n`);
+    console.log(`\n✅ Server run on port: \n✅ http://localhost:${process.env.SERVER_PORT}/swagger\n`);
   });
 }
 bootstrap();

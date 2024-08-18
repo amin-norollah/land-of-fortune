@@ -18,6 +18,9 @@ export class UsersConfigService {
     this.cacheTTL = +configService.get<string>('USER_CACHE_TTL');
   }
 
+  /**
+   *
+   */
   async findByUserId(user: IUserPayload): Promise<UsersConfig | null> {
     //cache section
     const cache = await this.cacheManager.get('uc-' + user.username);
@@ -29,14 +32,40 @@ export class UsersConfigService {
     return config;
   }
 
+  /**
+   *
+   */
   async create(createDto: CreateUserConfigDto): Promise<UsersConfig> {
     return this.prisma.usersConfig.create({ data: createDto });
   }
 
+  /**
+   *
+   */
   async update(user: IUserPayload, configId: number, updateDto: UpdateUserConfigDto): Promise<UsersConfig> {
     //remove if it is stored in the cache
     await this.cacheManager.del('uc-' + user.username);
 
-    return this.prisma.usersConfig.update({ where: { id: configId, usersId: user.id }, data: updateDto });
+    //update new config and add to cache
+    const newConfig = await this.prisma.usersConfig.update({
+      where: { id: configId, usersId: user.id },
+      data: updateDto,
+    });
+    await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
+
+    return newConfig;
+  }
+
+  /**
+   *
+   */
+  async updateHappiness(user: IUserPayload, configId: number, happiness: number): Promise<UsersConfig> {
+    //remove if it is stored in the cache
+    await this.cacheManager.del('uc-' + user.username);
+
+    return this.prisma.usersConfig.update({
+      where: { id: configId, usersId: user.id },
+      data: { happiness: { increment: happiness } },
+    });
   }
 }

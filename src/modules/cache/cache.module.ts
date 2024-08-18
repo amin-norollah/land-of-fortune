@@ -5,7 +5,7 @@ import { CacheModule as NestCacheModule } from '@nestjs/cache-manager';
   imports: [
     NestCacheModule.register({
       ttl: +process.env.DEFAULT_CACHE_TTL,
-      max: 100000,
+      max: +process.env.DEFAULT_CACHE_MAX,
     }),
   ],
   exports: [NestCacheModule],

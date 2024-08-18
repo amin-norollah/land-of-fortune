@@ -15,6 +15,7 @@ import { CacheModule } from './modules/cache/cache.module';
 import { ConfigModule } from './modules/config/config.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { PeopleModule } from './modules/people/people.module';
+import { RateLimitModule } from './modules/rate-limit/rate-limit.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { PeopleModule } from './modules/people/people.module';
     BuildingsModule,
     ConfigModule,
     PeopleModule,
+    RateLimitModule,
   ],
   controllers: [AppController],
   providers: [JwtStrategy, ConfigService],

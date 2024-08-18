@@ -1,4 +1,12 @@
-import { Controller, Post, Body, UsePipes, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  UsePipes,
+  UnauthorizedException,
+  BadRequestException,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthService, RefreshTokenDto } from './auth.service';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { TelegramWebAppDataValidationPipe } from 'src/shared/pipes/telegram-web-app-data-validation/telegram-web-app-data-validation.pipe';
@@ -6,9 +14,11 @@ import { TelegramWebAppDataDto } from '../users/dtos/telegramUser.dto';
 import { UsersService } from '../users/user.service';
 import { CreateUserDto } from '../users/dtos/user.dto';
 import { Users } from '@prisma/client';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 @ApiTags('auth')
 @Controller('auth')
+@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(
     private readonly userService: UsersService,
@@ -19,6 +29,7 @@ export class AuthController {
    * logging in or creating a new user
    *
    */
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @ApiOperation({
     summary: 'Login or create new user',
   })
@@ -68,6 +79,11 @@ export class AuthController {
     try {
       const userId = await this.authService.verifyRefreshToken(refreshTokenDto.refreshToken);
       const user = await this.userService.findById(userId);
+
+      //for blocked users
+      if (!user.status) {
+        throw new BadRequestException(`The user's access privileges have been revoked due to a policy violation.`);
+      }
 
       //generate new access and refresh tokens
       const accessToken = await this.authService.generateJwtToken(user);

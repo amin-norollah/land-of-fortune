@@ -22,102 +22,112 @@ export class PeopleQueueService {
   /**
    *
    */
-  async findByPeopleId(vilId: number, peopleId: number): Promise<PeopleQueue> {
-    return (await this.findAll(vilId)).find((x) => x.peopleId === peopleId);
+  async findAll(vilId: number): Promise<PeopleQueue[]> {
+    const valid = await this.cacheManager.get<PeopleQueue[]>(`peo-q-${vilId}`);
+    if (valid) return valid;
+
+    const queues = await this.prisma.peopleQueue.findMany({ where: { villageId: vilId } });
+    await this.cacheManager.set(`peo-q-${vilId}`, queues, this.cacheTTL);
+    return queues;
   }
 
   /**
    *
    */
-  async findAll(vilId: number): Promise<PeopleQueue[]> {
+  async findOne(vilId: number, peopleTypeId: number): Promise<PeopleQueue> {
     //cache section
-    const cache = await this.cacheManager.get<PeopleQueue[]>('peo-q-' + vilId);
-    if (cache) return cache;
+    const queue = (await this.cacheManager.get<PeopleQueue[]>(`peo-q-${vilId}`)).find(
+      (x) => x.peopleTypesId === peopleTypeId
+    );
+    if (queue) return queue;
 
     //get people queue and cache it
-    const queue = await this.prisma.peopleQueue.findMany({ where: { villageId: vilId } });
-    await this.cacheManager.set('peo-q-' + vilId, queue, this.cacheTTL);
-    return queue;
+    return (await this.findAll(vilId)).find((x) => x.peopleTypesId === peopleTypeId);
   }
 
   /**
    *
    */
-  async createRequest(vilId: number, peopleId: number, peopleTypeId: number, num: number): Promise<void> {
-    const peopleType = await this.peopleTypesService.findOne({ peopleTypeId });
-    const secondsToAdd = num * peopleType.time;
+  async createRequest(vilId: number, peopleId: number, peopleTypeId: number, num: number): Promise<PeopleQueue> {
+    let allQueues = await this.findAll(vilId);
+    const existingQueue = allQueues.find((x) => x.peopleTypesId === peopleTypeId);
 
-    const existingQueue = await this.findByPeopleId(vilId, peopleId);
-
-    let endAt: Date;
     let peopleQueue: PeopleQueue;
-
     if (existingQueue) {
-      endAt = new Date(new Date(existingQueue.endAt).getTime() + secondsToAdd * 1000);
-
       peopleQueue = await this.prisma.peopleQueue.update({
         where: { id: existingQueue.id },
-        data: { endAt },
+        data: { num: { increment: num } },
       });
+
+      //renew people queue in the cache
+      allQueues = allQueues.filter((x) => x.peopleId !== peopleId);
+      allQueues.push(peopleQueue);
+      await this.cacheManager.set(`peo-q-${vilId}`, allQueues, this.cacheTTL);
     } else {
-      const now = new Date();
-      endAt = new Date(now.getTime() + secondsToAdd * 1000);
-
       peopleQueue = await this.prisma.peopleQueue.create({
-        data: { endAt, updatedAt: now, peopleTypesId: peopleTypeId, peopleId, villageId: vilId },
+        data: { num, peopleTypesId: peopleTypeId, peopleId, villageId: vilId },
       });
-    }
 
-    //renew people queue in the cache
-    await this.cacheManager.del('peo-q-' + vilId);
-    await this.cacheManager.set('peo-q-' + vilId, peopleQueue, this.cacheTTL);
+      //renew people queue in the cache
+      allQueues.push(peopleQueue);
+      await this.cacheManager.set(`peo-q-${vilId}`, allQueues, this.cacheTTL);
+    }
+    return peopleQueue;
   }
 
   /**
    *
    */
-  async applyQueuedPeople(vilId: number, peopleId: number): Promise<number> {
-    //get people queue from cache
-    let peopleQueue = await this.cacheManager.get<PeopleQueue>(`peo-q-${vilId}`);
+  async applyQueuedPeople(
+    vilId: number,
+    personId: number,
+    workerId: number,
+    allQueues: PeopleQueue[]
+  ): Promise<number> {
+    //get people queue for peopleId
+    const targetQueue = allQueues.find((x) => x.peopleId === personId);
 
-    //if not found in cache, fetch from database
-    if (!peopleQueue) {
-      peopleQueue = await this.findByPeopleId(vilId, peopleId);
-      await this.cacheManager.set(`peo-q-${vilId}`, peopleQueue || null, this.cacheTTL);
-
-      //if no queue found, return 0
-      if (!peopleQueue) {
-        return 0;
-      }
+    //guard
+    //return if there is no people queue for this people id
+    if (!targetQueue) {
+      return 0;
     }
 
-    const peopleType = await this.peopleTypesService.findOne({ peopleTypeId: peopleQueue.peopleTypesId });
-    const now = new Date();
+    const peopleType = await this.peopleTypesService.findOne({ peopleTypeId: targetQueue.peopleTypesId });
 
-    //calculate the elapsed seconds and the value to add
-    const maxSeconds = Math.floor(
-      Math.abs(new Date(peopleQueue.endAt).getTime() - new Date(peopleQueue.updatedAt).getTime()) / 1000
-    );
-    const elapsedSeconds = Math.floor(Math.abs(now.getTime() - new Date(peopleQueue.updatedAt).getTime()) / 1000);
-    const valueToAdd = Math.floor(Math.min(elapsedSeconds, maxSeconds) / peopleType.time);
+    //calculate the value to add
+    const elapsedSeconds = Math.floor(Math.abs(Date.now() - new Date(targetQueue.createdAt).getTime()) / 1000);
+    const valueToAdd = Math.min(Math.floor(elapsedSeconds / peopleType.time), targetQueue.num);
+    const newQueueNum = targetQueue.num - valueToAdd;
 
     //update the person's amount if there's a positive value to add
     if (valueToAdd > 0) {
       await this.prisma.people.update({
-        where: { id: peopleId },
+        where: { id: personId },
         data: { amount: { increment: valueToAdd }, updatedAt: new Date() },
       });
-
-      //renew the people queue in the cache
-      await this.cacheManager.del(`peo-q-${vilId}`);
-      await this.cacheManager.set(`peo-q-${vilId}`, peopleQueue, this.cacheTTL);
+      await this.prisma.people.update({
+        where: { id: workerId },
+        data: { amount: { decrement: valueToAdd }, updatedAt: new Date() },
+      });
     }
 
-    //if the maximum time has elapsed, delete the queue and update the cache
-    if (elapsedSeconds >= maxSeconds) {
-      await this.prisma.peopleQueue.delete({ where: { id: peopleQueue.id } });
-      await this.cacheManager.del(`peo-q-${vilId}`);
-      await this.cacheManager.set(`peo-q-${vilId}`, null, this.cacheTTL);
+    if (newQueueNum <= 0) {
+      await this.prisma.peopleQueue.delete({ where: { id: targetQueue.id } });
+
+      //remove queue from cache
+      allQueues = allQueues.filter((x) => x.peopleId !== personId);
+      await this.cacheManager.set(`peo-q-${vilId}`, allQueues, this.cacheTTL);
+    } else if (newQueueNum !== targetQueue.num) {
+      const newQueue = await this.prisma.peopleQueue.update({
+        where: { id: targetQueue.id },
+        data: { num: newQueueNum },
+      });
+
+      //renew people queue in the cache
+      allQueues = allQueues.filter((x) => x.peopleId !== personId);
+      allQueues.push(newQueue);
+      await this.cacheManager.set(`peo-q-${vilId}`, allQueues, this.cacheTTL);
     }
 
     return valueToAdd;
