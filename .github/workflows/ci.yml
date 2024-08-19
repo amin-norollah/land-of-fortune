@@ -119,10 +119,12 @@ jobs:
             source .env
 
             # Set ownership of the file
-            sudo chown ${{ secrets.SSH_USER }}:docker .env
+            sudo chown -R www-data:www-data /var/www/psycho-realm
+            sudo chown www-data:www-data .env
 
             # Set permissions to allow only the owner and Docker to read/write the .env file
-            sudo chmod 640 .env
+            sudo chmod -R 755 /var/www/psycho-realm
+            sudo chmod 644 .env
             
             echo "Environment variables written and secured."
 
@@ -130,7 +132,19 @@ jobs:
             echo "⚠️ Cleaning up old Docker resources ⚠️"
 
             # Clean up old images, stopped containers, unused volumes, and networks
-            docker system prune -af --volumes
+            # docker system prune -af --volumes
+
+            # Clean up stopped containers, networks, and volumes that are not in use
+            docker system prune -f --volumes
+
+            # Prune images older than 2 days (48 hours)
+            docker image prune -af --filter "until=48h"
+
+            # Optionally, remove containers older than 2 days (stopped containers)
+            docker container prune -f --filter "until=48h"
+
+            # Optionally, remove networks older than 2 days
+            docker network prune -f --filter "until=48h"
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"

@@ -17,6 +17,7 @@ services:
     networks:
       - app-network
     restart: unless-stopped #restart automatically
+    user: '1000:1000' # UID:GID for the correct user running the app
     depends_on:
       - redis
 
