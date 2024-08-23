@@ -90,6 +90,9 @@ jobs:
           echo "Deploying application to server..."
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             cd /var/www/psycho-realm
+            
+            # rename main .env file
+            mv .env.production .env
 
             echo "--------------------------------------------"
             echo "⚠️ Installing dependencies... ⚠️"
@@ -109,11 +112,11 @@ jobs:
                 if grep -q "^\$var_name=" /etc/environment; then
                     # If it exists, update the variable
                     sudo sed -i "s/^\$var_name=.*/\$var_name=\$var_value/" /etc/environment
-                    echo "Updated: \$var_name=\$var_value"
+                    echo "Updated: \$var_name"
                 else
                     # If it doesn't exist, add the variable
                     echo "\$var_name=\$var_value" | sudo tee -a /etc/environment > /dev/null
-                    echo "Added: \$var_name=\$var_value"
+                    echo "Added: \$var_name"
                 fi
             }
 
@@ -133,10 +136,7 @@ jobs:
 
             # Reload the environment to apply changes
             source /etc/environment
-
-            echo "POSTGRES_HOST: ${{ vars.POSTGRES_HOST }}"
-            echo "POSTGRES_PORT: ${{ vars.POSTGRES_PORT }}"
-
+            
             echo "Environment variables written and secured."
 
             echo "--------------------------------------------"
