@@ -90,9 +90,6 @@ jobs:
           echo "Deploying application to server..."
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             cd /var/www/psycho-realm
-            
-            # rename main .env file
-            mv .env.production .env
 
             echo "--------------------------------------------"
             echo "⚠️ Installing dependencies... ⚠️"
@@ -103,36 +100,22 @@ jobs:
             # Backup the existing /etc/environment file
             sudo cp /etc/environment /etc/environment.bak
 
-            # Function to add or update an environment variable
-            add_or_update_env_var() {
-                var_name="\$1"
-                var_value="\$2"
+            # Append environment variables directly to the .env.production file
+            echo "POSTGRES_HOST=${ POSTGRES_HOST }" >> .env.production
+            echo "POSTGRES_PORT=${ POSTGRES_PORT }" >> .env.production
+            echo "POSTGRES_DB=${ POSTGRES_DB }" >> .env.production
+            echo "POSTGRES_USER=${ POSTGRES_USER }" >> .env.production
+            echo "POSTGRES_PASSWORD=${ POSTGRES_PASSWORD }" >> .env.production
+            echo "JWT_SECRET=${ JWT_SECRET }" >> .env.production
+            echo "JWT_EXPIRATION_TIME=${ JWT_EXPIRATION_TIME }" >> .env.production
+            echo "REFRESH_TOKEN_SECRET=${ JWT_SECRET }" >> .env.production
+            echo "REFRESH_TOKEN_EXPIRATION_TIME=${ REFRESH_TOKEN_EXPIRATION_TIME }" >> .env.production
+            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${ REFRESH_TOKEN_EXPIRATION_SPAN }" >> .env.production
+            echo "TELEGRAM_TOKEN=${ JWT_SECRET }" >> .env.production
+            echo "REDIS_PASSWORD=${ REDIS_PASSWORD }" >> .env.production
 
-                # Check if the variable exists in the file
-                if grep -q "^\$var_name=" /etc/environment; then
-                    # If it exists, update the variable
-                    sudo sed -i "s/^\$var_name=.*/\$var_name=\$var_value/" /etc/environment
-                    echo "Updated: \$var_name"
-                else
-                    # If it doesn't exist, add the variable
-                    echo "\$var_name=\$var_value" | sudo tee -a /etc/environment > /dev/null
-                    echo "Added: \$var_name"
-                fi
-            }
-
-            # Add or update environment variables
-            add_or_update_env_var "POSTGRES_HOST" "${POSTGRES_HOST}"
-            add_or_update_env_var "POSTGRES_PORT" "${POSTGRES_PORT}"
-            add_or_update_env_var "POSTGRES_DB" "${POSTGRES_DB}"
-            add_or_update_env_var "POSTGRES_USER" "${POSTGRES_USER}"
-            add_or_update_env_var "POSTGRES_PASSWORD" "${POSTGRES_PASSWORD}"
-            add_or_update_env_var "JWT_SECRET" "${JWT_SECRET}"
-            add_or_update_env_var "JWT_EXPIRATION_TIME" "${JWT_EXPIRATION_TIME}"
-            add_or_update_env_var "REFRESH_TOKEN_SECRET" "${REFRESH_TOKEN_SECRET}"
-            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_TIME" "${REFRESH_TOKEN_EXPIRATION_TIME}"
-            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_SPAN" "${REFRESH_TOKEN_EXPIRATION_SPAN}"
-            add_or_update_env_var "TELEGRAM_TOKEN" "${TELEGRAM_TOKEN}"
-            add_or_update_env_var "REDIS_PASSWORD" "${REDIS_PASSWORD}"
+            # rename main .env file
+            mv .env.production .env
 
             # Reload the environment to apply changes
             source /etc/environment
