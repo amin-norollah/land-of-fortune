@@ -10,6 +10,7 @@ import { UsersScoreService } from './userScores.service';
 import { UsersService } from './user.service';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { ColorService } from 'src/shared/services/color.service';
 
 @ApiTags('users')
 @Controller('users')
@@ -18,6 +19,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 @ApiBearerAuth()
 export class UserController {
   constructor(
+    private readonly colorService: ColorService,
     private readonly usersService: UsersService,
     private readonly userConfigService: UsersConfigService,
     private readonly scoreService: UsersScoreService
@@ -68,6 +70,7 @@ export class UserController {
         image: body.image,
         level: 1,
         lang: body.lang,
+        color: this.colorService.generateRandomColorHex(),
         happiness: 0,
         usersId: user.id,
       };

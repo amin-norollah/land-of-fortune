@@ -15,6 +15,7 @@ export class CreateUserConfigDto {
   image: string;
   level: number;
   lang: string;
+  color: string;
   happiness: number;
   usersId: string;
 }
@@ -26,4 +27,6 @@ export class UpdateUserConfigDto {
   image?: string;
   @ApiProperty()
   lang?: string;
+  @ApiProperty()
+  color?: string;
 }

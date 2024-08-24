@@ -32,7 +32,7 @@ export class GetPeopleWithQueueDTO {
   @ApiProperty()
   villageId: number;
   @ApiProperty()
-  queue: PeopleQueueDTO;
+  queue?: PeopleQueueDTO;
 }
 
 export class CreateNewSettlerDTO {
@@ -54,7 +54,7 @@ export class GetSettlerWithQueueDTO {
   @ApiProperty()
   villageId: number;
   @ApiProperty()
-  queue: PeopleQueueDTO;
+  queue?: PeopleQueueDTO;
 }
 
 export class DismissedUnitsDTO {

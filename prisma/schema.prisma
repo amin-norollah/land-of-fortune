@@ -27,7 +27,6 @@ model Users {
   villages       Villages[]
   countries      Countries[]
   countryUsers   CountryUsers[]
-  mapConquer     MapConquers[]
   coin           Coin?
   Royals         Royals[]
 }
@@ -38,6 +37,7 @@ model UsersConfig {
   image     String
   level     Int
   lang      String
+  color     String
   happiness Int
   usersId   String @unique
   users     Users  @relation(fields: [usersId], references: [id])
@@ -87,13 +87,12 @@ model Resource {
 }
 
 model ResourceTypes {
-  id               Int                @id @default(autoincrement())
-  name             String
-  resource         Resource[]
-  peopleReqs       PeopleReqs[]
-  buildingReqs     BuildingReqs[]
-  buildingGifts    BuildingGifts[]
-  mapTileResources MapTileResources[]
+  id            Int             @id @default(autoincrement())
+  name          String
+  resource      Resource[]
+  peopleReqs    PeopleReqs[]
+  buildingReqs  BuildingReqs[]
+  buildingGifts BuildingGifts[]
 }
 
 model Tasks {
@@ -119,6 +118,9 @@ model UserTasks {
 
 model Villages {
   id                           Int              @id @default(autoincrement())
+  mapId                        Int
+  coordinate                   String
+  tileId                       Int
   title                        String
   capital                      Boolean
   level                        Int
@@ -126,7 +128,6 @@ model Villages {
   traps                        Int
   peopleRate                   Int
   maxPeople                    Int
-  coordinate                   String
   createdAt                    DateTime         @default(now())
   usersId                      String
   users                        Users            @relation(fields: [usersId], references: [id])
@@ -216,8 +217,8 @@ model PeopleReqs {
 }
 
 model Buildings {
-  id    Int     @id @default(autoincrement())
-  mode  Boolean //for detect it is in progeress or not
+  id    Int @id @default(autoincrement())
+  // mode  Boolean //for detect it is in progeress or not
   level Int
 
   buildingUpdate BuildingUpdate?
@@ -289,47 +290,44 @@ model CountryUsers {
 }
 
 model Maps {
-  id        Int         @id @default(autoincrement())
-  title     String
-  createdAt DateTime
-  MapBlock  MapBlocks[]
+  id             Int         @id @default(autoincrement())
+  title          String
+  active         Boolean
+  radius         Int
+  maxRadius      Int
+  nextCoordinate String
+  createdAt      DateTime
+  MapBlock       MapBlocks[]
 }
 
 model MapBlocks {
-  id         Int        @id @default(autoincrement())
-  coordinate String
+  coordinate String @id
+  tiles      Bytes
   mapId      Int
-  map        Maps       @relation(fields: [mapId], references: [id])
-  mapTiles   MapTiles[]
+  map        Maps   @relation(fields: [mapId], references: [id])
+  // mapTiles   MapTiles[]
+  // MapConquers MapConquers[]
 }
 
-model MapTiles {
-  id               Int                @id @default(autoincrement())
-  code             String
-  coordinate       String
-  extra            String
-  mapBlockId       Int
-  mapBlock         MapBlocks          @relation(fields: [mapBlockId], references: [id])
-  mapTileResources MapTileResources[]
-  mapConquer       MapConquers?
-}
+// model MapTiles {
+//   id         Int    @id @default(autoincrement())
+//   code       String
+//   coordinate String
+//   extra      Bytes?
 
-model MapTileResources {
-  id             Int           @id @default(autoincrement())
-  rate           String
-  resourceTypeId Int
-  mapTileId      Int
-  resourceType   ResourceTypes @relation(fields: [resourceTypeId], references: [id])
-  mapTile        MapTiles      @relation(fields: [mapTileId], references: [id])
-}
+//   mapBlockCoord String
+//   mapBlock      MapBlocks    @relation(fields: [mapBlockCoord], references: [coordinate])
+//   mapConquer    MapConquers?
+// }
 
-model MapConquers {
-  id        Int      @id @default(autoincrement())
-  mapTileId Int      @unique
-  userId    String
-  mapTile   MapTiles @relation(fields: [mapTileId], references: [id])
-  user      Users    @relation(fields: [userId], references: [id])
-}
+// model MapConquers {
+//   id         Int       @id @default(autoincrement())
+//   userId     String
+//   mapBlockCo String
+//   tileId     Int
+//   mapBlock   MapBlocks @relation(fields: [mapBlockCo], references: [coordinate])
+//   user       Users     @relation(fields: [userId], references: [id])
+// }
 
 //todo:
 model Royals {

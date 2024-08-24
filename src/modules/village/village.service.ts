@@ -39,6 +39,15 @@ export class VillageService {
   /**
    *
    */
+  async findCapital(user: IUserPayload): Promise<Villages | undefined> {
+    const village = (await this.findAll(user)).find((x) => x.capital);
+
+    return village;
+  }
+
+  /**
+   *
+   */
   async findAll(user: IUserPayload): Promise<Villages[]> {
     //cache section
     let villages = await this.cacheManager.get<Villages[]>(`vil-${user.username}`);
@@ -77,8 +86,7 @@ export class VillageService {
   }
 
   /**
-   * TODO: map should create new village
-   * TODO: user should create first village of user
+   *
    */
   async create(user: IUserPayload, createDto: CreateVillageDto): Promise<Villages> {
     await this.cacheManager.del(`vil-${user.username}`);
@@ -86,7 +94,7 @@ export class VillageService {
   }
 
   /**
-   * TODO: attack should update villages defense
+   *
    */
   async updateTitle(user: IUserPayload, vilId: number, title: string): Promise<Villages> {
     const update = await this.prisma.villages.update({ where: { id: vilId, usersId: user.id }, data: { title } });
@@ -102,6 +110,9 @@ export class VillageService {
     return update;
   }
 
+  /**
+   * TODO: attack should update villages defense
+   */
   /**
    * Updates the level of a village for a given user.
    * @param user - The user payload.

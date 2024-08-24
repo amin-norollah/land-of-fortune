@@ -20,6 +20,7 @@ CREATE TABLE "UsersConfig" (
     "image" TEXT NOT NULL,
     "level" INTEGER NOT NULL,
     "lang" TEXT NOT NULL,
+    "color" TEXT NOT NULL,
     "happiness" INTEGER NOT NULL,
     "usersId" TEXT NOT NULL,
 
@@ -108,6 +109,9 @@ CREATE TABLE "UserTasks" (
 -- CreateTable
 CREATE TABLE "Villages" (
     "id" SERIAL NOT NULL,
+    "mapId" INTEGER NOT NULL,
+    "coordinate" TEXT NOT NULL,
+    "tileId" INTEGER NOT NULL,
     "title" TEXT NOT NULL,
     "capital" BOOLEAN NOT NULL,
     "level" INTEGER NOT NULL,
@@ -115,7 +119,6 @@ CREATE TABLE "Villages" (
     "traps" INTEGER NOT NULL,
     "peopleRate" INTEGER NOT NULL,
     "maxPeople" INTEGER NOT NULL,
-    "coordinate" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "usersId" TEXT NOT NULL,
 
@@ -199,7 +202,6 @@ CREATE TABLE "PeopleReqs" (
 -- CreateTable
 CREATE TABLE "Buildings" (
     "id" SERIAL NOT NULL,
-    "mode" BOOLEAN NOT NULL,
     "level" INTEGER NOT NULL,
     "buildingTypeId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
@@ -275,6 +277,10 @@ CREATE TABLE "CountryUsers" (
 CREATE TABLE "Maps" (
     "id" SERIAL NOT NULL,
     "title" TEXT NOT NULL,
+    "active" BOOLEAN NOT NULL,
+    "radius" INTEGER NOT NULL,
+    "maxRadius" INTEGER NOT NULL,
+    "nextCoordinate" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "Maps_pkey" PRIMARY KEY ("id")
@@ -282,41 +288,11 @@ CREATE TABLE "Maps" (
 
 -- CreateTable
 CREATE TABLE "MapBlocks" (
-    "id" SERIAL NOT NULL,
     "coordinate" TEXT NOT NULL,
+    "tiles" BYTEA NOT NULL,
     "mapId" INTEGER NOT NULL,
 
-    CONSTRAINT "MapBlocks_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "MapTiles" (
-    "id" SERIAL NOT NULL,
-    "code" TEXT NOT NULL,
-    "coordinate" TEXT NOT NULL,
-    "extra" TEXT NOT NULL,
-    "mapBlockId" INTEGER NOT NULL,
-
-    CONSTRAINT "MapTiles_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "MapTileResources" (
-    "id" SERIAL NOT NULL,
-    "rate" TEXT NOT NULL,
-    "resourceTypeId" INTEGER NOT NULL,
-    "mapTileId" INTEGER NOT NULL,
-
-    CONSTRAINT "MapTileResources_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "MapConquers" (
-    "id" SERIAL NOT NULL,
-    "mapTileId" INTEGER NOT NULL,
-    "userId" TEXT NOT NULL,
-
-    CONSTRAINT "MapConquers_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "MapBlocks_pkey" PRIMARY KEY ("coordinate")
 );
 
 -- CreateTable
@@ -363,9 +339,6 @@ CREATE UNIQUE INDEX "PeopleQueue_villageId_key" ON "PeopleQueue"("villageId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "BuildingUpdate_buildingId_key" ON "BuildingUpdate"("buildingId");
-
--- CreateIndex
-CREATE UNIQUE INDEX "MapConquers_mapTileId_key" ON "MapConquers"("mapTileId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "RoyalUpdates_royalId_key" ON "RoyalUpdates"("royalId");
@@ -474,21 +447,6 @@ ALTER TABLE "CountryUsers" ADD CONSTRAINT "CountryUsers_userId_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "MapBlocks" ADD CONSTRAINT "MapBlocks_mapId_fkey" FOREIGN KEY ("mapId") REFERENCES "Maps"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "MapTiles" ADD CONSTRAINT "MapTiles_mapBlockId_fkey" FOREIGN KEY ("mapBlockId") REFERENCES "MapBlocks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "MapTileResources" ADD CONSTRAINT "MapTileResources_resourceTypeId_fkey" FOREIGN KEY ("resourceTypeId") REFERENCES "ResourceTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "MapTileResources" ADD CONSTRAINT "MapTileResources_mapTileId_fkey" FOREIGN KEY ("mapTileId") REFERENCES "MapTiles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "MapConquers" ADD CONSTRAINT "MapConquers_mapTileId_fkey" FOREIGN KEY ("mapTileId") REFERENCES "MapTiles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "MapConquers" ADD CONSTRAINT "MapConquers_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Royals" ADD CONSTRAINT "Royals_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

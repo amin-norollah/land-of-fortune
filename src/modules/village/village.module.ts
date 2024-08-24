@@ -19,6 +19,11 @@ import { BuildingsService } from '../buildings/buildings.service';
 import { PeopleReqsService } from '../people/peopleReqs.service';
 import { PeopleQueueService } from '../people/peopleQueue.service';
 import { CoinService } from '../resource/coin.service';
+import { UsersConfigService } from '../users/userConfig.service';
+import { BuildingTypesService } from '../buildings/buildingTypes.service';
+import { MapService } from '../map/map.service';
+import { MapBlocksService } from '../map/mapBlocks.service';
+import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 
 @Module({
   imports: [CacheModule],
@@ -34,6 +39,11 @@ import { CoinService } from '../resource/coin.service';
     ConfigService,
     UsersService,
     UsersScoreService,
+    UsersConfigService,
+    BuildingTypesService,
+    MapService,
+    MapBlocksService,
+    MapProtobufService,
     ResourceService,
     ResourceTypesService,
     PeopleService,

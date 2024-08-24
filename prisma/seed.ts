@@ -1,41 +1,42 @@
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
-const isDevelopment = true;
+// const isDevelopment = true;
 
 async function main() {
   // Create users
-  if (isDevelopment)
-    await prisma.users.createMany({
-      data: [
-        {
-          status: true,
-          telegramId: 5614989432,
-          telegramQueryId: '987654321',
-          name: 'Amin',
-          username: 'balrug',
-          password: '123',
-          coordinate: '1,1',
-        },
-      ],
-    });
+  // if (isDevelopment)
+  //   await prisma.users.createMany({
+  //     data: [
+  //       {
+  //         status: true,
+  //         telegramId: 5614989432,
+  //         telegramQueryId: '987654321',
+  //         name: 'Amin',
+  //         username: 'balrug',
+  //         password: '123',
+  //         coordinate: '1,1',
+  //       },
+  //     ],
+  //   });
 
-  const users = isDevelopment ? await prisma.users.findMany() : [];
+  // const users = isDevelopment ? await prisma.users.findMany() : [];
 
   // Create user config
-  if (isDevelopment)
-    await prisma.usersConfig.createMany({
-      data: [
-        {
-          prefix: 'overlord',
-          image: 'w-5.png',
-          level: 5,
-          lang: 'en',
-          happiness: 0,
-          usersId: users[0].id,
-        },
-      ],
-    });
+  // if (isDevelopment)
+  //   await prisma.usersConfig.createMany({
+  //     data: [
+  //       {
+  //         prefix: 'overlord',
+  //         image: 'w-5.png',
+  //         level: 5,
+  //         lang: 'en',
+  //         color: '#ff6700',
+  //         happiness: 0,
+  //         usersId: users[0].id,
+  //       },
+  //     ],
+  //   });
 
   // Create resource types
   await prisma.resourceTypes.createMany({
@@ -86,44 +87,44 @@ async function main() {
   });
 
   // Create villages
-  if (isDevelopment)
-    await prisma.villages.createMany({
-      data: [
-        {
-          title: 'Village 1',
-          capital: true,
-          level: 5,
-          defense: 0,
-          traps: 5,
-          peopleRate: 2,
-          maxPeople: 25,
-          coordinate: '1,1',
-          usersId: users[0].id,
-        },
-        {
-          title: 'Village 2',
-          capital: false,
-          level: 2,
-          defense: 0,
-          traps: 3,
-          peopleRate: 2,
-          maxPeople: 25,
-          coordinate: '2,3',
-          usersId: users[0].id,
-        },
-        {
-          title: 'Village 3',
-          capital: false,
-          level: 2,
-          defense: 0,
-          traps: 5,
-          peopleRate: 2,
-          maxPeople: 25,
-          coordinate: '-2,1',
-          usersId: users[0].id,
-        },
-      ],
-    });
+  // if (isDevelopment)
+  //   await prisma.villages.createMany({
+  //     data: [
+  //       {
+  //         title: 'Village 1',
+  //         capital: true,
+  //         level: 5,
+  //         defense: 0,
+  //         traps: 5,
+  //         peopleRate: 2,
+  //         maxPeople: 25,
+  //         coordinate: '1,1',
+  //         usersId: users[0].id,
+  //       },
+  //       {
+  //         title: 'Village 2',
+  //         capital: false,
+  //         level: 2,
+  //         defense: 0,
+  //         traps: 3,
+  //         peopleRate: 2,
+  //         maxPeople: 25,
+  //         coordinate: '2,3',
+  //         usersId: users[0].id,
+  //       },
+  //       {
+  //         title: 'Village 3',
+  //         capital: false,
+  //         level: 2,
+  //         defense: 0,
+  //         traps: 5,
+  //         peopleRate: 2,
+  //         maxPeople: 25,
+  //         coordinate: '-2,1',
+  //         usersId: users[0].id,
+  //       },
+  //     ],
+  //   });
 
   // Create people types
   await prisma.peopleTypes.createMany({
@@ -276,28 +277,28 @@ async function main() {
   });
 
   // Create people
-  if (isDevelopment) {
-    const villages = await prisma.villages.findMany();
-    const peopleTypes = await prisma.peopleTypes.findMany();
-    const people = villages
-      .flatMap((v) => {
-        return peopleTypes.map((t) => {
-          if (t.id !== 2 || v.capital)
-            return {
-              amount: t.id === 1 ? 25 : 0,
-              block: 0,
-              peopleTypesId: t.id,
-              villageId: v.id,
-            };
-          else return undefined;
-        });
-      })
-      .filter((x) => x !== undefined);
+  // if (isDevelopment) {
+  //   const villages = await prisma.villages.findMany();
+  //   const peopleTypes = await prisma.peopleTypes.findMany();
+  //   const people = villages
+  //     .flatMap((v) => {
+  //       return peopleTypes.map((t) => {
+  //         if (t.id !== 3 || v.capital)
+  //           return {
+  //             amount: t.id === 1 ? 25 : 0,
+  //             block: 0,
+  //             peopleTypesId: t.id,
+  //             villageId: v.id,
+  //           };
+  //         else return undefined;
+  //       });
+  //     })
+  //     .filter((x) => x !== undefined);
 
-    await prisma.people.createMany({
-      data: people.flat(),
-    });
-  }
+  //   await prisma.people.createMany({
+  //     data: people.flat(),
+  //   });
+  // }
 
   // Create people requirements
   await prisma.peopleReqs.createMany({
@@ -539,24 +540,24 @@ async function main() {
   });
 
   // Create buildings for each user's village
-  if (isDevelopment) {
-    const villages = await prisma.villages.findMany();
-    const buildingTypes = await prisma.buildingTypes.findMany();
-    const buildings = villages.flatMap((v) => {
-      return buildingTypes.map((t) => {
-        return {
-          mode: false,
-          level: 0,
-          buildingTypeId: t.id,
-          villageId: v.id,
-        };
-      });
-    });
+  // if (isDevelopment) {
+  //   const villages = await prisma.villages.findMany();
+  //   const buildingTypes = await prisma.buildingTypes.findMany();
+  //   const buildings = villages.flatMap((v) => {
+  //     return buildingTypes.map((t) => {
+  //       return {
+  //         mode: false,
+  //         level: 0,
+  //         buildingTypeId: t.id,
+  //         villageId: v.id,
+  //       };
+  //     });
+  //   });
 
-    await prisma.buildings.createMany({
-      data: buildings.flat(),
-    });
-  }
+  //   await prisma.buildings.createMany({
+  //     data: buildings.flat(),
+  //   });
+  // }
 
   // Create building requirements
   await prisma.buildingReqs.createMany({
@@ -1187,55 +1188,15 @@ async function main() {
   await prisma.maps.createMany({
     data: [
       {
-        title: 'World Map',
+        title: 'Map 1',
+        active: true,
+        nextCoordinate: '1,0',
+        radius: 1,
+        maxRadius: 400,
         createdAt: new Date(),
       },
     ],
   });
-
-  // // Create map blocks
-  // await prisma.mapBlocks.createMany({
-  //   data: [
-  //     {
-  //       coordinate: '1,1',
-  //       mapId: 1,
-  //     },
-  //     {
-  //       coordinate: '2,2',
-  //       mapId: 2,
-  //     },
-  //   ],
-  // });
-
-  // // Create map tiles
-  // await prisma.mapTiles.createMany({
-  //   data: [
-  //     {
-  //       coordinate: '1,1',
-  //       mapBlockId: 1,
-  //     },
-  //     {
-  //       coordinate: '2,2',
-  //       mapBlockId: 2,
-  //     },
-  //   ],
-  // });
-
-  // // Create map tile resources
-  // await prisma.mapTileResources.createMany({
-  //   data: [
-  //     {
-  //       value: '{"wood": 100, "stone": 50}',
-  //       resourceTypeId: 1,
-  //       mapTileId: 1,
-  //     },
-  //     {
-  //       value: '{"wood": 50, "stone": 100}',
-  //       resourceTypeId: 2,
-  //       mapTileId: 2,
-  //     },
-  //   ],
-  // });
 
   console.log('✅✅✅✅✅✅✅✅✅✅✅');
   console.log('Data successfully added');

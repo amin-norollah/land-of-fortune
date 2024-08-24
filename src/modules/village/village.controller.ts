@@ -14,14 +14,18 @@ import { JwtGuard } from '../auth/jwt.guard';
 import { VillageService } from './village.service';
 import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { VillageAttackService } from './villageAttack.service';
-import { VillageAttacks, Villages } from '@prisma/client';
+import { Maps, UsersConfig, VillageAttacks, Villages } from '@prisma/client';
 import { BodyVillageAttackDto, CreateVillageAttackDto, VillageAttackWithPeople } from './dtos/villageAttack.dto';
 import { BattleReportService } from './battleReport.service';
 import { PeopleService } from '../people/people.service';
-import { VillageWithBuildingAndPeople } from './dtos/village.dto';
+import { CreateVillageDto, InputCreateVillageDto, VillageWithBuildingAndPeople } from './dtos/village.dto';
 import { BuildingsService } from '../buildings/buildings.service';
 import { UsersService } from '../users/user.service';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { MapService } from '../map/map.service';
+import { PeopleTypesService } from '../people/peopleTypes.service';
+import { BuildingTypesService } from '../buildings/buildingTypes.service';
+import { UsersConfigService } from '../users/userConfig.service';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -31,18 +35,22 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 export class VillageController {
   constructor(
     private readonly userService: UsersService,
+    private readonly userConfigService: UsersConfigService,
     private readonly vilService: VillageService,
     private readonly vilAttackService: VillageAttackService,
     private readonly battleReportService: BattleReportService,
     private readonly peopleService: PeopleService,
-    private readonly buildingsService: BuildingsService
+    private readonly peopleTypesService: PeopleTypesService,
+    private readonly buildingsService: BuildingsService,
+    private readonly buildingTypesService: BuildingTypesService,
+    private readonly mapService: MapService
   ) {}
 
   /**
    *
    */
   @ApiOperation({
-    summary: 'Get user villages with buildings and people',
+    summary: 'Get user villages with buildings and people or create for new user',
   })
   @Get()
   async getVillages(@UserPayload() user: IUserPayload): Promise<VillageWithBuildingAndPeople[]> {
@@ -58,6 +66,19 @@ export class VillageController {
         } as VillageWithBuildingAndPeople;
       })
     );
+
+    //create a capital village + people and building for this village
+    if (villagesWithBuildingsAndPeople.length === 0) {
+      //get active map
+      const activeMap = await this.mapService.findActiveMap();
+
+      //create new village with people and buildings
+      const tileId = 18; //default tileId for capital village
+      const capital = true;
+      villagesWithBuildingsAndPeople.push(
+        await this.createVillage(user, activeMap, 'Village 1', capital, activeMap.nextCoordinate, tileId)
+      );
+    }
     return villagesWithBuildingsAndPeople;
   }
 
@@ -76,6 +97,14 @@ export class VillageController {
     if (body.name.length > 20) {
       throw new BadRequestException('Name must be limited to a maximum of 20 characters');
     }
+
+    //update map data
+    const village = await this.vilService.findOne(user, viId);
+    if (~(await this.mapService.updateVillageData(village, { title: body.name }))) {
+      throw new BadRequestException('the operation is failed!');
+    }
+
+    //update village data
     return this.vilService.updateTitle(user, +viId, body.name);
   }
 
@@ -205,5 +234,116 @@ export class VillageController {
 
     //update claim to true
     this.vilAttackService.update(villageAttack.id, { claim: true });
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Create new village using settler',
+  })
+  @ApiBody({
+    type: InputCreateVillageDto,
+  })
+  @Put('/new')
+  async createNewVillage(
+    @UserPayload() user: IUserPayload,
+    @Body() body: InputCreateVillageDto
+  ): Promise<{ userConfig: UsersConfig; village: VillageWithBuildingAndPeople }> {
+    //find capital village
+    const capitalVillage = await this.vilService.findCapital(user);
+    if (!capitalVillage) {
+      throw new UnauthorizedException();
+    }
+
+    //check if user has settler available
+    const settler = await this.peopleService.findSettlers(capitalVillage.id);
+    if (!settler || settler.amount === 0) {
+      throw new BadRequestException('No settler detected!');
+    }
+
+    //validate if tile is proper to create village
+    if (
+      !(await this.mapService.validateTileForAddVillage(body.mapId, body.coordinate.convertToString(), body.tileId))
+    ) {
+      throw new BadRequestException('tile is not suitable for create new village');
+    }
+
+    //add new village
+    const map = await this.mapService.findOne(body.mapId);
+    const village = await this.createVillage(
+      user,
+      map,
+      body.title,
+      false,
+      body.coordinate.convertToString(),
+      body.tileId
+    );
+
+    //use settler
+    await this.peopleService.useForBuildingOrPeople(capitalVillage.id, [
+      {
+        peopleTypesId: settler.peopleTypesId,
+        value: 1,
+      },
+    ]);
+
+    //levelup user in userConfig
+    const userConfig: UsersConfig = await this.userConfigService.levelUp(user);
+
+    return { userConfig, village };
+  }
+
+  /**
+   * creates a new village with associated buildings, people, and other properties.
+   *
+   * @param user - the user payload that will own the village.
+   * @param activeMap - the active map where the village will be created.
+   * @param title - the title of the new village.
+   * @param capital - indicates whether the village is a capital.
+   * @param tileId - the ID of the tile where the village will be placed.
+   * @returns the created village, its buildings, and its people
+   */
+  private async createVillage(
+    user: IUserPayload,
+    activeMap: Maps,
+    title: string,
+    capital: boolean,
+    coordinate: string,
+    tileId: number
+  ): Promise<VillageWithBuildingAndPeople> {
+    //create village
+    const createVillageDto: CreateVillageDto = {
+      title: title,
+      mapId: activeMap.id,
+      coordinate: coordinate,
+      tileId: tileId,
+      capital: capital,
+      level: 0,
+      defense: 0,
+      traps: 0,
+      peopleRate: 2,
+      maxPeople: 25,
+      usersId: user.id,
+    };
+    const village = await this.vilService.create(user, createVillageDto);
+
+    //create map block for this village
+    await this.mapService.addNewBlockWithVillage(activeMap.id, village);
+
+    //create people (all types for capital village)
+    const peopleTypes = await this.peopleTypesService.findAll();
+    const people = await this.peopleService.createPeople(village.id, peopleTypes);
+
+    //create buildings
+    const buildingTypes = await this.buildingTypesService.findAll();
+    const buildingWithUpdates = await this.buildingsService.createBuildings(village.id, buildingTypes);
+
+    //gather to send to user
+    return {
+      ...village,
+      buildings: buildingWithUpdates,
+      people: people,
+    } as VillageWithBuildingAndPeople;
   }
 }

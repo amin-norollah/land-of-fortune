@@ -10,7 +10,6 @@ export class CreateBuildingUpdateDto {
 
 export class BuildingsWithUpdateRequests {
   id: number;
-  mode: boolean;
   level: number;
   buildingTypeId: number;
   villageId: number;

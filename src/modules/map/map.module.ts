@@ -8,6 +8,7 @@ import { PrismaService } from 'src/shared/services/prisma.service';
 import { ConfigService } from 'src/shared/services/config.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { JwtService } from '@nestjs/jwt';
+import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 
 @Module({
   imports: [CacheModule],
@@ -20,6 +21,7 @@ import { JwtService } from '@nestjs/jwt';
     MapService,
     MapBlocksService,
     ResourceTypesService,
+    MapProtobufService,
   ],
 })
 export class MapModule {}

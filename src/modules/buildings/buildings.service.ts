@@ -3,7 +3,7 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { GeneralService } from 'src/shared/services/general.service';
-import { BuildingUpdate } from '@prisma/client';
+import { BuildingTypes, BuildingUpdate } from '@prisma/client';
 import { BuildingsWithUpdateRequests } from './models/building.model';
 
 @Injectable()
@@ -65,6 +65,24 @@ export class BuildingsService {
 
     await this.cacheManager.set('bui-' + vilId, buildings, this.cacheTTL);
     return buildings;
+  }
+
+  /**
+   *
+   */
+  async createBuildings(vilId: number, buildingType: BuildingTypes[]): Promise<BuildingsWithUpdateRequests[]> {
+    const dto = buildingType.map((x) => {
+      return {
+        level: 0,
+        buildingTypeId: x.id,
+        villageId: vilId,
+      };
+    });
+    await this.prisma.buildings.createMany({
+      data: dto,
+    });
+
+    return this.findAll(vilId);
   }
 
   /**

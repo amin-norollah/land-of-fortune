@@ -8,12 +8,14 @@ import { UsersConfigService } from './userConfig.service';
 import { UsersScoreService } from './userScores.service';
 import { CacheModule } from '../cache/cache.module';
 import { GeneralService } from 'src/shared/services/general.service';
+import { ColorService } from 'src/shared/services/color.service';
 
 @Module({
   imports: [CacheModule],
   controllers: [UserController],
   providers: [
     GeneralService,
+    ColorService,
     UsersService,
     UsersConfigService,
     UsersScoreService,

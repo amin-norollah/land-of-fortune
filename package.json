@@ -24,9 +24,12 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "protoc:map": "protoc --plugin='protoc-gen-ts=./node_modules/.bin/protoc-gen-ts' --ts_opt=esModuleInterop=true --js_out='./src/generated' --ts_out='./src/generated' src/shared/services/protobuf/mapTileData.proto"
   },
   "dependencies": {
+    "@grpc/grpc-js": "^1.11.1",
+    "@grpc/proto-loader": "^0.7.13",
     "@nestjs/axios": "^3.0.2",
     "@nestjs/cache-manager": "^2.2.2",
     "@nestjs/common": "^10.0.0",
@@ -46,9 +49,12 @@
     "node-telegram-bot-api": "^0.66.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "protobufjs": "^7.3.2",
+    "protoc-gen-js": "^3.21.2",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
     "swagger-ui-express": "^5.0.1",
+    "ts-protoc-gen": "^0.15.0",
     "typeorm": "^0.3.20"
   },
   "devDependencies": {

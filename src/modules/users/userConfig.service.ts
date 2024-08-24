@@ -59,6 +59,25 @@ export class UsersConfigService {
   /**
    *
    */
+  async levelUp(user: IUserPayload): Promise<UsersConfig> {
+    const found = await this.findByUserId(user);
+
+    //remove if it is stored in the cache
+    await this.cacheManager.del('uc-' + user.username);
+
+    //update new config and add to cache
+    const newConfig = await this.prisma.usersConfig.update({
+      where: { id: found.id, usersId: user.id },
+      data: { level: { increment: 1 } },
+    });
+    await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
+
+    return newConfig;
+  }
+
+  /**
+   *
+   */
   async updateHappiness(user: IUserPayload, configId: number, happiness: number): Promise<UsersConfig> {
     //remove if it is stored in the cache
     await this.cacheManager.del('uc-' + user.username);

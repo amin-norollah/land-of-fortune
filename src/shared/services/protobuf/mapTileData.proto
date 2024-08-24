@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+enum MapTileCode {
+  unknown = 0;  //default value for unrecognized or unknown codes
+  no=1;
+  de=2;
+  fo1=3;
+  fo2=4;
+  fo3=5;
+  fo4=6;
+  fo5=7;
+  fo6=8;
+  fo7=9;
+  fo8=10;
+  fo9=11;
+  fo10=12;
+  fo11=13;
+  la=14;
+  mo1=15;
+  mo2=16;
+  mo3=17;
+  mo4=18;
+  mo5=19;
+  mo6=20;
+  mo7=21;
+  mo8=22;
+  se1=23;
+  se2=24;
+  se3=25;
+  vi1=26;
+  vi2=27;
+  ci1=28;
+  ci2=29;
+  ci3=30;
+  ci4=31;
+}
+
+message MapExtraVillageData {
+  int32 id = 1;
+  bool capital = 2;
+  int32 level = 3;
+  string title = 4;
+}
+
+message MapExtraResourceData {
+  int32 typeId = 1;
+  float rate = 2;
+}
+
+message MapExtraConquerData {
+  int32 userConfigId = 1;
+  string color = 2;
+}
+
+message MapExtraData {
+  MapExtraVillageData village = 1;
+  repeated MapExtraResourceData resource = 2;
+  MapExtraConquerData conquer = 3;
+}
+
+message MapTiles {
+  int32 id = 1;
+  MapTileCode code = 2;
+  MapExtraData extra = 3;
+}
+
+message MapBlockTiles {
+  repeated MapTiles tiles = 1;
+}

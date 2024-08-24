@@ -1,23 +1,51 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { MapTiles } from './mapTileData.model';
 
 export type MapTileCode =
-  | 'fa1'
-  | 'fa2'
-  | 'fa3'
-  | 'fa4'
-  | 'fa5'
+  | 'no'
+  | 'de'
+  | 'fo1'
+  | 'fo2'
+  | 'fo3'
+  | 'fo4'
+  | 'fo5'
+  | 'fo6'
+  | 'fo7'
+  | 'fo8'
+  | 'fo9'
+  | 'fo10'
+  | 'fo11'
   | 'la'
   | 'mo1'
   | 'mo2'
   | 'mo3'
-  | 'se0'
+  | 'mo4'
+  | 'mo5'
+  | 'mo6'
+  | 'mo7'
+  | 'mo8'
   | 'se1'
   | 'se2'
   | 'se3'
-  | 'se4'
-  | 'se5'
-  | 'se6'
-  | 'vi';
+  | 'vi1'
+  | 'vi2'
+  | 'ci1'
+  | 'ci2'
+  | 'ci3'
+  | 'ci4';
+
+export class GetMapDataDTO {
+  mapId: number;
+  coordinates: MapCoordinate[];
+}
+
+export interface IUpdateMap {
+  title?: string;
+  active?: boolean;
+  nextCoordinate?: string;
+  radius?: number;
+  maxRadius?: number;
+}
 
 export class MapCoordinate {
   @ApiProperty()
@@ -31,63 +59,40 @@ export class MapCoordinate {
     this.y = +split[1];
   }
 
-  // tonString() {
-  //   console.log('dd', this.x);
-  //   return `${this.x},${this.y}`;
-  // }
-}
-
-export class MapTiles {
-  @ApiProperty()
-  id?: number;
-  @ApiProperty()
-  coordinate: MapCoordinate;
-  @ApiProperty()
-  code: MapTileCode;
-  @ApiProperty()
-  extra?: string;
-  @ApiProperty()
-  mapTileResources: MapTileResources[];
-}
-
-export class MapBlocksWithTiles {
-  @ApiProperty()
-  id: number;
-  @ApiProperty()
-  coordinate: MapCoordinate;
-  @ApiProperty()
-  mapId: number;
-  @ApiProperty()
-  mapTiles: MapTiles[];
-
-  constructor(coordinate: MapCoordinate) {
-    this.coordinate = coordinate;
-    this.mapTiles = [];
+  convertToString() {
+    return `${this.x},${this.y}`;
   }
 }
 
-export class MapTileResources {
-  @ApiProperty()
-  id?: number;
-  @ApiProperty()
-  rate: number;
-  @ApiProperty()
-  resourceTypeId: number;
-  @ApiProperty()
-  mapTileId?: number;
+export class MapBlocksWithDecodedTiles {
+  coordinate: string;
+  mapId: number;
+  tiles: MapTiles[];
+
+  constructor(coordinate: MapCoordinate | string) {
+    if (typeof coordinate === 'string') {
+      this.coordinate = coordinate;
+    } else {
+      this.coordinate = coordinate.convertToString();
+    }
+  }
+}
+
+export class MapBlocksWithEncodedTiles {
+  coordinate: string;
+  mapId: number;
+  tiles: Buffer;
+
+  constructor(coordinate: MapCoordinate | string) {
+    if (typeof coordinate === 'string') {
+      this.coordinate = coordinate;
+    } else {
+      this.coordinate = coordinate.convertToString();
+    }
+  }
 }
 
 export class MapBlockCompressed {
-  id: number;
   c: string;
-  i: {
-    id: number;
-    c: string;
-    co: MapTileCode;
-    e?: string;
-    r: {
-      id: number;
-      ra: number;
-    }[];
-  }[];
+  t: Buffer;
 }
