@@ -2,10 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ApiProperty } from '@nestjs/swagger';
 import { Users } from '@prisma/client';
+import { IsNotEmpty } from 'class-validator';
 import { ConfigService } from 'src/shared/services/config.service';
 
 export class RefreshTokenDto {
   @ApiProperty()
+  @IsNotEmpty()
   refreshToken: string;
 }
 

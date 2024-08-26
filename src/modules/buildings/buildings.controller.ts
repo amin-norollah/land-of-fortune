@@ -149,14 +149,20 @@ export class BuildingsController {
   @Put('/:id')
   async claimBuildingUpdate(
     @UserPayload() user: IUserPayload,
-    @Param('id') buildingId: string,
+    @Param('id') _buildingId: string,
     @Query() query
   ): Promise<void> {
     const vilId = +query.villageId;
+    const buildingId = +_buildingId;
+
+    //guards
+    if (!vilId || !buildingId || vilId <= 0 || buildingId <= 0) {
+      throw new BadRequestException('Village ID or Building ID is invalid.');
+    }
 
     //get building
     const building = await this.buildingsService.findOne(vilId, {
-      buildingId: +buildingId,
+      buildingId: buildingId,
     });
     if (!building || !building.buildingUpdate) {
       throw new BadRequestException('No building found for update.');

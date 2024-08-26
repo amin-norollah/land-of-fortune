@@ -7,6 +7,7 @@ import * as compression from 'compression';
 
 import * as dotenv from 'dotenv';
 import helmet from 'helmet';
+import { ValidationPipe } from '@nestjs/common';
 dotenv.config();
 
 async function bootstrap() {
@@ -27,6 +28,9 @@ async function bootstrap() {
   app.useGlobalInterceptors(new ResponseInterceptor());
   app.use(compression());
   app.use(helmet());
+
+  //protecting from receiving incorrect data
+  app.useGlobalPipes(new ValidationPipe());
 
   await app.listen(process.env.SERVER_PORT, () => {
     console.log(`\n✅ Server run on port: \n✅ http://localhost:${process.env.SERVER_PORT}/swagger\n`);

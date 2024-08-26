@@ -1,42 +1,51 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { MapTiles } from './mapTileData.model';
+import { IsNotEmpty, Min, IsNumber } from 'class-validator';
 
-export type MapTileCode =
-  | 'no'
-  | 'de'
-  | 'fo1'
-  | 'fo2'
-  | 'fo3'
-  | 'fo4'
-  | 'fo5'
-  | 'fo6'
-  | 'fo7'
-  | 'fo8'
-  | 'fo9'
-  | 'fo10'
-  | 'fo11'
-  | 'la'
-  | 'mo1'
-  | 'mo2'
-  | 'mo3'
-  | 'mo4'
-  | 'mo5'
-  | 'mo6'
-  | 'mo7'
-  | 'mo8'
-  | 'se1'
-  | 'se2'
-  | 'se3'
-  | 'vi1'
-  | 'vi2'
-  | 'ci1'
-  | 'ci2'
-  | 'ci3'
-  | 'ci4';
+export enum MapTileCode {
+  NONE = 'no',
+  DESERT = 'de',
+  FOREST1 = 'fo1',
+  FOREST2 = 'fo2',
+  FOREST3 = 'fo3',
+  FOREST4 = 'fo4',
+  FOREST5 = 'fo5',
+  FOREST6 = 'fo6',
+  FOREST7 = 'fo7',
+  FOREST8 = 'fo8',
+  FOREST9 = 'fo9',
+  FOREST10 = 'fo10',
+  FOREST11 = 'fo11',
+  LAND = 'la',
+  MOUNTAIN1 = 'mo1',
+  MOUNTAIN2 = 'mo2',
+  MOUNTAIN3 = 'mo3',
+  MOUNTAIN4 = 'mo4',
+  MOUNTAIN5 = 'mo5',
+  MOUNTAIN6 = 'mo6',
+  MOUNTAIN7 = 'mo7',
+  MOUNTAIN8 = 'mo8',
+  SEA1 = 'se1',
+  SEA2 = 'se2',
+  SEA3 = 'se3',
+  VILLAGE1 = 'vi1',
+  VILLAGE2 = 'vi2',
+  CITY1 = 'ci1',
+  CITY2 = 'ci2',
+  CITY3 = 'ci3',
+  CITY4 = 'ci4',
+}
 
 export class GetMapDataDTO {
+  @ApiProperty()
+  @IsNotEmpty()
+  @Min(1)
+  @IsNumber()
   mapId: number;
-  coordinates: MapCoordinate[];
+
+  @ApiProperty()
+  @IsNotEmpty()
+  coordinates: string[];
 }
 
 export interface IUpdateMap {
@@ -81,7 +90,7 @@ export class MapBlocksWithDecodedTiles {
 export class MapBlocksWithEncodedTiles {
   coordinate: string;
   mapId: number;
-  tiles: Buffer;
+  tiles: Uint8Array;
 
   constructor(coordinate: MapCoordinate | string) {
     if (typeof coordinate === 'string') {
@@ -94,5 +103,5 @@ export class MapBlocksWithEncodedTiles {
 
 export class MapBlockCompressed {
   c: string;
-  t: Buffer;
+  t: number[];
 }

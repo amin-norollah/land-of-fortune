@@ -59,6 +59,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import * as protobuf from 'protobufjs';
 import * as path from 'path';
+import { MapBlockTiles } from 'src/modules/map/models/mapTileData.model';
 
 @Injectable()
 export class MapProtobufService implements OnModuleInit {
@@ -71,11 +72,11 @@ export class MapProtobufService implements OnModuleInit {
     this.MapBlockTiles = this.root.lookupType('MapBlockTiles');
   }
 
-  serializeData(message: any): Buffer {
+  serializeData(message: MapBlockTiles): Uint8Array {
     // Verify the message before encoding
     const errMsg = this.MapBlockTiles.verify(message);
     if (errMsg) {
-      throw new Error(`Invalid message: ${errMsg}`);
+      throw new Error(`Invalid message: ${errMsg} ${JSON.stringify(message)}`);
     }
 
     // Create a new message instance and encode it
@@ -84,14 +85,17 @@ export class MapProtobufService implements OnModuleInit {
     return Buffer.from(encodedArray); // Convert Uint8Array to Buffer
   }
 
-  deserializeData(buffer: Buffer): any {
+  deserializeData(buffer: Uint8Array | Buffer): MapBlockTiles {
+    const data = new Uint8Array(buffer);
+
     // Decode the buffer into a message
-    const decodedMessage = this.MapBlockTiles.decode(buffer);
+    const decodedMessage = this.MapBlockTiles.decode(data);
+
     // Convert the message to a plain object
     return this.MapBlockTiles.toObject(decodedMessage, {
       enums: String, // enums as string names
       longs: Number, // longs as numbers
       defaults: true, // include default values
-    });
+    }) as MapBlockTiles;
   }
 }

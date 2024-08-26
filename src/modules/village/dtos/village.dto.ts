@@ -1,4 +1,5 @@
 import { People } from '@prisma/client';
+import { IsNotEmpty, IsNumber, Length, Min } from 'class-validator';
 import { BuildingsWithUpdateRequests } from 'src/modules/buildings/models/building.model';
 import { MapCoordinate } from 'src/modules/map/models/map.model';
 
@@ -17,21 +18,35 @@ export class CreateVillageDto {
 }
 
 export class InputCreateVillageDto {
+  @Length(1, 20)
   title: string;
+
+  @IsNotEmpty()
+  @IsNumber()
+  @Min(1)
   mapId: number;
+
+  @IsNotEmpty()
   coordinate: MapCoordinate;
+
+  @IsNotEmpty()
+  @IsNumber()
+  @Min(1)
   tileId: number;
 }
 
 export class VillageWithPeople {
   id: number;
+  mapId: number;
+  coordinate: string;
+  tileId: number;
   title: string;
+  capital: boolean;
   level: number;
   defense: number;
   traps: number;
   peopleRate: number;
   maxPeople: number;
-  coordinate: string;
   createdAt: Date;
   usersId: string;
   people: People[];
@@ -39,13 +54,16 @@ export class VillageWithPeople {
 
 export class VillageWithBuildingAndPeople {
   id: number;
+  mapId: number;
+  coordinate: string;
+  tileId: number;
   title: string;
+  capital: boolean;
   level: number;
   defense: number;
   traps: number;
   peopleRate: number;
   maxPeople: number;
-  coordinate: string;
   createdAt: Date;
   usersId: string;
   buildings: BuildingsWithUpdateRequests[];

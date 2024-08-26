@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { MapService } from './map.service';
 import { GetMapDataDTO, MapBlockCompressed, MapBlocksWithEncodedTiles } from './models/map.model';
@@ -33,6 +33,10 @@ export class MapController {
   @HttpCode(200)
   @Post()
   async getBlocks(@Body('') body: GetMapDataDTO): Promise<MapBlockCompressed[]> {
+    if (body.coordinates.length >= 14) {
+      throw new BadRequestException('The user cannot request this amount of data.');
+    }
+
     const blocks: MapBlocksWithEncodedTiles[] = await this.mapBlockService.getBlocks(+body.mapId, body.coordinates);
 
     return this.mapBlockService.compressed(blocks);

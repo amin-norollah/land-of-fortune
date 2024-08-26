@@ -73,7 +73,7 @@ export class VillageController {
       const activeMap = await this.mapService.findActiveMap();
 
       //create new village with people and buildings
-      const tileId = 18; //default tileId for capital village
+      const tileId = 21; //default tileId for capital village
       const capital = true;
       villagesWithBuildingsAndPeople.push(
         await this.createVillage(user, activeMap, 'Village 1', capital, activeMap.nextCoordinate, tileId)

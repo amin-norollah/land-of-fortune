@@ -5,11 +5,11 @@
   "compilerOptions": {
     "assets": [
       {
-        "include": "src/shared/services/protobuf",
-        "outDir": "dist/map",
-        "watchAssets": true
+        "include": "**/*.proto",
+        "outDir": "dist/src"
       }
     ],
+    "watchAssets": true,
     "deleteOutDir": true
   }
 }

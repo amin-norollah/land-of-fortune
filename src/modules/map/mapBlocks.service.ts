@@ -19,37 +19,58 @@ export class MapBlocksService {
   private readonly tileConfigs: { type: string; codes: MapTileCode[]; resources: ResourceFixTypes[] }[] = [
     {
       type: 'desert',
-      codes: ['de'],
+      codes: [MapTileCode.DESERT],
       resources: [],
     },
     {
       type: 'land',
-      codes: ['la'],
+      codes: [MapTileCode.LAND],
       resources: ['food'],
     },
     {
       type: 'forest',
-      codes: ['fo1', 'fo2', 'fo3', 'fo4', 'fo5', 'fo6', 'fo7', 'fo8', 'fo9', 'fo10', 'fo11'],
+      codes: [
+        MapTileCode.FOREST1,
+        MapTileCode.FOREST2,
+        MapTileCode.FOREST3,
+        MapTileCode.FOREST4,
+        MapTileCode.FOREST5,
+        MapTileCode.FOREST6,
+        MapTileCode.FOREST7,
+        MapTileCode.FOREST8,
+        MapTileCode.FOREST9,
+        MapTileCode.FOREST10,
+        MapTileCode.FOREST11,
+      ],
       resources: ['wood', 'stone'],
     },
     {
       type: 'mountain',
-      codes: ['mo1', 'mo2', 'mo3', 'mo4', 'mo5', 'mo6', 'mo7', 'mo8'],
+      codes: [
+        MapTileCode.MOUNTAIN1,
+        MapTileCode.MOUNTAIN2,
+        MapTileCode.MOUNTAIN3,
+        MapTileCode.MOUNTAIN4,
+        MapTileCode.MOUNTAIN5,
+        MapTileCode.MOUNTAIN6,
+        MapTileCode.MOUNTAIN7,
+        MapTileCode.MOUNTAIN8,
+      ],
       resources: ['stone', 'iron'],
     },
     {
       type: 'sea',
-      codes: ['se1', 'se2', 'se3'],
+      codes: [MapTileCode.SEA1, MapTileCode.SEA2, MapTileCode.SEA3],
       resources: ['food'],
     },
     {
       type: 'village',
-      codes: ['vi1', 'vi2'],
+      codes: [MapTileCode.VILLAGE1, MapTileCode.VILLAGE2],
       resources: [],
     },
     {
       type: 'city',
-      codes: ['ci1', 'ci2', 'ci3', 'ci4'],
+      codes: [MapTileCode.CITY1, MapTileCode.CITY2, MapTileCode.CITY3, MapTileCode.CITY4],
       resources: [],
     },
   ];
@@ -85,7 +106,7 @@ export class MapBlocksService {
       data: {
         coordinate: block.coordinate,
         mapId,
-        tiles: block.tiles,
+        tiles: Buffer.from(block.tiles),
       },
     });
 
@@ -120,7 +141,7 @@ export class MapBlocksService {
       block = {
         mapId: rowData.mapId,
         coordinate: rowData.coordinate,
-        tiles: rowData.tiles,
+        tiles: new Uint8Array(rowData.tiles),
       };
       this.cacheManager.set(`m${mapId}-${coordinate}`, block);
     }
@@ -141,7 +162,7 @@ export class MapBlocksService {
    *
    */
   async updateBlockTiles(mapId: number, coordinate: string, tiles: MapTiles[] | Buffer): Promise<void> {
-    let _tiles: Buffer;
+    let _tiles: Uint8Array;
     if (tiles instanceof MapBlocksWithDecodedTiles) {
       _tiles = this.protobufService.serializeData(tiles);
     } else _tiles = tiles as Buffer;
@@ -149,7 +170,7 @@ export class MapBlocksService {
     //update and renew cache
     const block = await this.prisma.mapBlocks.update({
       where: { mapId: mapId, coordinate: coordinate },
-      data: { tiles: _tiles },
+      data: { tiles: Buffer.from(_tiles) },
     });
 
     this.cacheManager.set(`m${mapId}-${coordinate}`, block);
@@ -158,14 +179,14 @@ export class MapBlocksService {
   /**
    *
    */
-  async getBlocks(mapId: number, coordinates: MapCoordinate[]): Promise<MapBlocksWithEncodedTiles[]> {
+  async getBlocks(mapId: number, coordinates: string[]): Promise<MapBlocksWithEncodedTiles[]> {
     const blocks: MapBlocksWithEncodedTiles[] = [];
     for (const coordinate of coordinates) {
-      let block = await this.cacheManager.get<MapBlocksWithEncodedTiles>(`m${mapId}-${coordinate.convertToString()}`);
+      let block = await this.cacheManager.get<MapBlocksWithEncodedTiles>(`m${mapId}-${coordinate}`);
 
       if (!block) {
         const rowData = await this.prisma.mapBlocks.findUnique({
-          where: { mapId: mapId, coordinate: `${coordinate.x},${coordinate.y}` },
+          where: { mapId: mapId, coordinate: `${coordinate}` },
         });
 
         //generate see block if there is no valid block in db
@@ -173,7 +194,7 @@ export class MapBlocksService {
           const buffer = this.protobufService.serializeData({ tiles: this.generateSeeBlock() });
           block = {
             mapId: 0,
-            coordinate: coordinate.convertToString(),
+            coordinate: coordinate,
             tiles: buffer,
           };
         } else {
@@ -219,7 +240,7 @@ export class MapBlocksService {
     return blocks.map((block) => {
       return {
         c: block.coordinate,
-        t: block.tiles,
+        t: Object.values(new Uint8Array(block.tiles)),
       };
     });
   }
@@ -289,7 +310,7 @@ export class MapBlocksService {
     //if this block needs village
     if (vil) {
       //add village to the map and add extra data for it
-      const vilTile = tiles.find((tile) => tile.id === 18);
+      const vilTile = tiles.find((tile) => tile.id === vil.tileId);
       vilTile.extra = undefined;
       vilTile.code = this.tileConfigs.find((x) => x.type === 'city').codes[Math.floor(Math.random() * 4)];
 

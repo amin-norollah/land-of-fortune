@@ -1,5 +1,3 @@
-import { MapTileCode } from './map.model';
-
 export class MapExtraVillageData {
   id: number;
   capital: boolean;
@@ -23,7 +21,7 @@ export class MapExtraData {
 
 export class MapTiles {
   id?: number;
-  code: MapTileCode;
+  code: string;
   extra?: MapExtraData;
 }
 

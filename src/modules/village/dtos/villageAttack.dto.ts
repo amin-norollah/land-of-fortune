@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { People } from '@prisma/client';
+import { IsNotEmpty, IsNumber, Min, ValidateNested } from 'class-validator';
 
 export class CreateVillageAttackDto {
   time: Date;
@@ -11,17 +12,32 @@ export class CreateVillageAttackDto {
 
 export class BodyVillageAttackPeopleDto {
   @ApiProperty()
+  @IsNotEmpty()
+  @Min(1)
+  @IsNumber()
   num: number;
+
   @ApiProperty()
+  @IsNotEmpty()
+  @Min(1)
+  @IsNumber()
   peopleId: number;
 }
 
 export class BodyVillageAttackDto {
   @ApiProperty({ type: [BodyVillageAttackPeopleDto] })
+  @IsNotEmpty()
+  @ValidateNested()
   agents: BodyVillageAttackPeopleDto[];
+
   @ApiProperty()
+  @IsNotEmpty()
+  @IsNumber()
   srcVillageId: number;
+
   @ApiProperty()
+  @IsNotEmpty()
+  @IsNumber()
   destVillageId: number;
 }
 
