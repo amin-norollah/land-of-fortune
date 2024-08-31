@@ -72,6 +72,7 @@ export class UserController {
         lang: body.lang,
         color: this.colorService.generateRandomColorHex(),
         happiness: 0,
+        conquered: 1,
         usersId: user.id,
       };
       config = await this.userConfigService.create(createUserConfig);

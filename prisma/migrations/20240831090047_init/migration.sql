@@ -22,6 +22,7 @@ CREATE TABLE "UsersConfig" (
     "lang" TEXT NOT NULL,
     "color" TEXT NOT NULL,
     "happiness" INTEGER NOT NULL,
+    "conquered" INTEGER NOT NULL,
     "usersId" TEXT NOT NULL,
 
     CONSTRAINT "UsersConfig_pkey" PRIMARY KEY ("id")
@@ -293,6 +294,19 @@ CREATE TABLE "MapBlocks" (
     "mapId" INTEGER NOT NULL,
 
     CONSTRAINT "MapBlocks_pkey" PRIMARY KEY ("coordinate")
+);
+
+-- CreateTable
+CREATE TABLE "MapTileUpgradeQueue" (
+    "id" SERIAL NOT NULL,
+    "mapId" INTEGER NOT NULL,
+    "coordinate" TEXT NOT NULL,
+    "tileId" INTEGER NOT NULL,
+    "userId" TEXT NOT NULL,
+    "type" TEXT NOT NULL,
+    "finishAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "MapTileUpgradeQueue_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable

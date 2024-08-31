@@ -26,6 +26,10 @@ import { MapService } from '../map/map.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { BuildingTypesService } from '../buildings/buildingTypes.service';
 import { UsersConfigService } from '../users/userConfig.service';
+import { MapBlocksService } from '../map/mapBlocks.service';
+import { MapTiles } from '../map/models/mapTileData.model';
+import { MapBlocksWithDecodedTiles } from '../map/models/map.model';
+import { VillageNameService } from './villageName.service';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -43,7 +47,9 @@ export class VillageController {
     private readonly peopleTypesService: PeopleTypesService,
     private readonly buildingsService: BuildingsService,
     private readonly buildingTypesService: BuildingTypesService,
-    private readonly mapService: MapService
+    private readonly mapService: MapService,
+    private readonly mapBlocksService: MapBlocksService,
+    private readonly vilNameService: VillageNameService
   ) {}
 
   /**
@@ -72,11 +78,17 @@ export class VillageController {
       //get active map
       const activeMap = await this.mapService.findActiveMap();
 
+      //get userConfig
+      const userConfig: UsersConfig = await this.userConfigService.findByUserId(user);
+
       //create new village with people and buildings
-      const tileId = 21; //default tileId for capital village
+      //get the default tileId for capital village between
+      const avaTileIds = [9, 14, 15, 21];
+      const tileId = avaTileIds[Math.floor(Math.random() * avaTileIds.length)];
       const capital = true;
+      const name = await this.vilNameService.getRandomName();
       villagesWithBuildingsAndPeople.push(
-        await this.createVillage(user, activeMap, 'Village 1', capital, activeMap.nextCoordinate, tileId)
+        await this.createVillage(user, activeMap, name, capital, activeMap.nextCoordinate, tileId, userConfig)
       );
     }
     return villagesWithBuildingsAndPeople;
@@ -106,6 +118,17 @@ export class VillageController {
 
     //update village data
     return this.vilService.updateTitle(user, +viId, body.name);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Get random name for village',
+  })
+  @Get('/random-name')
+  async getRandomName(): Promise<string> {
+    return this.vilNameService.getRandomName();
   }
 
   /**
@@ -269,16 +292,28 @@ export class VillageController {
       throw new BadRequestException('tile is not suitable for create new village');
     }
 
-    //add new village
+    //get userConfig
+    let userConfig: UsersConfig = await this.userConfigService.findByUserId(user);
+
+    //check if the tile is conquered with user
     const map = await this.mapService.findOne(body.mapId);
-    const village = await this.createVillage(
-      user,
-      map,
-      body.title,
-      false,
+    const block = (await this.mapBlocksService.getBlock(
+      map.id,
       body.coordinate.convertToString(),
-      body.tileId
-    );
+      'decoded'
+    )) as MapBlocksWithDecodedTiles;
+    const targetTile = block.tiles.find((tile) => tile.id === body.tileId) as MapTiles;
+    if (
+      !targetTile ||
+      !targetTile.extra ||
+      !targetTile.extra.conquer ||
+      targetTile.extra.conquer.userConfigId !== userConfig.id
+    ) {
+      throw new BadRequestException('This tile is not associated with the user.');
+    }
+
+    //add new village
+    const village = await this.createVillage(user, map, body.title, false, block.coordinate, targetTile.id, userConfig);
 
     //use settler
     await this.peopleService.useForBuildingOrPeople(capitalVillage.id, [
@@ -289,7 +324,7 @@ export class VillageController {
     ]);
 
     //levelup user in userConfig
-    const userConfig: UsersConfig = await this.userConfigService.levelUp(user);
+    userConfig = await this.userConfigService.levelUp(user);
 
     return { userConfig, village };
   }
@@ -310,7 +345,8 @@ export class VillageController {
     title: string,
     capital: boolean,
     coordinate: string,
-    tileId: number
+    tileId: number,
+    userConfig: UsersConfig
   ): Promise<VillageWithBuildingAndPeople> {
     //create village
     const createVillageDto: CreateVillageDto = {
@@ -329,7 +365,7 @@ export class VillageController {
     const village = await this.vilService.create(user, createVillageDto);
 
     //create map block for this village
-    await this.mapService.addNewBlockWithVillage(activeMap.id, village);
+    await this.mapService.addNewBlockWithVillage(activeMap.id, village, userConfig);
 
     //create people (all types for capital village)
     const peopleTypes = await this.peopleTypesService.findAll();

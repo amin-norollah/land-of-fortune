@@ -36,6 +36,8 @@ export enum MapTileCode {
   CITY4 = 'ci4',
 }
 
+export type MapConquerTypes = 'none' | 'forestry' | 'mining' | 'agriculture' | 'fishing' | 'fortress' | 'village';
+
 export class GetMapDataDTO {
   @ApiProperty()
   @IsNotEmpty()

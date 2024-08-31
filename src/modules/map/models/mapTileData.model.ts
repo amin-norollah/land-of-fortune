@@ -10,10 +10,16 @@ export class MapExtraResourceData {
 }
 export class MapExtraConquerData {
   userConfigId: number;
+  type: string;
   color: string;
+}
+export class MapExtraPropertiesData {
+  type: string;
+  value: number;
 }
 
 export class MapExtraData {
+  properties?: MapExtraPropertiesData[];
   village?: MapExtraVillageData;
   resource?: MapExtraResourceData[];
   conquer?: MapExtraConquerData;

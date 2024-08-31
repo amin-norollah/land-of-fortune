@@ -131,6 +131,9 @@ export class BuildingsController {
     return this.buildingsService.applyNewUpdate(body.vilId, body.buildingId, time);
   }
 
+  /**
+   *
+   */
   private getReqValue(value: number, level: number) {
     return Math.floor(level > 1 ? value * level + value * Math.pow(1.1, level) : value * level);
   }

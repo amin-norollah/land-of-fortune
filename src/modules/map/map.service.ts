@@ -4,7 +4,7 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { MapBlocksService } from './mapBlocks.service';
 import { IUpdateMap, MapBlocksWithDecodedTiles, MapCoordinate } from './models/map.model';
-import { Maps, Villages } from '@prisma/client';
+import { Maps, UsersConfig, Villages } from '@prisma/client';
 import { MapExtraConquerData, MapExtraData } from './models/mapTileData.model';
 @Injectable()
 export class MapService {
@@ -53,7 +53,7 @@ export class MapService {
       data: {
         title,
         active: true,
-        nextCoordinate: '1,0',
+        nextCoordinate: '0,1',
         radius: 1,
         maxRadius: 400,
         // maximum -400,-400 to 400,400 tiles
@@ -80,6 +80,7 @@ export class MapService {
       data: map,
     });
 
+    await this.cacheManager.del('map-active');
     await this.cacheManager.set(`map-${mapId}`, updatedMap);
     return updatedMap;
   }
@@ -87,11 +88,11 @@ export class MapService {
   /**
    *
    */
-  async addNewBlockWithVillage(mapId: number, village: Villages) {
+  async addNewBlockWithVillage(mapId: number, village: Villages, userConfig: UsersConfig) {
     const map = await this.findOne(mapId);
 
     //create block
-    await this.mapBlocksService.createNewBlock(mapId, map.nextCoordinate, village);
+    await this.mapBlocksService.createNewBlock(mapId, map.nextCoordinate, { village, userConfig });
 
     //calculate next block
     if (map.nextCoordinate !== `${map.maxRadius},${map.maxRadius}`) {
@@ -151,7 +152,8 @@ export class MapService {
     mapId: number,
     coordinate: string,
     tileId: number,
-    village: Villages
+    village: Villages,
+    userConfig: UsersConfig
   ): Promise<MapExtraData | null> {
     //fetch related block
     const block = (await this.mapBlocksService.getBlock(mapId, coordinate, 'decoded')) as MapBlocksWithDecodedTiles;
@@ -164,7 +166,7 @@ export class MapService {
     let tile = block.tiles.find((x) => x.id === tileId);
     if (tile) {
       const previousExtra: MapExtraData = JSON.parse(JSON.stringify(tile.extra));
-      tile = this.mapBlocksService.generateVillageTile(tile.id, village);
+      tile = this.mapBlocksService.generateVillageTile(tile.id, userConfig, village);
 
       //update the tile with village data (and renew cache)
       await this.mapBlocksService.updateBlockTiles(mapId, coordinate, block.tiles);

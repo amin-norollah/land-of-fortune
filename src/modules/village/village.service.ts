@@ -5,7 +5,6 @@ import { PrismaService } from 'src/shared/services/prisma.service';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Villages } from '@prisma/client';
 import { CreateVillageDto, VillageWithPeople } from './dtos/village.dto';
-import { PeopleService } from '../people/people.service';
 
 @Injectable()
 export class VillageService {
@@ -14,8 +13,7 @@ export class VillageService {
   constructor(
     private prisma: PrismaService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
-    private readonly configService: ConfigService,
-    private readonly peopleService: PeopleService
+    private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('VILLAGE_CACHE_TTL');
   }

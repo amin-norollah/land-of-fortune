@@ -9,6 +9,11 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { JwtService } from '@nestjs/jwt';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
+import { UsersConfigService } from '../users/userConfig.service';
+import { CoinService } from '../resource/coin.service';
+import { FriendsService } from '../friends/friends.service';
+import { MapNeighborsService } from './mapNeighbors.service';
+import { MapTileUpgradeQueueService } from './map-tile-upgrade-queue/map-tile-upgrade-queue.service';
 
 @Module({
   imports: [CacheModule],
@@ -20,8 +25,13 @@ import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.ser
     PrismaService,
     MapService,
     MapBlocksService,
+    MapNeighborsService,
     ResourceTypesService,
     MapProtobufService,
+    UsersConfigService,
+    FriendsService,
+    CoinService,
+    MapTileUpgradeQueueService,
   ],
 })
 export class MapModule {}

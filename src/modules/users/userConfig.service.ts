@@ -23,8 +23,8 @@ export class UsersConfigService {
    */
   async findByUserId(user: IUserPayload): Promise<UsersConfig | null> {
     //cache section
-    const cache = await this.cacheManager.get('uc-' + user.username);
-    if (cache) return cache as UsersConfig;
+    const cache = await this.cacheManager.get<UsersConfig>('uc-' + user.username);
+    if (cache) return cache;
 
     //get user config and cache it
     const config = await this.prisma.usersConfig.findFirst({ where: { usersId: user.id } });
@@ -69,6 +69,25 @@ export class UsersConfigService {
     const newConfig = await this.prisma.usersConfig.update({
       where: { id: found.id, usersId: user.id },
       data: { level: { increment: 1 } },
+    });
+    await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
+
+    return newConfig;
+  }
+
+  /**
+   *
+   */
+  async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UsersConfig> {
+    const found = await this.findByUserId(user);
+
+    //remove if it is stored in the cache
+    await this.cacheManager.del('uc-' + user.username);
+
+    //update new config and add to cache
+    const newConfig = await this.prisma.usersConfig.update({
+      where: { id: found.id, usersId: user.id },
+      data: { conquered: action === 'add' ? { increment: 1 } : { decrement: 1 } },
     });
     await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
 

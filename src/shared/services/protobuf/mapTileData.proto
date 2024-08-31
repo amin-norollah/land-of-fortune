@@ -9,18 +9,25 @@ message MapExtraVillageData {
 
 message MapExtraResourceData {
   int32 typeId = 1;
-  float rate = 2;
+  int32 rate = 2;
 }
 
 message MapExtraConquerData {
   int32 userConfigId = 1;
-  string color = 2;
+  string type = 2;
+  string color = 3;
+}
+
+message MapExtraPropertiesData {
+  string type = 1;
+  int32 value = 2;
 }
 
 message MapExtraData {
-  MapExtraVillageData village = 1;
-  repeated MapExtraResourceData resource = 2;
-  MapExtraConquerData conquer = 3;
+  repeated MapExtraPropertiesData properties = 1;
+  MapExtraVillageData village = 2;
+  repeated MapExtraResourceData resource = 3;
+  MapExtraConquerData conquer = 4;
 }
 
 message MapTiles {

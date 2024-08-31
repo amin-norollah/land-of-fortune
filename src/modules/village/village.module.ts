@@ -24,6 +24,7 @@ import { BuildingTypesService } from '../buildings/buildingTypes.service';
 import { MapService } from '../map/map.service';
 import { MapBlocksService } from '../map/mapBlocks.service';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
+import { VillageNameService } from './villageName.service';
 
 @Module({
   imports: [CacheModule],
@@ -32,6 +33,7 @@ import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.ser
     GeneralService,
     BattleReportService,
     VillageService,
+    VillageNameService,
     VillageAttackService,
     BuildingsService,
     PrismaService,

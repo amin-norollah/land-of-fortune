@@ -6,10 +6,11 @@ import {
   MapBlockCompressed,
   MapBlocksWithDecodedTiles,
   MapBlocksWithEncodedTiles,
+  MapConquerTypes,
   MapCoordinate,
   MapTileCode,
 } from './models/map.model';
-import { ResourceTypes, Villages } from '@prisma/client';
+import { ResourceTypes, UsersConfig, Villages } from '@prisma/client';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapExtraData, MapExtraVillageData, MapTiles } from './models/mapTileData.model';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
@@ -93,10 +94,13 @@ export class MapBlocksService {
   async createNewBlock(
     mapId: number,
     coordinate: MapCoordinate | string,
-    village?: Villages
+    extra?: {
+      village: Villages;
+      userConfig: UsersConfig;
+    }
   ): Promise<MapBlocksWithEncodedTiles> {
     const block: MapBlocksWithEncodedTiles = new MapBlocksWithEncodedTiles(coordinate);
-    const generatedTiles = await this.generateTiles(village);
+    const generatedTiles = await this.generateTiles(extra.village, extra.userConfig);
 
     //serialize data for save in db and send to front-end
     block.tiles = this.protobufService.serializeData({ tiles: generatedTiles });
@@ -111,7 +115,7 @@ export class MapBlocksService {
     });
 
     //set to cache
-    this.cacheManager.set(`m${mapId}-${block.coordinate}`, block);
+    await this.cacheManager.set(`m${mapId}-${block.coordinate}`, block);
 
     return block;
   }
@@ -143,7 +147,7 @@ export class MapBlocksService {
         coordinate: rowData.coordinate,
         tiles: new Uint8Array(rowData.tiles),
       };
-      this.cacheManager.set(`m${mapId}-${coordinate}`, block);
+      await this.cacheManager.set(`m${mapId}-${coordinate}`, block);
     }
 
     //
@@ -163,9 +167,11 @@ export class MapBlocksService {
    */
   async updateBlockTiles(mapId: number, coordinate: string, tiles: MapTiles[] | Buffer): Promise<void> {
     let _tiles: Uint8Array;
-    if (tiles instanceof MapBlocksWithDecodedTiles) {
-      _tiles = this.protobufService.serializeData(tiles);
-    } else _tiles = tiles as Buffer;
+    if (tiles instanceof Buffer) {
+      _tiles = tiles as Buffer;
+    } else {
+      _tiles = this.protobufService.serializeData({ tiles: tiles });
+    }
 
     //update and renew cache
     const block = await this.prisma.mapBlocks.update({
@@ -173,7 +179,7 @@ export class MapBlocksService {
       data: { tiles: Buffer.from(_tiles) },
     });
 
-    this.cacheManager.set(`m${mapId}-${coordinate}`, block);
+    await this.cacheManager.set(`m${mapId}-${coordinate}`, block);
   }
 
   /**
@@ -203,7 +209,7 @@ export class MapBlocksService {
             coordinate: rowData.coordinate,
             tiles: rowData.tiles,
           };
-          this.cacheManager.set(`m${mapId}-${coordinate}`, block);
+          await this.cacheManager.set(`m${mapId}-${coordinate}`, block);
         }
       }
       blocks.push(block);
@@ -214,7 +220,7 @@ export class MapBlocksService {
   /**
    *
    */
-  generateVillageTile(tileId: number, vil: Villages): MapTiles {
+  generateVillageTile(tileId: number, userConfig: UsersConfig, vil: Villages): MapTiles {
     //add village to the map and add extra data for it
     const vilTile = new MapTiles();
     vilTile.id = tileId;
@@ -227,6 +233,12 @@ export class MapBlocksService {
       level: vil.level,
       title: vil.title,
     } as MapExtraVillageData;
+
+    extraData.conquer = {
+      type: 'village' as MapConquerTypes,
+      userConfigId: userConfig.id,
+      color: userConfig.color,
+    };
 
     vilTile.extra = extraData;
 
@@ -248,7 +260,7 @@ export class MapBlocksService {
   /**
    *
    */
-  private async generateTiles(vil?: Villages): Promise<MapTiles[]> {
+  private async generateTiles(vil?: Villages, userConfig?: UsersConfig): Promise<MapTiles[]> {
     const resourceTypes: ResourceTypes[] = await this.resourceTypesService.findAll();
 
     //generate tiles
@@ -321,6 +333,11 @@ export class MapBlocksService {
         level: vil.level,
         title: vil.title,
       } as MapExtraVillageData;
+      extraData.conquer = {
+        userConfigId: userConfig.id,
+        type: 'village',
+        color: userConfig.color,
+      };
 
       vilTile.extra = extraData;
     }

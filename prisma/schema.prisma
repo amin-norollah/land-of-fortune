@@ -39,6 +39,7 @@ model UsersConfig {
   lang      String
   color     String
   happiness Int
+  conquered Int
   usersId   String @unique
   users     Users  @relation(fields: [usersId], references: [id])
 }
@@ -218,7 +219,6 @@ model PeopleReqs {
 
 model Buildings {
   id    Int @id @default(autoincrement())
-  // mode  Boolean //for detect it is in progeress or not
   level Int
 
   buildingUpdate BuildingUpdate?
@@ -305,29 +305,17 @@ model MapBlocks {
   tiles      Bytes
   mapId      Int
   map        Maps   @relation(fields: [mapId], references: [id])
-  // mapTiles   MapTiles[]
-  // MapConquers MapConquers[]
 }
 
-// model MapTiles {
-//   id         Int    @id @default(autoincrement())
-//   code       String
-//   coordinate String
-//   extra      Bytes?
-
-//   mapBlockCoord String
-//   mapBlock      MapBlocks    @relation(fields: [mapBlockCoord], references: [coordinate])
-//   mapConquer    MapConquers?
-// }
-
-// model MapConquers {
-//   id         Int       @id @default(autoincrement())
-//   userId     String
-//   mapBlockCo String
-//   tileId     Int
-//   mapBlock   MapBlocks @relation(fields: [mapBlockCo], references: [coordinate])
-//   user       Users     @relation(fields: [userId], references: [id])
-// }
+model MapTileUpgradeQueue {
+  id         Int      @id @default(autoincrement())
+  mapId      Int
+  coordinate String
+  tileId     Int
+  userId     String
+  type       String
+  finishAt   DateTime
+}
 
 //todo:
 model Royals {

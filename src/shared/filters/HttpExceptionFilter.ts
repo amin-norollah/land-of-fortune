@@ -12,6 +12,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   catch(exception: HttpException, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
+    const request: any = ctx.getRequest<Request>();
     const response = ctx.getResponse();
     const status = exception.getStatus();
 
@@ -27,10 +28,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     //using logger to save bug report with its stack
-    this.logger.error(
-      `${status}: ${JSON.stringify(customResponse.message)}`,
-      exception instanceof Error ? exception.stack : ''
-    );
+    if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
+      this.logger.error(
+        `${status} - ${customResponse.message} | ID: ${request.user?.sub}`,
+        exception instanceof Error ? exception.stack : ''
+      );
+    } else {
+      //for other statuses, just log the message without the stack trace
+      this.logger.error(`${status} - ${customResponse.message} | ID: ${request.user?.sub}`);
+    }
 
     response.status(status).json(customResponse);
   }

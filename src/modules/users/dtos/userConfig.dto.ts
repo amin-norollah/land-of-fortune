@@ -21,6 +21,7 @@ export class CreateUserConfigDto {
   lang: string;
   color: string;
   happiness: number;
+  conquered: number;
   usersId: string;
 }
 
