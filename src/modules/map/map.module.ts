@@ -13,7 +13,9 @@ import { UsersConfigService } from '../users/userConfig.service';
 import { CoinService } from '../resource/coin.service';
 import { FriendsService } from '../friends/friends.service';
 import { MapNeighborsService } from './mapNeighbors.service';
-import { MapTileUpgradeQueueService } from './map-tile-upgrade-queue/map-tile-upgrade-queue.service';
+import { MapTileUpgradeQueueService } from './mapTileUpgradeQueue.service';
+import { ResourceService } from '../resource/resource.service';
+import { MapTileAssigneeService } from './mapTileAssignee.service';
 
 @Module({
   imports: [CacheModule],
@@ -26,12 +28,14 @@ import { MapTileUpgradeQueueService } from './map-tile-upgrade-queue/map-tile-up
     MapService,
     MapBlocksService,
     MapNeighborsService,
+    ResourceService,
     ResourceTypesService,
     MapProtobufService,
     UsersConfigService,
     FriendsService,
     CoinService,
     MapTileUpgradeQueueService,
+    MapTileAssigneeService,
   ],
 })
 export class MapModule {}

@@ -1,11 +1,10 @@
-import { BadRequestException, Body, Controller, HttpCode, Post, Put, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import {
   GetMapDataDTO,
   MapBlockCompressed,
   MapBlocksWithDecodedTiles,
   MapBlocksWithEncodedTiles,
-  MapConquerTypes,
 } from './models/map.model';
 import { MapBlocksService } from './mapBlocks.service';
 import { JwtGuard } from '../auth/jwt.guard';
@@ -17,6 +16,8 @@ import { CoinService } from '../resource/coin.service';
 import { MapExtraConquerData, MapExtraData } from './models/mapTileData.model';
 import { Coin, MapTileUpgradeQueue, UsersConfig } from '@prisma/client';
 import { MapTileUpgradeQueueService } from './mapTileUpgradeQueue.service';
+import { MapConquerTypes, MapTileUpgradeTypes } from 'src/shared/types/mapTypes.type';
+import { MapTileUpgradeBenefitsService } from './mapTileUpgradeBenefits.service';
 
 @ApiTags('maps')
 @Controller('maps')
@@ -24,13 +25,13 @@ import { MapTileUpgradeQueueService } from './mapTileUpgradeQueue.service';
 @ApiBearerAuth()
 export class MapController {
   readonly tilePrice = 1000;
-  readonly developPrice = 1500;
 
   constructor(
     private readonly usersConfigService: UsersConfigService,
     private readonly mapBlockService: MapBlocksService,
     private readonly mapNeighborsService: MapNeighborsService,
     private readonly mapTileQueueService: MapTileUpgradeQueueService,
+    private readonly mapTileBenefitsService: MapTileUpgradeBenefitsService,
     private readonly coinService: CoinService
   ) {}
 
@@ -63,55 +64,6 @@ export class MapController {
     // console.log(data.tiles);
 
     return this.mapBlockService.compressed(blocks);
-  }
-
-  /**
-   *
-   */
-
-  @ApiOperation({
-    summary: 'Upgrade map tiles according to queue',
-  })
-  @ApiBody({
-    type: GetMapDataDTO,
-  })
-  @HttpCode(201)
-  @Post()
-  async upgradeTiles(@UserPayload() user: IUserPayload): Promise<MapTileUpgradeQueue[]> {
-    //get user mapQueue
-    let queues: MapTileUpgradeQueue[] = await this.mapTileQueueService.findAll(user);
-
-    //array to store IDs of processed queues
-    const processedQueueIds: number[] = [];
-    for (const queue of queues) {
-      //if time to upgrade arrives
-      if (queue.finishAt.getTime() <= Date.now()) {
-        //apply tile upgrade
-        const block = (await this.mapBlockService.getBlock(
-          queue.mapId,
-          queue.coordinate,
-          'decoded'
-        )) as MapBlocksWithDecodedTiles;
-
-        //develop the tile for user and upgrade
-        const outputTile = block.tiles.find((tile) => tile.id === queue.tileId);
-        if (outputTile.extra && outputTile.extra.conquer) {
-          outputTile.extra.conquer.type = queue.type;
-        }
-        await this.mapBlockService.updateBlockTiles(queue.mapId, queue.coordinate, block.tiles);
-
-        //remove queue
-        await this.mapTileQueueService.remove(user, queue.id);
-
-        //add the queue ID to the processed list
-        processedQueueIds.push(queue.id);
-      }
-    }
-
-    //remove processed queues
-    queues = queues.filter((x) => !processedQueueIds.includes(x.id));
-
-    return queues;
   }
 
   /**
@@ -202,6 +154,9 @@ export class MapController {
       throw new BadRequestException('Invalid type!');
     }
 
+    //get map tile upgrade benefits
+    const mapBenefits = await this.mapTileBenefitsService.findOne({ benefitName: type });
+
     //find userConfig
     const userConfig = await this.usersConfigService.findByUserId(user);
 
@@ -222,24 +177,26 @@ export class MapController {
     if (type !== 'none') {
       const coin = await this.coinService.findOneOrCreate(user);
 
-      if (coin.amount < this.developPrice) {
+      if (coin.amount < mapBenefits.price) {
         throw new BadRequestException('Insufficient coin.');
       }
 
       //burn coin
-      await this.coinService.updateAmount(user, 'sub', this.developPrice);
+      await this.coinService.updateAmount(user, 'sub', mapBenefits.price);
 
       //develop the tile for user
       const threeHoursLater = new Date();
       //add 3 hours (fix to 3 hours)
-      threeHoursLater.setHours(threeHoursLater.getHours() + 3);
+      // threeHoursLater.setSeconds(threeHoursLater.getHours() + mapBenefits.time);
+      threeHoursLater.setMinutes(threeHoursLater.getMinutes() + 1);
       const queue = await this.mapTileQueueService.create(user, {
         mapId: mapId,
         coordinate: blockCo,
         tileId: tileId,
         userId: user.id,
-        type: type as MapConquerTypes,
+        type: type as MapTileUpgradeTypes,
         finishAt: threeHoursLater,
+        benefitsId: mapBenefits.id,
       });
 
       //return the queue
@@ -252,9 +209,68 @@ export class MapController {
       }
       await this.mapBlockService.updateBlockTiles(mapId, blockCo, blocks.targetBlock.tiles);
 
+      //remove benefits from user
+      for (const coin of outputTile.extra.resource) {
+      }
+
       //return null for none, means there is no queue
       return null;
     }
+  }
+
+  /**
+   *
+   */
+
+  @ApiOperation({
+    summary: 'Upgrade map tiles according to queue',
+  })
+  @ApiBody({
+    type: GetMapDataDTO,
+  })
+  @HttpCode(201)
+  @Get('/check-develop')
+  async upgradeTiles(@UserPayload() user: IUserPayload): Promise<{ reload: boolean; queues: MapTileUpgradeQueue[] }> {
+    //get user mapQueue
+    let queues: MapTileUpgradeQueue[] = await this.mapTileQueueService.findAll(user);
+
+    //array to store IDs of processed queues
+    const processedQueueIds: number[] = [];
+    for (const queue of queues) {
+      //if time to upgrade arrives
+      if (queue.finishAt.getTime() <= Date.now()) {
+        //apply tile upgrade
+        const block = (await this.mapBlockService.getBlock(
+          queue.mapId,
+          queue.coordinate,
+          'decoded'
+        )) as MapBlocksWithDecodedTiles;
+
+        //develop the tile for user and upgrade
+        const outputTile = block.tiles.find((tile) => tile.id === queue.tileId);
+        if (outputTile.extra && outputTile.extra.conquer) {
+          outputTile.extra.conquer.type = queue.type;
+        }
+        await this.mapBlockService.updateBlockTiles(queue.mapId, queue.coordinate, block.tiles);
+
+        //add benefits to user
+        // for (const coin of target) {}
+
+        //remove queue
+        await this.mapTileQueueService.remove(user, queue.id);
+
+        //add the queue ID to the processed list
+        processedQueueIds.push(queue.id);
+      }
+    }
+
+    //remove processed queues
+    queues = queues.filter((x) => !processedQueueIds.includes(x.id));
+
+    return {
+      reload: processedQueueIds.length > 0,
+      queues,
+    };
   }
 
   /**

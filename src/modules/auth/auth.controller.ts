@@ -78,14 +78,21 @@ export class AuthController {
     //verify the refresh token
     try {
       const userId = await this.authService.verifyRefreshToken(refreshTokenDto.refreshToken);
+      if (userId === '') {
+        //wait 45secs and then return ba request
+        await new Promise((resolve) => setTimeout(resolve, 10000));
+        throw new UnauthorizedException();
+      }
+
       const user = await this.userService.findById(userId);
 
       //for blocked users
       if (!user.status) {
-        throw new BadRequestException(`The user's access privileges have been revoked due to a policy violation.`);
+        //access token api send the proper message
+        throw new UnauthorizedException();
       }
 
-      //generate new access and refresh tokens
+      //generate new access token
       const accessToken = await this.authService.generateJwtToken(user);
       return { accessToken };
     } catch (error) {

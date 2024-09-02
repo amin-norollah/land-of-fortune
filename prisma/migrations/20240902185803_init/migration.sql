@@ -305,8 +305,21 @@ CREATE TABLE "MapTileUpgradeQueue" (
     "userId" TEXT NOT NULL,
     "type" TEXT NOT NULL,
     "finishAt" TIMESTAMP(3) NOT NULL,
+    "benefitsId" INTEGER NOT NULL,
 
     CONSTRAINT "MapTileUpgradeQueue_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "MapTileUpgradeBenefits" (
+    "id" SERIAL NOT NULL,
+    "name" TEXT NOT NULL,
+    "factor" DOUBLE PRECISION NOT NULL,
+    "min" INTEGER NOT NULL,
+    "price" INTEGER NOT NULL,
+    "time" INTEGER NOT NULL,
+
+    CONSTRAINT "MapTileUpgradeBenefits_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -353,6 +366,9 @@ CREATE UNIQUE INDEX "PeopleQueue_villageId_key" ON "PeopleQueue"("villageId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "BuildingUpdate_buildingId_key" ON "BuildingUpdate"("buildingId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "MapTileUpgradeQueue_benefitsId_key" ON "MapTileUpgradeQueue"("benefitsId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "RoyalUpdates_royalId_key" ON "RoyalUpdates"("royalId");
@@ -461,6 +477,9 @@ ALTER TABLE "CountryUsers" ADD CONSTRAINT "CountryUsers_userId_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "MapBlocks" ADD CONSTRAINT "MapBlocks_mapId_fkey" FOREIGN KEY ("mapId") REFERENCES "Maps"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MapTileUpgradeQueue" ADD CONSTRAINT "MapTileUpgradeQueue_benefitsId_fkey" FOREIGN KEY ("benefitsId") REFERENCES "MapTileUpgradeBenefits"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Royals" ADD CONSTRAINT "Royals_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

@@ -19,6 +19,14 @@ export class ResourceTypesService {
   /**
    *
    */
+  async findOne(options: { resourceTypeId?: number; resourceName?: string }): Promise<ResourceTypes> {
+    if (options.resourceTypeId) return (await this.findAll()).find((x) => x.id === options.resourceTypeId);
+    else return (await this.findAll()).find((x) => x.name === options.resourceName);
+  }
+
+  /**
+   *
+   */
   async findAll(): Promise<ResourceTypes[]> {
     //cache section
     const cache = await this.cacheManager.get('resourceTypes');

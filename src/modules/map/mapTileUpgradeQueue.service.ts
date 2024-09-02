@@ -22,16 +22,15 @@ export class MapTileUpgradeQueueService {
    *
    */
   async findAll(user: IUserPayload): Promise<MapTileUpgradeQueue[]> {
-    let queue = await this.cacheManager.get<MapTileUpgradeQueue[]>(`m-queue-${user.username}`);
-
-    if (!queue) {
-      return queue;
+    let queues = await this.cacheManager.get<MapTileUpgradeQueue[]>(`m-queue-${user.username}`);
+    if (queues) {
+      return queues;
     }
 
-    queue = await this.prisma.mapTileUpgradeQueue.findMany({ where: { userId: user.id } });
-    await this.cacheManager.set(`m-queue-${user.username}`, queue, this.cacheTTL);
+    queues = await this.prisma.mapTileUpgradeQueue.findMany({ where: { userId: user.id } });
+    await this.cacheManager.set(`m-queue-${user.username}`, queues, this.cacheTTL);
 
-    return queue;
+    return queues;
   }
 
   /**

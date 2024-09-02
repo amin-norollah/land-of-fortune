@@ -6,15 +6,14 @@ import {
   MapBlockCompressed,
   MapBlocksWithDecodedTiles,
   MapBlocksWithEncodedTiles,
-  MapConquerTypes,
   MapCoordinate,
-  MapTileCode,
 } from './models/map.model';
 import { ResourceTypes, UsersConfig, Villages } from '@prisma/client';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapExtraData, MapExtraVillageData, MapTiles } from './models/mapTileData.model';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 import { ResourceFixTypes } from 'src/shared/types/resourceTypes.type';
+import { MapConquerTypes, MapTileCode } from 'src/shared/types/mapTypes.type';
 @Injectable()
 export class MapBlocksService {
   private readonly tileConfigs: { type: string; codes: MapTileCode[]; resources: ResourceFixTypes[] }[] = [

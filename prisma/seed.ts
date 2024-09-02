@@ -1198,6 +1198,46 @@ async function main() {
     ],
   });
 
+  await prisma.mapTileUpgradeBenefits.createMany({
+    data: [
+      {
+        name: 'agriculture',
+        factor: 2.5,
+        min: 10,
+        price: 1500,
+        time: 10800, //3h
+      },
+      {
+        name: 'fishing',
+        factor: 2,
+        min: 10,
+        price: 2000,
+        time: 10800, //3h
+      },
+      {
+        name: 'mining',
+        factor: 2,
+        min: 10,
+        price: 1500,
+        time: 10800, //3h
+      },
+      {
+        name: 'forestry',
+        factor: 2,
+        min: 10,
+        price: 1500,
+        time: 10800, //3h
+      },
+      {
+        name: 'fortress',
+        factor: 1,
+        min: 0,
+        price: 2000,
+        time: 10800, //3h
+      },
+    ],
+  });
+
   console.log('✅✅✅✅✅✅✅✅✅✅✅');
   console.log('Data successfully added');
   console.log('✅✅✅✅✅✅✅✅✅✅✅');

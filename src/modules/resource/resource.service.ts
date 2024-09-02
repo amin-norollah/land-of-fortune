@@ -260,6 +260,28 @@ export class ResourceService {
   /*
    *
    */
+  async updateRates(user: IUserPayload, resourceTypeId: number, action: 'add' | 'sub', rate: number): Promise<void> {
+    const resource = (await this.findOneByResourceTypeId(user, resourceTypeId)).data;
+
+    // calculate new amount
+    const newAmount = this.calculateNewAmount(resource);
+
+    // remove if it is stored in the cache
+    await this.resetCache(user);
+
+    // update resource
+    await this.prisma.resource.update({
+      where: { id: resource.id },
+      data: {
+        amount: newAmount,
+        rate: action === 'add' ? { increment: rate } : { decrement: rate },
+      } as Prisma.ResourceUpdateManyMutationInput,
+    });
+  }
+
+  /*
+   *
+   */
   async useForBuildingOrPeople(
     user: IUserPayload,
     requiredResources: { resourceTypesId: number; value: number }[]

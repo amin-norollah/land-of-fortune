@@ -5,4 +5,5 @@ export class CreateTileUpgradeDto {
   userId: string;
   type: string;
   finishAt: Date;
+  benefitsId: number;
 }

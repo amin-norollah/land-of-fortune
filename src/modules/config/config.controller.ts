@@ -16,7 +16,9 @@ import {
   ResponseBuildingTypesDto,
   ResponseBuildingGiftsDto,
   ResponseBuildingReqsDto,
+  ResponseMapTileUpgradeBenefitsDto,
 } from './models/config.dto';
+import { MapTileUpgradeBenefitsService } from '../map/mapTileUpgradeBenefits.service';
 
 @ApiTags('configs')
 @Controller('configs')
@@ -32,7 +34,8 @@ export class ConfigController {
     private readonly peopleReqsService: PeopleReqsService,
     private readonly buildingTypesService: BuildingTypesService,
     private readonly buildingGiftsService: BuildingGiftsService,
-    private readonly buildingReqsService: BuildingReqsService
+    private readonly buildingReqsService: BuildingReqsService,
+    private readonly mapTileUpgradeTypesService: MapTileUpgradeBenefitsService
   ) {
     this.cacheTTL = +configService.get<string>('CONFIG_CACHE_TTL');
   }
@@ -48,14 +51,16 @@ export class ConfigController {
     const cache = await this.cacheManager.get('allConfigs');
     if (cache) return cache;
 
-    const [resourceTypes, peopleTypes, peopleReqs, buildingTypes, buildingGifts, buildingReqs] = await Promise.all([
-      this.resourceTypesService.findAll(),
-      this.peopleTypesService.findAll(),
-      this.peopleReqsService.findAll(),
-      this.buildingTypesService.findAll(),
-      this.buildingGiftsService.findAll(),
-      this.buildingReqsService.findAll(),
-    ]);
+    const [resourceTypes, peopleTypes, peopleReqs, buildingTypes, buildingGifts, buildingReqs, mapTileUpgradeBenefits] =
+      await Promise.all([
+        this.resourceTypesService.findAll(),
+        this.peopleTypesService.findAll(),
+        this.peopleReqsService.findAll(),
+        this.buildingTypesService.findAll(),
+        this.buildingGiftsService.findAll(),
+        this.buildingReqsService.findAll(),
+        this.mapTileUpgradeTypesService.findAll(),
+      ]);
 
     const result = {
       userPrefix: userPrefixArray,
@@ -108,6 +113,16 @@ export class ConfigController {
           rTId: item.resourceTypesId,
           pTId: item.peopleTypesId,
         } as ResponseBuildingReqsDto;
+      }),
+      mapTileBenefits: mapTileUpgradeBenefits.map((item) => {
+        return {
+          id: item.id,
+          na: item.name,
+          fa: item.factor,
+          mi: item.min,
+          pr: item.price,
+          ti: item.time,
+        } as ResponseMapTileUpgradeBenefitsDto;
       }),
     };
 

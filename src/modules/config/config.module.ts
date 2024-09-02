@@ -10,6 +10,7 @@ import { PeopleReqsService } from '../people/peopleReqs.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
+import { MapTileUpgradeBenefitsService } from '../map/mapTileUpgradeBenefits.service';
 
 @Module({
   imports: [CacheModule],
@@ -24,6 +25,7 @@ import { PrismaService } from 'src/shared/services/prisma.service';
     JwtService,
     BuildingGiftsService,
     BuildingReqsService,
+    MapTileUpgradeBenefitsService,
   ],
 })
 export class ConfigModule {}

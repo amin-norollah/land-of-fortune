@@ -308,13 +308,25 @@ model MapBlocks {
 }
 
 model MapTileUpgradeQueue {
-  id         Int      @id @default(autoincrement())
+  id         Int                    @id @default(autoincrement())
   mapId      Int
   coordinate String
   tileId     Int
   userId     String
   type       String
   finishAt   DateTime
+  benefitsId Int                    @unique
+  benefits   MapTileUpgradeBenefits @relation(fields: [benefitsId], references: [id])
+}
+
+model MapTileUpgradeBenefits {
+  id                  Int                  @id @default(autoincrement())
+  name                String
+  factor              Float
+  min                 Int
+  price               Int
+  time                Int
+  MapTileUpgradeQueue MapTileUpgradeQueue?
 }
 
 //todo:

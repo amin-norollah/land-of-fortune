@@ -46,3 +46,12 @@ export class ResponseBuildingReqsDto {
   rTId?: number;
   pTId?: number;
 }
+
+export class ResponseMapTileUpgradeBenefitsDto {
+  id: number;
+  na: string;
+  fa: number;
+  mi: number;
+  pr: number;
+  ti: number;
+}

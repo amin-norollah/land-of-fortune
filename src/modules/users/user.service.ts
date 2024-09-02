@@ -18,7 +18,7 @@ export class UsersService {
   }
 
   async findById(id: string): Promise<Users | null> {
-    return this.prisma.users.findFirst({ where: { id } });
+    return this.prisma.users.findUnique({ where: { id } });
   }
 
   async findByTelegramId(telegramId: bigint): Promise<Users | null> {

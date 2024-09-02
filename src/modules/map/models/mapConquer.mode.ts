@@ -21,8 +21,6 @@ export class CreateNewConquerTile {
 export class UpdateNewConquerTile extends CreateNewConquerTile {
   @ApiProperty()
   @IsNotEmpty()
-  @IsNumber()
-  @Min(1)
   type: MapConquerTypes;
 }
 
