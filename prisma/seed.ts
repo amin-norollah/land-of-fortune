@@ -1235,6 +1235,13 @@ async function main() {
         price: 2000,
         time: 10800, //3h
       },
+      {
+        name: 'strong-fortress',
+        factor: 1,
+        min: 0,
+        price: 20000,
+        time: 10800, //3h
+      },
     ],
   });
 

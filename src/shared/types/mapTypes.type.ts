@@ -32,6 +32,14 @@ export enum MapTileCode {
   CITY4 = 'ci4',
 }
 
-export type MapConquerTypes = 'none' | 'forestry' | 'mining' | 'agriculture' | 'fishing' | 'fortress' | 'village';
+export type MapConquerTypes =
+  | 'none'
+  | 'forestry'
+  | 'mining'
+  | 'agriculture'
+  | 'fishing'
+  | 'fortress'
+  | 'strong-fortress'
+  | 'village';
 
-export type MapTileUpgradeTypes = 'forestry' | 'mining' | 'agriculture' | 'fishing' | 'fortress';
+export type MapTileUpgradeTypes = 'forestry' | 'mining' | 'agriculture' | 'fishing' | 'fortress' | 'strong-fortress';
