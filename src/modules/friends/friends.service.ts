@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Friends } from '@prisma/client';
 import { CreateFriendRefDto, GetFriendRefDto } from './dtos/friends.dto';
 
@@ -30,16 +29,16 @@ export class FriendsService {
   /**
    *
    */
-  async setCache(user: IUserPayload, resources: GetFriendRefDto[]): Promise<void> {
-    await this.cacheManager.del('fr-' + user.username);
-    await this.cacheManager.set('fr-' + user.username, resources, this.cacheTTL);
+  async setCache(userConfigId: number, resources: GetFriendRefDto[]): Promise<void> {
+    await this.cacheManager.del(`friend-${userConfigId}`);
+    await this.cacheManager.set(`friend-${userConfigId}`, resources, this.cacheTTL);
   }
 
   /**
    *
    */
-  async getCache(user: IUserPayload): Promise<GetFriendRefDto[] | null> {
-    const cache = await this.cacheManager.get('fr-' + user.username);
+  async getCache(userConfigId: number): Promise<GetFriendRefDto[] | null> {
+    const cache = await this.cacheManager.get(`friend-${userConfigId}`);
     if (cache) return cache as GetFriendRefDto[];
     else return null;
   }
@@ -47,12 +46,12 @@ export class FriendsService {
   /**
    *
    */
-  async findOne(user: IUserPayload, ref: string): Promise<Friends> {
+  async findOne(userConfigId: number, refConfigId: number): Promise<Friends> {
     //get reference
     const reference = await this.prisma.friends.findFirst({
       where: {
-        usersId: user.id,
-        refUsersId: ref,
+        usersConfigId: userConfigId,
+        refUsersConfigId: refConfigId,
       },
     });
 
@@ -62,14 +61,14 @@ export class FriendsService {
   /**
    *
    */
-  async findTotalRewards(user: IUserPayload): Promise<number> {
-    const cache = await this.getCache(user);
+  async findTotalRewards(userConfigId: number): Promise<number> {
+    const cache = await this.getCache(userConfigId);
     if (cache) {
       return cache.reduce((total, friend) => total + friend.rate, 0);
     } else {
       const friends = await this.prisma.friends.findMany({
         where: {
-          refUsersId: user.id,
+          refUsersConfigId: userConfigId,
         },
       });
       const reward = friends.map((x) => x.rate).reduce((total, rate) => total + rate, 0);
@@ -80,18 +79,14 @@ export class FriendsService {
   /**
    *
    */
-  async findAllReferences(user: IUserPayload): Promise<any[]> {
+  async findAllReferences(userConfigId: number): Promise<any[]> {
     //get all who ref you
     const friends = await this.prisma.friends.findMany({
       where: {
-        refUsersId: user.id,
+        refUsersConfigId: userConfigId,
       },
       include: {
-        users: {
-          include: {
-            usersConfig: true,
-          },
-        },
+        usersConfig: true,
       },
     });
     return friends;

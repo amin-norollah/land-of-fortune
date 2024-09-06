@@ -38,8 +38,8 @@ export type MapConquerTypes =
   | 'mining'
   | 'agriculture'
   | 'fishing'
-  | 'fortress'
-  | 'strong-fortress'
+  | 'outpost_1'
+  | 'outpost_2'
+  | 'outpost_3'
+  | 'outpost_4'
   | 'village';
-
-export type MapTileUpgradeTypes = 'forestry' | 'mining' | 'agriculture' | 'fishing' | 'fortress' | 'strong-fortress';

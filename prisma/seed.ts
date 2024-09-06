@@ -4,40 +4,6 @@ const prisma = new PrismaClient();
 // const isDevelopment = true;
 
 async function main() {
-  // Create users
-  // if (isDevelopment)
-  //   await prisma.users.createMany({
-  //     data: [
-  //       {
-  //         status: true,
-  //         telegramId: 5614989432,
-  //         telegramQueryId: '987654321',
-  //         name: 'Amin',
-  //         username: 'balrug',
-  //         password: '123',
-  //         coordinate: '1,1',
-  //       },
-  //     ],
-  //   });
-
-  // const users = isDevelopment ? await prisma.users.findMany() : [];
-
-  // Create user config
-  // if (isDevelopment)
-  //   await prisma.usersConfig.createMany({
-  //     data: [
-  //       {
-  //         prefix: 'overlord',
-  //         image: 'w-5.png',
-  //         level: 5,
-  //         lang: 'en',
-  //         color: '#ff6700',
-  //         happiness: 0,
-  //         usersId: users[0].id,
-  //       },
-  //     ],
-  //   });
-
   // Create resource types
   await prisma.resourceTypes.createMany({
     data: [
@@ -85,46 +51,6 @@ async function main() {
       },
     ],
   });
-
-  // Create villages
-  // if (isDevelopment)
-  //   await prisma.villages.createMany({
-  //     data: [
-  //       {
-  //         title: 'Village 1',
-  //         capital: true,
-  //         level: 5,
-  //         defense: 0,
-  //         traps: 5,
-  //         peopleRate: 2,
-  //         maxPeople: 25,
-  //         coordinate: '1,1',
-  //         usersId: users[0].id,
-  //       },
-  //       {
-  //         title: 'Village 2',
-  //         capital: false,
-  //         level: 2,
-  //         defense: 0,
-  //         traps: 3,
-  //         peopleRate: 2,
-  //         maxPeople: 25,
-  //         coordinate: '2,3',
-  //         usersId: users[0].id,
-  //       },
-  //       {
-  //         title: 'Village 3',
-  //         capital: false,
-  //         level: 2,
-  //         defense: 0,
-  //         traps: 5,
-  //         peopleRate: 2,
-  //         maxPeople: 25,
-  //         coordinate: '-2,1',
-  //         usersId: users[0].id,
-  //       },
-  //     ],
-  //   });
 
   // Create people types
   await prisma.peopleTypes.createMany({
@@ -275,30 +201,6 @@ async function main() {
       },
     ],
   });
-
-  // Create people
-  // if (isDevelopment) {
-  //   const villages = await prisma.villages.findMany();
-  //   const peopleTypes = await prisma.peopleTypes.findMany();
-  //   const people = villages
-  //     .flatMap((v) => {
-  //       return peopleTypes.map((t) => {
-  //         if (t.id !== 3 || v.capital)
-  //           return {
-  //             amount: t.id === 1 ? 25 : 0,
-  //             block: 0,
-  //             peopleTypesId: t.id,
-  //             villageId: v.id,
-  //           };
-  //         else return undefined;
-  //       });
-  //     })
-  //     .filter((x) => x !== undefined);
-
-  //   await prisma.people.createMany({
-  //     data: people.flat(),
-  //   });
-  // }
 
   // Create people requirements
   await prisma.peopleReqs.createMany({
@@ -538,26 +440,6 @@ async function main() {
       },
     ],
   });
-
-  // Create buildings for each user's village
-  // if (isDevelopment) {
-  //   const villages = await prisma.villages.findMany();
-  //   const buildingTypes = await prisma.buildingTypes.findMany();
-  //   const buildings = villages.flatMap((v) => {
-  //     return buildingTypes.map((t) => {
-  //       return {
-  //         mode: false,
-  //         level: 0,
-  //         buildingTypeId: t.id,
-  //         villageId: v.id,
-  //       };
-  //     });
-  //   });
-
-  //   await prisma.buildings.createMany({
-  //     data: buildings.flat(),
-  //   });
-  // }
 
   // Create building requirements
   await prisma.buildingReqs.createMany({
@@ -1202,45 +1084,67 @@ async function main() {
     data: [
       {
         name: 'agriculture',
-        factor: 2.5,
-        min: 10,
+        factor: 5,
+        min: 20,
         price: 1500,
         time: 10800, //3h
+        defense: 0,
       },
       {
         name: 'fishing',
-        factor: 2,
-        min: 10,
+        factor: 4,
+        min: 20,
         price: 2000,
         time: 10800, //3h
+        defense: 0,
       },
       {
         name: 'mining',
-        factor: 2,
-        min: 10,
+        factor: 3,
+        min: 20,
         price: 1500,
         time: 10800, //3h
+        defense: 0,
       },
       {
         name: 'forestry',
-        factor: 2,
-        min: 10,
+        factor: 3,
+        min: 20,
         price: 1500,
         time: 10800, //3h
+        defense: 0,
       },
       {
-        name: 'fortress',
+        name: 'outpost_1',
         factor: 1,
         min: 0,
         price: 2000,
         time: 10800, //3h
+        defense: 75,
       },
       {
-        name: 'strong-fortress',
+        name: 'outpost_2', //strongHold level 1
+        factor: 1,
+        min: 0,
+        price: 10000,
+        time: 10800, //3h
+        defense: 125,
+      },
+      {
+        name: 'outpost_3', //strongHold level 2
         factor: 1,
         min: 0,
         price: 20000,
         time: 10800, //3h
+        defense: 200,
+      },
+      {
+        name: 'outpost_4', //strongHold level 3
+        factor: 1,
+        min: 0,
+        price: 30000,
+        time: 10800, //3h
+        defense: 300,
       },
     ],
   });

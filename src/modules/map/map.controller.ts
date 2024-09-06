@@ -16,8 +16,11 @@ import { CoinService } from '../resource/coin.service';
 import { MapExtraConquerData, MapExtraData } from './models/mapTileData.model';
 import { Coin, MapTileUpgradeQueue, UsersConfig } from '@prisma/client';
 import { MapTileUpgradeQueueService } from './mapTileUpgradeQueue.service';
-import { MapConquerTypes, MapTileUpgradeTypes } from 'src/shared/types/mapTypes.type';
+import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 import { MapTileUpgradeBenefitsService } from './mapTileUpgradeBenefits.service';
+import { MapTileAssigneeService } from './mapTileAssignee.service';
+import { IMapAddress } from './models/mapAddress.model';
+import { MapTileUpgradeBenefits } from './models/mapTileUpgradeTypes.model';
 
 @ApiTags('maps')
 @Controller('maps')
@@ -28,6 +31,7 @@ export class MapController {
 
   constructor(
     private readonly usersConfigService: UsersConfigService,
+    private readonly mapTileAssigneeService: MapTileAssigneeService,
     private readonly mapBlockService: MapBlocksService,
     private readonly mapNeighborsService: MapNeighborsService,
     private readonly mapTileQueueService: MapTileUpgradeQueueService,
@@ -53,7 +57,7 @@ export class MapController {
   @HttpCode(201)
   @Post()
   async getBlocks(@UserPayload() user: IUserPayload, @Body('') body: GetMapDataDTO): Promise<MapBlockCompressed[]> {
-    if (body.coordinates.length >= 20) {
+    if (body.coordinates.length >= 26) {
       throw new BadRequestException('The user cannot request this amount of data.');
     }
 
@@ -84,11 +88,11 @@ export class MapController {
     block: MapBlocksWithDecodedTiles;
     userConfig: UsersConfig;
   }> {
-    const { mapId, blockCo, tileId } = body;
+    const address: IMapAddress = body;
 
     //check if this tile is not conquered
-    const blocks = await this.mapNeighborsService.findNeighborsBlocks(mapId, blockCo, tileId);
-    const tiles = this.mapNeighborsService.extractTiles(blocks, tileId);
+    const blocks = await this.mapNeighborsService.findNeighborsBlocks(address);
+    const tiles = this.mapNeighborsService.extractTiles(blocks, address.tileId);
 
     //first one is the target block
     if (!tiles.targetTile || (tiles.targetTile.extra && tiles.targetTile.extra.conquer)) {
@@ -107,14 +111,14 @@ export class MapController {
     const tileActualPrice = this.calculatePriceOfNewLand(userConfig.conquered, this.tilePrice);
 
     //check if user has sufficient coin
-    const coin = await this.coinService.findOneOrCreate(user);
+    const coin = await this.coinService.findOneOrCreate(user.configId);
 
     if (coin.amount < tileActualPrice) {
       throw new BadRequestException('Insufficient coin.');
     }
 
     //conquer the tile for user
-    const outputTile = blocks.targetBlock.tiles.find((tile) => tile.id === tileId);
+    const outputTile = blocks.targetBlock.tiles.find((tile) => tile.id === address.tileId);
     if (!outputTile.extra) outputTile.extra = new MapExtraData();
     outputTile.extra.conquer = {
       userConfigId: userConfig.id,
@@ -122,13 +126,23 @@ export class MapController {
       color: userConfig.color,
     } as MapExtraConquerData;
 
-    await this.mapBlockService.updateBlockTiles(mapId, blockCo, blocks.targetBlock.tiles);
+    await this.mapBlockService.updateBlockTiles(address.mapId, address.blockCo, blocks.targetBlock.tiles);
 
     //burn coin and return new amount of coins
-    const newCoin = await this.coinService.updateAmount(user, 'sub', tileActualPrice);
+    const newCoin = await this.coinService.updateAmount(user.configId, 'sub', tileActualPrice);
 
     //update userConfig with new conquered
     const newUserConfig = await this.usersConfigService.updateConqueredNum(user, 'add');
+
+    //assign benefits to user
+    await this.mapTileAssigneeService.assign(
+      user.configId,
+      new MapTileUpgradeBenefits(),
+      'tile',
+      address,
+      'none' as MapConquerTypes,
+      outputTile.extra.resource
+    );
 
     return { coin: newCoin, block: blocks.targetBlock, userConfig: newUserConfig };
   }
@@ -148,6 +162,7 @@ export class MapController {
     @Body() body: UpdateNewConquerTile
   ): Promise<MapTileUpgradeQueue | null> {
     const { mapId, blockCo, tileId, type } = body;
+    const address: IMapAddress = { mapId, blockCo, tileId };
 
     //guard
     if (type === 'village') {
@@ -157,44 +172,41 @@ export class MapController {
     //get map tile upgrade benefits
     const mapBenefits = await this.mapTileBenefitsService.findOne({ benefitName: type });
 
-    //find userConfig
-    const userConfig = await this.usersConfigService.findByUserId(user);
-
     //check if this tile is conquered by user
-    const blocks = await this.mapNeighborsService.findNeighborsBlocks(mapId, blockCo, tileId);
-    const tiles = this.mapNeighborsService.extractTiles(blocks, tileId);
+    const blocks = await this.mapNeighborsService.findNeighborsBlocks(address);
+    const tiles = this.mapNeighborsService.extractTiles(blocks, address.tileId);
 
     if (
       !tiles.targetTile ||
       !tiles.targetTile.extra ||
       !tiles.targetTile.extra.conquer ||
-      tiles.targetTile.extra.conquer.userConfigId !== userConfig.id
+      tiles.targetTile.extra.conquer.userConfigId !== user.configId
     ) {
       throw new BadRequestException('The tile is not assigned to this user!');
     }
 
     //check if user has sufficient coin
     if (type !== 'none') {
-      const coin = await this.coinService.findOneOrCreate(user);
+      const coin = await this.coinService.findOneOrCreate(user.configId);
 
       if (coin.amount < mapBenefits.price) {
         throw new BadRequestException('Insufficient coin.');
       }
 
       //burn coin
-      await this.coinService.updateAmount(user, 'sub', mapBenefits.price);
+      await this.coinService.updateAmount(user.configId, 'sub', mapBenefits.price);
 
       //develop the tile for user
       const threeHoursLater = new Date();
       //add 3 hours (fix to 3 hours)
       // threeHoursLater.setSeconds(threeHoursLater.getHours() + mapBenefits.time);
       threeHoursLater.setMinutes(threeHoursLater.getMinutes() + 1);
-      const queue = await this.mapTileQueueService.create(user, {
-        mapId: mapId,
-        coordinate: blockCo,
-        tileId: tileId,
-        userId: user.id,
-        type: type as MapTileUpgradeTypes,
+      const queue = await this.mapTileQueueService.create(user.configId, {
+        mapId: address.mapId,
+        coordinate: address.blockCo,
+        tileId: address.tileId,
+        userConfigId: user.configId,
+        type: type as MapConquerTypes,
         finishAt: threeHoursLater,
         benefitsId: mapBenefits.id,
       });
@@ -203,15 +215,34 @@ export class MapController {
       return queue;
     } else {
       //when user wants to destroy previous developments
-      const outputTile = blocks.targetBlock.tiles.find((tile) => tile.id === tileId);
+      const outputTile = blocks.targetBlock.tiles.find((tile) => tile.id === address.tileId);
+
+      //remove resource benefits from user
+      await this.mapTileAssigneeService.assign(
+        user.configId,
+        mapBenefits,
+        'develop',
+        {
+          mapId: address.mapId,
+          blockCo: address.blockCo,
+          tileId: address.tileId,
+        },
+        outputTile.extra.conquer.type as MapConquerTypes,
+        outputTile.extra.resource
+      );
+      // await this.mapTileAssigneeService.revokeResources(
+      //   user,
+      //   'tile',
+      //   outputTile.extra.conquer.type as MapTileUpgradeTypes,
+      //   outputTile.extra.resource,
+      //   mapBenefits
+      // );
+
+      //change tile data
       if (outputTile.extra && outputTile.extra.conquer) {
         outputTile.extra.conquer.type = 'none' as MapConquerTypes;
       }
-      await this.mapBlockService.updateBlockTiles(mapId, blockCo, blocks.targetBlock.tiles);
-
-      //remove benefits from user
-      for (const coin of outputTile.extra.resource) {
-      }
+      await this.mapBlockService.updateBlockTiles(address.mapId, address.blockCo, blocks.targetBlock.tiles);
 
       //return null for none, means there is no queue
       return null;
@@ -228,17 +259,18 @@ export class MapController {
   @ApiBody({
     type: GetMapDataDTO,
   })
-  @HttpCode(201)
+  @HttpCode(200)
   @Get('/check-develop')
   async upgradeTiles(@UserPayload() user: IUserPayload): Promise<{ reload: boolean; queues: MapTileUpgradeQueue[] }> {
     //get user mapQueue
-    let queues: MapTileUpgradeQueue[] = await this.mapTileQueueService.findAll(user);
+    let queues: MapTileUpgradeQueue[] = await this.mapTileQueueService.findAll(user.configId);
 
     //array to store IDs of processed queues
     const processedQueueIds: number[] = [];
+    const now = Date.now() + 30000; //add 30 seconds to handle upgrades that are almost finished and prevent new API call
     for (const queue of queues) {
       //if time to upgrade arrives
-      if (queue.finishAt.getTime() <= Date.now()) {
+      if (queue.finishAt.getTime() <= now) {
         //apply tile upgrade
         const block = (await this.mapBlockService.getBlock(
           queue.mapId,
@@ -253,11 +285,24 @@ export class MapController {
         }
         await this.mapBlockService.updateBlockTiles(queue.mapId, queue.coordinate, block.tiles);
 
-        //add benefits to user
-        // for (const coin of target) {}
+        //assign benefits to user
+        const mapBenefits = await this.mapTileBenefitsService.findOne({ benefitName: queue.type });
+
+        await this.mapTileAssigneeService.assign(
+          user.configId,
+          mapBenefits,
+          'develop',
+          {
+            mapId: queue.mapId,
+            blockCo: queue.coordinate,
+            tileId: queue.tileId,
+          },
+          queue.type as MapConquerTypes,
+          outputTile.extra.resource
+        );
 
         //remove queue
-        await this.mapTileQueueService.remove(user, queue.id);
+        // await this.mapTileQueueService.remove(user.configId, queue.id);
 
         //add the queue ID to the processed list
         processedQueueIds.push(queue.id);

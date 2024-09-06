@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ApiProperty } from '@nestjs/swagger';
-import { Users } from '@prisma/client';
+import { Users, UsersConfig } from '@prisma/client';
 import { IsNotEmpty } from 'class-validator';
 import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
@@ -26,14 +26,13 @@ export class AuthService {
     this.env = (this.configService.get<string>('NODE_ENV') as 'development' | 'production') || 'production';
   }
 
-  async generateJwtToken(user: Users) {
-    return await this.jwtService.signAsync(
-      { sub: user.id, username: user.username },
-      {
-        secret: this.configService.get<string>('JWT_SECRET'),
-        expiresIn: this.configService.get<string>('JWT_EXPIRATION_TIME'),
-      }
-    );
+  async generateJwtToken(user: Users, userConfig?: UsersConfig) {
+    const payload = { sub: user.id, username: user.username, configId: userConfig?.id, lang: userConfig?.lang };
+
+    return await this.jwtService.signAsync(payload, {
+      secret: this.configService.get<string>('JWT_SECRET'),
+      expiresIn: this.configService.get<string>('JWT_EXPIRATION_TIME'),
+    });
   }
 
   async generateRefreshTokens(user: Users) {

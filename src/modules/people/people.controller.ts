@@ -126,8 +126,8 @@ export class PeopleController {
     //fetch in parallel
     const [peopleReqs, coin, resources, unemployed, barrackType] = await Promise.all([
       this.peopleReqService.findAllByPeopleType(body.peopleTypeId),
-      this.coinService.findOneOrCreate(user),
-      this.resourceService.findAll(user),
+      this.coinService.findOneOrCreate(user.configId),
+      this.resourceService.findAll(user.configId),
       this.peopleService.findUnemployed(body.villageId),
       this.buildingTypesService.findOne({ buildingName: 'barracks' }),
     ]);
@@ -162,11 +162,11 @@ export class PeopleController {
     }
 
     //burn coins
-    await this.coinService.updateAmount(user, 'sub', coinReq.value);
+    await this.coinService.updateAmount(user.configId, 'sub', coinReq.value);
 
     //burn required resources
     await this.resourceService.useForBuildingOrPeople(
-      user,
+      user.configId,
       peopleReqs
         .filter((x) => x.type === 'resource')
         .map((x) => {
@@ -271,8 +271,8 @@ export class PeopleController {
     //fetch in parallel
     const [settlerType, coin, resources, unemployed, userConfig] = await Promise.all([
       this.peopleTypesService.findOne({ peopleName: 'settler' }),
-      this.coinService.findOneOrCreate(user),
-      this.resourceService.findAll(user),
+      this.coinService.findOneOrCreate(user.configId),
+      this.resourceService.findAll(user.configId),
       this.peopleService.findUnemployed(villageId),
       this.userConfigService.findByUserId(user),
     ]);
@@ -314,11 +314,11 @@ export class PeopleController {
     }
 
     //burn coins
-    await this.coinService.updateAmount(user, 'sub', coinReq.value * userConfig.level);
+    await this.coinService.updateAmount(user.configId, 'sub', coinReq.value * userConfig.level);
 
     //burn required resources
     await this.resourceService.useForBuildingOrPeople(
-      user,
+      user.configId,
       settlerReqs
         .filter((x) => x.resourceTypesId !== undefined)
         .map((x) => {
@@ -370,7 +370,7 @@ export class PeopleController {
     const num = +body.num;
 
     //check if user has access to this village
-    const village = await this.villageService.findOne(user, villageId);
+    const village = await this.villageService.findOne(user.configId, villageId);
     if (!village) {
       //block the user for this cheating
       await this.userService.block(user.id);

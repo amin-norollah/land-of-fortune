@@ -1,28 +1,133 @@
 import { Injectable } from '@nestjs/common';
-import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { MapTileUpgradeTypes } from 'src/shared/types/mapTypes.type';
-import { MapExtraResourceData } from './models/mapTileData.model';
+
+import { MapExtraData, MapExtraResourceData, MapTiles } from './models/mapTileData.model';
 import { ResourceService } from '../resource/resource.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapTileUpgradeBenefits } from './models/mapTileUpgradeTypes.model';
+import { MapNeighborsService } from './mapNeighbors.service';
+import { IMapAddress } from './models/mapAddress.model';
+import { MapBlocksService } from './mapBlocks.service';
+import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 @Injectable()
 export class MapTileAssigneeService {
   constructor(
     private readonly resourceService: ResourceService,
-    private readonly resourceTypesService: ResourceTypesService
+    private readonly resourceTypesService: ResourceTypesService,
+
+    private readonly mapBlockService: MapBlocksService,
+    private readonly mapNeighborsService: MapNeighborsService
   ) {}
+
+  /**
+   * Assigns tile benefits to a user or map tile
+   *
+   * @param {number} userConfigId - The ID of the user's configuration.
+   * @param {MapTileUpgradeBenefits} mapBenefits - The benefits associated with the map tile upgrade.
+   * @param {IMapAddress} address - The address of the map tile.
+   * @param {MapConquerTypes} type - The type of map tile upgrade.
+   * @param {MapExtraResourceData[]} resources - The resources to be assigned.
+   */
+  async assign(
+    userConfigId: number,
+    mapBenefits: MapTileUpgradeBenefits,
+    mode: 'tile' | 'develop' | 'both',
+    address: IMapAddress,
+    type: MapConquerTypes,
+    resources: MapExtraResourceData[]
+  ) {
+    //add defense
+    if (type.startsWith('outpost')) {
+      //first get neighbor tiles
+      const blocks = await this.mapNeighborsService.findNeighborsBlocks(address);
+      const tiles = this.mapNeighborsService.extractTiles(blocks, address.tileId);
+
+      //add defense to target tile
+      tiles.targetTile.extra = this.manageTileProperties(
+        tiles.targetTile.extra,
+        'add',
+        'defense',
+        userConfigId,
+        mapBenefits.defense
+      );
+
+      //add defense to neighbor tiles
+      for (const tile of tiles.otherTiles) {
+        tile.extra = this.manageTileProperties(tile.extra, 'add', 'defense', userConfigId, mapBenefits.defense);
+      }
+      //update blocks
+      //TODO: I hope all tiles update without any other efforts
+      await this.mapBlockService.updateBlockTiles(
+        address.mapId,
+        address.blockCo,
+        blocks.targetBlock.tiles as MapTiles[]
+      );
+      for (const block of blocks.neighborsBlocks) {
+        await this.mapBlockService.updateBlockTiles(block.mapId, block.coordinate, block.tiles as MapTiles[]);
+      }
+    } else {
+      //add resource
+      await this.assignResources(userConfigId, mode, type, resources, mapBenefits);
+    }
+  }
+
+  /**
+   * Assigns tile benefits to a user or map tile
+   *
+   * @param {number} userConfigId - The ID of the user's configuration.
+   * @param {MapTileUpgradeBenefits} mapBenefits - The benefits associated with the map tile upgrade.
+   * @param {IMapAddress} address - The address of the map tile.
+   * @param {MapConquerTypes} type - The type of map tile upgrade.
+   * @param {MapExtraResourceData[]} resources - The resources to be assigned.
+   */
+  async revoke(
+    userConfigId: number,
+    mapBenefits: MapTileUpgradeBenefits,
+    mode: 'tile' | 'develop' | 'both',
+    address: IMapAddress,
+    type: MapConquerTypes,
+    resources: MapExtraResourceData[]
+  ) {
+    //add defense
+    if (type.startsWith('outpost')) {
+      //first get neighbor tiles
+      const blocks = await this.mapNeighborsService.findNeighborsBlocks(address);
+      const tiles = this.mapNeighborsService.extractTiles(blocks, address.tileId);
+
+      //reduce defense to target tile
+      tiles.targetTile.extra = this.manageTileProperties(
+        tiles.targetTile.extra,
+        'sub',
+        'defense',
+        userConfigId,
+        mapBenefits.defense
+      );
+      //reduce defense to neighbor tiles
+      for (const tile of tiles.otherTiles) {
+        tile.extra = this.manageTileProperties(tile.extra, 'sub', 'defense', userConfigId, mapBenefits.defense);
+      }
+
+      //update blocks
+      //TODO: I hope all tiles update without any other efforts
+      await this.mapBlockService.updateBlockTiles(address.mapId, address.blockCo, [tiles.targetTile] as MapTiles[]);
+      for (const block of blocks.neighborsBlocks) {
+        await this.mapBlockService.updateBlockTiles(block.mapId, block.coordinate, block.tiles as MapTiles[]);
+      }
+    } else {
+      //reduce resource
+      await this.revokeResources(userConfigId, mode, type, resources, mapBenefits);
+    }
+  }
 
   /**
    * Assigns resources to a user for a specific map tile upgrade type.
    *
-   * @param {IUserPayload} user - The user to whom the resources will be assigned.
-   * @param {MapTileUpgradeTypes} type - The type of map tile upgrade.
+   * @param {MapConquerTypes} type - The type of map tile upgrade.
    * @param {MapExtraResourceData[]} resources - The resources to be assigned.
    */
-  async assignResources(
-    user: IUserPayload,
+  private async assignResources(
+    userConfigId: number,
     mode: 'tile' | 'develop' | 'both',
-    type: MapTileUpgradeTypes,
+    type: MapConquerTypes,
     resources: MapExtraResourceData[],
     benefits: MapTileUpgradeBenefits
   ) {
@@ -36,7 +141,7 @@ export class MapTileAssigneeService {
           case 'fishing':
             const resourceType = await this.resourceTypesService.findOne({ resourceName: 'food' });
             //update target resource
-            await this.resourceService.updateRates(user, resourceType.id, 'add', extraRate);
+            await this.resourceService.updateRates(userConfigId, resourceType.id, 'add', extraRate);
             break;
         }
       }
@@ -52,7 +157,7 @@ export class MapTileAssigneeService {
         const rate = mode === 'both' ? firstRate + extraRate : mode === 'develop' ? extraRate : firstRate;
 
         //update following resource
-        await this.resourceService.updateRates(user, resource.typeId, 'add', rate);
+        await this.resourceService.updateRates(userConfigId, resource.typeId, 'add', rate);
       }
     }
   }
@@ -60,14 +165,13 @@ export class MapTileAssigneeService {
   /**
    * Revokes resources from a user for a specific map tile upgrade type.
    *
-   * @param {IUserPayload} user - The user from whom the resources will be revoked.
-   * @param {MapTileUpgradeTypes} type - The type of map tile upgrade.
+   * @param {MapConquerTypes} type - The type of map tile upgrade.
    * @param {MapExtraResourceData[]} resources - The resources to be revoked.
    */
-  async revokeResources(
-    user: IUserPayload,
+  private async revokeResources(
+    userConfigId: number,
     mode: 'tile' | 'develop' | 'both',
-    type: MapTileUpgradeTypes,
+    type: MapConquerTypes,
     resources: MapExtraResourceData[],
     benefits: MapTileUpgradeBenefits
   ) {
@@ -80,7 +184,7 @@ export class MapTileAssigneeService {
           case 'fishing':
             const resourceType = await this.resourceTypesService.findOne({ resourceName: 'food' });
             //update target resource
-            await this.resourceService.updateRates(user, resourceType.id, 'sub', extraRate);
+            await this.resourceService.updateRates(userConfigId, resourceType.id, 'sub', extraRate);
             break;
         }
       }
@@ -96,8 +200,52 @@ export class MapTileAssigneeService {
         const rate = mode === 'both' ? firstRate + extraRate : mode === 'develop' ? extraRate : firstRate;
 
         //update following resource
-        await this.resourceService.updateRates(user, resource.typeId, 'sub', rate);
+        await this.resourceService.updateRates(userConfigId, resource.typeId, 'sub', rate);
       }
     }
+  }
+
+  /**
+   *
+   */
+  private manageTileProperties(
+    tile: MapExtraData,
+    action: 'add' | 'sub',
+    type: 'defense',
+    userConfigId: number,
+    value: number
+  ): MapExtraData {
+    if (!tile.properties || tile.properties.length === 0) {
+      //add property if system want to add value for that user
+      //otherwise, do not create properties
+      tile.properties =
+        action === 'add'
+          ? [
+              {
+                userConfigId,
+                type,
+                value,
+              },
+            ]
+          : [];
+    } else {
+      const valueToAdd = action === 'add' ? value : -1 * value;
+
+      const found = tile.properties.find((x) => x.userConfigId === userConfigId && x.type === type);
+      if (found) {
+        found.value = Math.max(found.value + valueToAdd, 0);
+      } else {
+        //if system want to add value for that user
+        //otherwise, do not push properties
+        if (valueToAdd > 0) {
+          tile.properties.push({
+            userConfigId,
+            type,
+            value: valueToAdd,
+          });
+        }
+      }
+    }
+    return tile;
   }
 }

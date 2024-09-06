@@ -3,5 +3,5 @@ export class CreateCoinDto {
   rate: number;
   extra: number;
   updatedAt: Date;
-  usersId: string;
+  usersConfigId: number;
 }

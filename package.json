@@ -39,7 +39,6 @@
     "@nestjs/platform-express": "^10.0.0",
     "@nestjs/swagger": "^7.4.0",
     "@nestjs/throttler": "^6.1.1",
-    "@nestjs/typeorm": "^10.0.2",
     "cache-manager": "^5.7.4",
     "class-validator": "^0.14.1",
     "compression": "^1.7.4",
@@ -52,8 +51,7 @@
     "protobufjs": "^7.3.2",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
-    "swagger-ui-express": "^5.0.1",
-    "typeorm": "^0.3.20"
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.0.0",

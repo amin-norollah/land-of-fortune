@@ -299,12 +299,12 @@ export class MapBlocksService {
         //assign resource
         if ((config.resources.length >= 1 && Math.random() > 0.5) || ['forest', 'mountain'].includes(config.type)) {
           extraData.resource.push({
-            rate: Math.ceil(Math.random() * 95 + 5),
+            rate: Math.ceil(Math.random() * 15 + 5),
             typeId: resourceTypes.find((x) => x.name === config.resources[0]).id,
           });
           if (config.resources.length === 2) {
             extraData.resource.push({
-              rate: Math.ceil(Math.random() * 95 + 5),
+              rate: Math.ceil(Math.random() * 15 + 5),
               typeId: resourceTypes.find((x) => x.name === config.resources[1]).id,
             });
           }

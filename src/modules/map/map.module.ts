@@ -16,6 +16,7 @@ import { MapNeighborsService } from './mapNeighbors.service';
 import { MapTileUpgradeQueueService } from './mapTileUpgradeQueue.service';
 import { ResourceService } from '../resource/resource.service';
 import { MapTileAssigneeService } from './mapTileAssignee.service';
+import { MapTileUpgradeBenefitsService } from './mapTileUpgradeBenefits.service';
 
 @Module({
   imports: [CacheModule],
@@ -36,6 +37,7 @@ import { MapTileAssigneeService } from './mapTileAssignee.service';
     CoinService,
     MapTileUpgradeQueueService,
     MapTileAssigneeService,
+    MapTileUpgradeBenefitsService,
   ],
 })
 export class MapModule {}

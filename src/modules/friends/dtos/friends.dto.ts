@@ -1,7 +1,7 @@
 export class CreateFriendRefDto {
   rate: number;
-  usersId: string;
-  refUsersId: string;
+  usersConfigId: number;
+  refUsersConfigId: number;
 }
 
 export class GetFriendRefDto {

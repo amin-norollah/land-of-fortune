@@ -18,17 +18,7 @@ model Users {
   coordinate      String
   createdAt       DateTime @default(now())
 
-  usersConfig    UsersConfig?
-  scores         Scores?
-  userFriends    Friends[]      @relation("userFriends")
-  refUserFriends Friends[]      @relation("refUserFriends")
-  resource       Resource[]
-  userTasks      UserTasks[]
-  villages       Villages[]
-  countries      Countries[]
-  countryUsers   CountryUsers[]
-  coin           Coin?
-  Royals         Royals[]
+  usersConfig UsersConfig?
 }
 
 model UsersConfig {
@@ -42,35 +32,56 @@ model UsersConfig {
   conquered Int
   usersId   String @unique
   users     Users  @relation(fields: [usersId], references: [id])
+
+  scores                  Scores?
+  attacks_srcUserConfigId Attacks[]       @relation("attacks_srcUserConfigId")
+  attacks_desUserConfigId Attacks[]       @relation("attacks_desUserConfigId")
+  report_srcUserConfigId  BattleReports[] @relation("report_srcUserConfigId")
+  report_desUserConfigId  BattleReports[] @relation("report_desUserConfigId")
+
+  resource     Resource[]
+  userTasks    UserTasks[]
+  villages     Villages[]
+  countries    Countries[]
+  countryUsers CountryUsers[]
+  coin         Coin?
+  Royals       Royals[]
+
+  userConfigFriends    Friends[] @relation("userConfigFriends")
+  refUserConfigFriends Friends[] @relation("refUserConfigFriends")
 }
 
 model Scores {
-  id      Int    @id @default(autoincrement())
-  rank    Int
-  attack  Int
-  defense Int
-  usersId String @unique
-  users   Users  @relation(fields: [usersId], references: [id])
+  id            Int         @id @default(autoincrement())
+  rank          Int
+  attack        Int
+  defense       Int
+  usersConfigId Int         @unique
+  usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
 }
 
+///////////////////////////////////
 model Friends {
-  id         Int    @id @default(autoincrement())
-  rate       Int
-  usersId    String
-  refUsersId String
-  users      Users  @relation("userFriends", fields: [usersId], references: [id])
-  refUsers   Users  @relation("refUserFriends", fields: [refUsersId], references: [id])
+  id   Int @id @default(autoincrement())
+  rate Int
+
+  usersConfigId Int         @unique
+  usersConfig   UsersConfig @relation("userConfigFriends", fields: [usersConfigId], references: [id])
+
+  refUsersConfigId Int         @unique
+  refUsersConfig   UsersConfig @relation("refUserConfigFriends", fields: [refUsersConfigId], references: [id])
 }
 
+///////////////////////////////////
 model Coin {
   id        Int      @id @default(autoincrement())
   amount    Float
   rate      Float
   extra     Float
   updatedAt DateTime
-  usersId   String   @unique
 
-  users Users @relation(fields: [usersId], references: [id])
+  usersConfigId Int         @unique
+  usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
 }
 
 model Resource {
@@ -80,11 +91,11 @@ model Resource {
   maximum         Int
   price           Float
   updatedAt       DateTime @updatedAt
-  usersId         String
   resourceTypesId Int
+  usersConfigId   Int
 
-  users         Users         @relation(fields: [usersId], references: [id])
   resourceTypes ResourceTypes @relation(fields: [resourceTypesId], references: [id])
+  usersConfig   UsersConfig   @relation(fields: [usersConfigId], references: [id])
 }
 
 model ResourceTypes {
@@ -96,6 +107,7 @@ model ResourceTypes {
   buildingGifts BuildingGifts[]
 }
 
+///////////////////////////////////
 model Tasks {
   id          Int         @id @default(autoincrement())
   title       String
@@ -109,59 +121,39 @@ model Tasks {
 }
 
 model UserTasks {
-  id        Int      @id @default(autoincrement())
-  createdAt DateTime @default(now())
-  usersId   String
-  tasksId   Int
-  users     Users    @relation(fields: [usersId], references: [id])
-  tasks     Tasks    @relation(fields: [tasksId], references: [id])
+  id            Int         @id @default(autoincrement())
+  createdAt     DateTime    @default(now())
+  usersId       String
+  tasksId       Int
+  usersConfigId Int
+  tasks         Tasks       @relation(fields: [tasksId], references: [id])
+  usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
 }
 
+///////////////////////////////////
 model Villages {
-  id                           Int              @id @default(autoincrement())
-  mapId                        Int
-  coordinate                   String
-  tileId                       Int
-  title                        String
-  capital                      Boolean
-  level                        Int
-  defense                      Int
-  traps                        Int
-  peopleRate                   Int
-  maxPeople                    Int
-  createdAt                    DateTime         @default(now())
-  usersId                      String
-  users                        Users            @relation(fields: [usersId], references: [id])
-  villageAttacks_srcVillageId  VillageAttacks[] @relation("villageAttacks_srcVillageId")
-  villageAttacks_destVillageId VillageAttacks[] @relation("villageAttacks_destVillageId")
-  people                       People[]
-  buildings                    Buildings[]
-  PeopleQueue                  PeopleQueue?
+  id                    Int          @id @default(autoincrement())
+  mapId                 Int
+  coordinate            String
+  tileId                Int
+  title                 String
+  capital               Boolean
+  level                 Int
+  defense               Int
+  traps                 Int
+  peopleRate            Int
+  maxPeople             Int
+  createdAt             DateTime     @default(now())
+  usersConfigId         Int?
+  UsersConfig           UsersConfig? @relation(fields: [usersConfigId], references: [id])
+  attacks_srcVillageId  Attacks[]    @relation("attacks_srcVillageId")
+  attacks_destVillageId Attacks[]    @relation("attacks_destVillageId")
+  people                People[]
+  buildings             Buildings[]
+  PeopleQueue           PeopleQueue?
 }
 
-model VillageAttacks {
-  id                  Int                   @id @default(autoincrement())
-  time                DateTime
-  createAt            DateTime              @default(now())
-  claim               Boolean
-  report              String //Json has overhead
-  srcVillageId        Int
-  destVillageId       Int
-  villages_src        Villages              @relation("villageAttacks_srcVillageId", fields: [srcVillageId], references: [id])
-  villages_dest       Villages              @relation("villageAttacks_destVillageId", fields: [destVillageId], references: [id])
-  villagePeopleAttack VillagePeopleAttack[]
-}
-
-model VillagePeopleAttack {
-  id              Int            @id @default(autoincrement())
-  num             Int
-  peopleId        Int
-  villageAttackId Int
-  createdAt       DateTime       @default(now())
-  people          People         @relation(fields: [peopleId], references: [id])
-  villageAttacks  VillageAttacks @relation(fields: [villageAttackId], references: [id])
-}
-
+///////////////////////////////////
 model People {
   id            Int      @id @default(autoincrement())
   amount        Int
@@ -170,10 +162,10 @@ model People {
   peopleTypesId Int
   villageId     Int
 
-  peopleTypes         PeopleTypes           @relation(fields: [peopleTypesId], references: [id])
-  villages            Villages              @relation(fields: [villageId], references: [id])
-  villagePeopleAttack VillagePeopleAttack[]
-  PeopleQueue         PeopleQueue?
+  peopleTypes  PeopleTypes    @relation(fields: [peopleTypesId], references: [id])
+  villages     Villages       @relation(fields: [villageId], references: [id])
+  PeopleQueue  PeopleQueue?
+  AttackPeople AttackPeople[]
 }
 
 model PeopleQueue {
@@ -217,6 +209,7 @@ model PeopleReqs {
   buildingTypes   BuildingTypes? @relation(fields: [buildingTypesId], references: [id])
 }
 
+///////////////////////////////////
 model Buildings {
   id    Int @id @default(autoincrement())
   level Int
@@ -270,25 +263,27 @@ model BuildingGifts {
   peopleTypes     PeopleTypes?   @relation(fields: [peopleTypesId], references: [id])
 }
 
+///////////////////////////////////
 model Countries {
   id           Int            @id @default(autoincrement())
   title        String
   level        Int
   updatedAt    DateTime       @updatedAt
   createdAt    DateTime       @default(now())
-  ownerId      String
-  users        Users          @relation(fields: [ownerId], references: [id])
+  ownerId      Int
+  UsersConfig  UsersConfig?   @relation(fields: [ownerId], references: [id])
   countryUsers CountryUsers[]
 }
 
 model CountryUsers {
-  id        Int       @id @default(autoincrement())
-  countryId Int
-  userId    String
-  Country   Countries @relation(fields: [countryId], references: [id])
-  User      Users     @relation(fields: [userId], references: [id])
+  id            Int          @id @default(autoincrement())
+  countryId     Int
+  usersConfigId Int
+  Country       Countries    @relation(fields: [countryId], references: [id])
+  UsersConfig   UsersConfig? @relation(fields: [usersConfigId], references: [id])
 }
 
+///////////////////////////////////
 model Maps {
   id             Int         @id @default(autoincrement())
   title          String
@@ -308,40 +303,106 @@ model MapBlocks {
 }
 
 model MapTileUpgradeQueue {
-  id         Int                    @id @default(autoincrement())
-  mapId      Int
-  coordinate String
-  tileId     Int
-  userId     String
-  type       String
-  finishAt   DateTime
-  benefitsId Int                    @unique
-  benefits   MapTileUpgradeBenefits @relation(fields: [benefitsId], references: [id])
+  id           Int                    @id @default(autoincrement())
+  mapId        Int
+  coordinate   String
+  tileId       Int
+  userConfigId Int
+  type         String
+  finishAt     DateTime
+  benefitsId   Int                    @unique
+  benefits     MapTileUpgradeBenefits @relation(fields: [benefitsId], references: [id])
 }
 
 model MapTileUpgradeBenefits {
   id                  Int                  @id @default(autoincrement())
-  name                String
+  name                MapTileUpgradeTypes
   factor              Float
   min                 Int
   price               Int
   time                Int
+  defense             Int
   MapTileUpgradeQueue MapTileUpgradeQueue?
 }
 
+enum MapTileUpgradeTypes {
+  forestry
+  mining
+  agriculture
+  fishing
+  outpost_1
+  outpost_2
+  outpost_3
+  outpost_4
+}
+
+///////////////////////////////////
+model Attacks {
+  id              Int        @id @default(autoincrement())
+  finishedAt      DateTime
+  createAt        DateTime   @default(now())
+  type            AttackType
+  mapId           Int
+  coordinate      String
+  tileId          Int
+  srcVillageId    Int
+  destVillageId   Int?
+  srcUserConfigId Int
+  desUserConfigId Int
+
+  villages_src  Villages  @relation("attacks_srcVillageId", fields: [srcVillageId], references: [id])
+  villages_dest Villages? @relation("attacks_destVillageId", fields: [destVillageId], references: [id])
+
+  userConfig_src UsersConfig @relation("attacks_srcUserConfigId", fields: [srcUserConfigId], references: [id])
+  userConfig_des UsersConfig @relation("attacks_desUserConfigId", fields: [desUserConfigId], references: [id])
+
+  attackPeople AttackPeople[]
+}
+
+model AttackPeople {
+  id              Int      @id @default(autoincrement())
+  num             Int
+  peopleId        Int
+  villageAttackId Int
+  createdAt       DateTime @default(now())
+  people          People   @relation(fields: [peopleId], references: [id])
+  villageAttacks  Attacks  @relation(fields: [villageAttackId], references: [id])
+}
+
+model BattleReports {
+  id              Int     @id @default(autoincrement())
+  claim           Boolean
+  report          String //Json has overhead
+  mapId           Int
+  coordinate      String
+  tileId          Int
+  srcUserConfigId Int
+  desUserConfigId Int
+
+  userConfig_src UsersConfig @relation("report_srcUserConfigId", fields: [srcUserConfigId], references: [id])
+  userConfig_des UsersConfig @relation("report_desUserConfigId", fields: [desUserConfigId], references: [id])
+}
+
+enum AttackType {
+  capture
+  destroy
+  raiding
+}
+
+///////////////////////////////////
 //todo:
 model Royals {
-  id           Int           @id @default(autoincrement())
-  name         String
-  sex          String
-  role         String
-  royality     Int
-  age          Int
-  honors       Int
-  block        Boolean
-  userId       String
-  user         Users         @relation(fields: [userId], references: [id])
-  RoyalUpdates RoyalUpdates?
+  id            Int           @id @default(autoincrement())
+  name          String
+  sex           String
+  role          String
+  royality      Int
+  age           Int
+  honors        Int
+  block         Boolean
+  usersConfigId Int
+  UsersConfig   UsersConfig?  @relation(fields: [usersConfigId], references: [id])
+  RoyalUpdates  RoyalUpdates?
 
   fatherId Int?
   motherId Int?

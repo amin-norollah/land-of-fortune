@@ -3,6 +3,7 @@ import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.ser
 import { MapBlocksService } from './mapBlocks.service';
 import { MapBlocksWithDecodedTiles, MapCoordinate } from './models/map.model';
 import { IMapNeighborsBlocks } from './models/mapConquer.mode';
+import { IMapAddress } from './models/mapAddress.model';
 @Injectable()
 export class MapNeighborsService {
   constructor(
@@ -13,20 +14,20 @@ export class MapNeighborsService {
   /**
    *
    */
-  async findNeighborsBlocks(mapId: number, blockCo: string, tileId: number): Promise<IMapNeighborsBlocks> {
+  async findNeighborsBlocks(address: IMapAddress): Promise<IMapNeighborsBlocks> {
     //find all neighbors if any
-    const neighbors = this.findNeighborsBlockIds(blockCo, tileId);
+    const neighbors = this.findNeighborsBlockIds(address.blockCo, address.tileId);
 
     //find this block and other neighbors if exist
     const targetBlock: MapBlocksWithDecodedTiles = (await this.mapBlocksService.getBlock(
-      mapId,
-      blockCo,
+      address.mapId,
+      address.blockCo,
       'decoded'
     )) as MapBlocksWithDecodedTiles;
 
     const neighborsBlocks: MapBlocksWithDecodedTiles[] = [];
     if (neighbors.length > 0) {
-      const _neighborsBlocks = await this.mapBlocksService.getBlocks(mapId, neighbors);
+      const _neighborsBlocks = await this.mapBlocksService.getBlocks(address.mapId, neighbors);
       _neighborsBlocks.forEach((neighbor) => {
         neighborsBlocks.push({
           coordinate: neighbor.coordinate,
@@ -37,7 +38,7 @@ export class MapNeighborsService {
     }
 
     //find all neighbors addresses
-    const addresses = this.findNeighborsTileAddresses(blockCo, tileId);
+    const addresses = this.findNeighborsTileAddresses(address.blockCo, address.tileId);
 
     return { targetBlock: targetBlock, neighborsBlocks: neighborsBlocks, addresses: addresses };
   }

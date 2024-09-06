@@ -33,19 +33,25 @@ export class UsersConfigService {
   }
 
   /**
+   * without cache
+   */
+  async findByUserConfigId(id: number): Promise<UsersConfig | null> {
+    return this.prisma.usersConfig.findUnique({ where: { id } });
+  }
+
+  /**
    *
    */
-  async create(createDto: CreateUserConfigDto): Promise<UsersConfig> {
-    return this.prisma.usersConfig.create({ data: createDto });
+  async create(user: IUserPayload, createDto: CreateUserConfigDto): Promise<UsersConfig> {
+    const config = await this.prisma.usersConfig.create({ data: createDto });
+    await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
+    return config;
   }
 
   /**
    *
    */
   async update(user: IUserPayload, configId: number, updateDto: UpdateUserConfigDto): Promise<UsersConfig> {
-    //remove if it is stored in the cache
-    await this.cacheManager.del('uc-' + user.username);
-
     //update new config and add to cache
     const newConfig = await this.prisma.usersConfig.update({
       where: { id: configId, usersId: user.id },
@@ -62,9 +68,6 @@ export class UsersConfigService {
   async levelUp(user: IUserPayload): Promise<UsersConfig> {
     const found = await this.findByUserId(user);
 
-    //remove if it is stored in the cache
-    await this.cacheManager.del('uc-' + user.username);
-
     //update new config and add to cache
     const newConfig = await this.prisma.usersConfig.update({
       where: { id: found.id, usersId: user.id },
@@ -80,9 +83,6 @@ export class UsersConfigService {
    */
   async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UsersConfig> {
     const found = await this.findByUserId(user);
-
-    //remove if it is stored in the cache
-    await this.cacheManager.del('uc-' + user.username);
 
     //update new config and add to cache
     const newConfig = await this.prisma.usersConfig.update({

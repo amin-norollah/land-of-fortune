@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { ConfigService } from 'src/shared/services/config.service';
-import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { MapTileUpgradeQueue } from '@prisma/client';
 import { CreateTileUpgradeDto } from './models/mapTileUpgradeQueue.model';
 
@@ -21,14 +20,14 @@ export class MapTileUpgradeQueueService {
   /**
    *
    */
-  async findAll(user: IUserPayload): Promise<MapTileUpgradeQueue[]> {
-    let queues = await this.cacheManager.get<MapTileUpgradeQueue[]>(`m-queue-${user.username}`);
+  async findAll(userConfigId: number): Promise<MapTileUpgradeQueue[]> {
+    let queues = await this.cacheManager.get<MapTileUpgradeQueue[]>(`m-queue-${userConfigId}`);
     if (queues) {
       return queues;
     }
 
-    queues = await this.prisma.mapTileUpgradeQueue.findMany({ where: { userId: user.id } });
-    await this.cacheManager.set(`m-queue-${user.username}`, queues, this.cacheTTL);
+    queues = await this.prisma.mapTileUpgradeQueue.findMany({ where: { userConfigId } });
+    await this.cacheManager.set(`m-queue-${userConfigId}`, queues, this.cacheTTL);
 
     return queues;
   }
@@ -36,9 +35,9 @@ export class MapTileUpgradeQueueService {
   /**
    *
    */
-  async create(user: IUserPayload, createDto: CreateTileUpgradeDto): Promise<MapTileUpgradeQueue> {
+  async create(userConfigId: number, createDto: CreateTileUpgradeDto): Promise<MapTileUpgradeQueue> {
     //remove if it is stored in the cache
-    await this.cacheManager.del(`m-queue-${user.username}`);
+    await this.cacheManager.del(`m-queue-${userConfigId}`);
 
     //create new upgrade queue
     const newQueue = await this.prisma.mapTileUpgradeQueue.create({
@@ -51,9 +50,9 @@ export class MapTileUpgradeQueueService {
   /**
    *
    */
-  async remove(user: IUserPayload, queueId: number): Promise<void> {
+  async remove(userConfigId: number, queueId: number): Promise<void> {
     //remove if it is stored in the cache
-    await this.cacheManager.del(`m-queue-${user.username}`);
+    await this.cacheManager.del(`m-queue-${userConfigId}`);
 
     //remove from db
     await this.prisma.mapTileUpgradeQueue.delete({

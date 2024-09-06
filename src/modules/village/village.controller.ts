@@ -4,7 +4,6 @@ import {
   Controller,
   Get,
   Param,
-  Post,
   Put,
   UnauthorizedException,
   UseGuards,
@@ -13,14 +12,10 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { VillageService } from './village.service';
 import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { VillageAttackService } from './villageAttack.service';
-import { Maps, UsersConfig, VillageAttacks, Villages } from '@prisma/client';
-import { BodyVillageAttackDto, CreateVillageAttackDto, VillageAttackWithPeople } from './dtos/villageAttack.dto';
-import { BattleReportService } from './battleReport.service';
+import { Maps, UsersConfig, Villages } from '@prisma/client';
 import { PeopleService } from '../people/people.service';
 import { CreateVillageDto, InputCreateVillageDto, VillageWithBuildingAndPeople } from './dtos/village.dto';
 import { BuildingsService } from '../buildings/buildings.service';
-import { UsersService } from '../users/user.service';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { MapService } from '../map/map.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
@@ -38,11 +33,8 @@ import { VillageNameService } from './villageName.service';
 @ApiBearerAuth()
 export class VillageController {
   constructor(
-    private readonly userService: UsersService,
     private readonly userConfigService: UsersConfigService,
     private readonly vilService: VillageService,
-    private readonly vilAttackService: VillageAttackService,
-    private readonly battleReportService: BattleReportService,
     private readonly peopleService: PeopleService,
     private readonly peopleTypesService: PeopleTypesService,
     private readonly buildingsService: BuildingsService,
@@ -60,7 +52,7 @@ export class VillageController {
   })
   @Get()
   async getVillages(@UserPayload() user: IUserPayload): Promise<VillageWithBuildingAndPeople[]> {
-    const villages = await this.vilService.findAll(user);
+    const villages = await this.vilService.findAll(user.configId);
     const villagesWithBuildingsAndPeople = await Promise.all(
       villages.map(async (village) => {
         const buildings = await this.buildingsService.findAll(village.id);
@@ -111,13 +103,13 @@ export class VillageController {
     }
 
     //update map data
-    const village = await this.vilService.findOne(user, viId);
+    const village = await this.vilService.findOne(user.configId, viId);
     if (~(await this.mapService.updateVillageData(village, { title: body.name }))) {
       throw new BadRequestException('the operation is failed!');
     }
 
     //update village data
-    return this.vilService.updateTitle(user, +viId, body.name);
+    return this.vilService.updateTitle(user.configId, +viId, body.name);
   }
 
   /**
@@ -135,134 +127,6 @@ export class VillageController {
    *
    */
   @ApiOperation({
-    summary: 'Create new village attack',
-  })
-  @ApiBody({
-    type: BodyVillageAttackDto,
-  })
-  @Post('/attack')
-  async createNewAttack(
-    @UserPayload() user: IUserPayload,
-    @Body() body: BodyVillageAttackDto
-  ): Promise<VillageAttacks> {
-    //check if num people to attack available
-    const allPeople = await this.peopleService.findAll(+body.srcVillageId);
-    for (const agent of body.agents) {
-      const peo = allPeople.data.find((x) => x.id === agent.peopleId);
-      if (peo.amount - peo.block < agent.num) {
-        throw new BadRequestException(`Not available units. pId:${peo.id} `);
-      }
-    }
-
-    //block people
-    await this.peopleService.blockPeople(
-      body.srcVillageId,
-      body.agents.map((x) => {
-        return {
-          num: x.num,
-          peopleId: x.peopleId,
-        };
-      })
-    );
-
-    //TODO: map service should calculate "time"
-
-    //create village attack
-    const attack: CreateVillageAttackDto = {
-      time: new Date(),
-      report: '',
-      claim: false,
-      srcVillageId: body.srcVillageId,
-      destVillageId: body.destVillageId,
-    };
-
-    return this.vilAttackService.create(user, attack, body.agents);
-  }
-
-  /**
-   *
-   */
-  @ApiOperation({
-    summary: 'Get village attacks',
-  })
-  @Get('/:vilId/attack')
-  async getVillageAttacks(
-    @UserPayload() user: IUserPayload,
-    @Param('vilId') viId: number
-  ): Promise<{
-    src: VillageAttackWithPeople[];
-    dest: VillageAttacks[];
-  }> {
-    //check if user wants to get valid data
-    const village = await this.vilService.findOne(user, +viId);
-    if (!village) {
-      //block the user for this cheating
-      await this.userService.block(user.id);
-      throw new UnauthorizedException();
-    }
-
-    //get src and dest attacks
-    const src: VillageAttackWithPeople[] = await this.vilAttackService.findSrcAttacks(user, +viId);
-    const dest: VillageAttacks[] = await this.vilAttackService.findDesAttacks(user, +viId);
-
-    //update previous attacks
-    const now = new Date();
-    for (const s of src) {
-      if (s.time <= now && s.report === '') {
-        const { result, report } = await this.battleReportService.reportFromAttacker(user, s);
-        s.report = report;
-        await this.vilAttackService.update(s.id, {
-          report: s.report,
-          claim: result === 'lose',
-        });
-      }
-    }
-
-    for (const d of dest) {
-      if (d.time <= now && d.report === '') {
-        const attack: VillageAttackWithPeople = await this.vilAttackService.findOne(+d.id);
-        const { result, report } = await this.battleReportService.reportFromDefender(user, attack);
-        d.report = report;
-        await this.vilAttackService.update(d.id, {
-          report: d.report,
-          claim: result === 'lose',
-        });
-      }
-    }
-
-    return { src, dest };
-  }
-
-  /**
-   *
-   */
-  @ApiOperation({
-    summary: 'Claim village attack',
-  })
-  @Put('/:vilId/attack/:attackId')
-  async claimVillageAttack(
-    @UserPayload() user: IUserPayload,
-    @Param('vilId') vilId: number,
-    @Param('attackId') attackId: number
-  ): Promise<void> {
-    const villageAttack: VillageAttackWithPeople = await this.vilAttackService.findOne(+attackId);
-
-    //guard
-    if (villageAttack.claim || villageAttack.report === '') {
-      throw new BadRequestException('The request is not valid');
-    }
-
-    //claim all rewards
-    await this.battleReportService.claimAttacker(user, +vilId, villageAttack);
-
-    //update claim to true
-    this.vilAttackService.update(villageAttack.id, { claim: true });
-  }
-
-  /**
-   *
-   */
-  @ApiOperation({
     summary: 'Create new village using settler',
   })
   @ApiBody({
@@ -274,7 +138,7 @@ export class VillageController {
     @Body() body: InputCreateVillageDto
   ): Promise<{ userConfig: UsersConfig; village: VillageWithBuildingAndPeople }> {
     //find capital village
-    const capitalVillage = await this.vilService.findCapital(user);
+    const capitalVillage = await this.vilService.findCapital(user.configId);
     if (!capitalVillage) {
       throw new UnauthorizedException();
     }
@@ -287,7 +151,11 @@ export class VillageController {
 
     //validate if tile is proper to create village
     if (
-      !(await this.mapService.validateTileForAddVillage(body.mapId, body.coordinate.convertToString(), body.tileId))
+      !(await this.mapService.validateTileForAddVillage({
+        mapId: body.mapId,
+        blockCo: body.coordinate.convertToString(),
+        tileId: body.tileId,
+      }))
     ) {
       throw new BadRequestException('tile is not suitable for create new village');
     }
@@ -360,9 +228,9 @@ export class VillageController {
       traps: 0,
       peopleRate: 2,
       maxPeople: 25,
-      usersId: user.id,
+      usersConfigId: user.configId,
     };
-    const village = await this.vilService.create(user, createVillageDto);
+    const village = await this.vilService.create(user.configId, createVillageDto);
 
     //create map block for this village
     await this.mapService.addNewBlockWithVillage(activeMap.id, village, userConfig);

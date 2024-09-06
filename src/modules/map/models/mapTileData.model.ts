@@ -14,6 +14,7 @@ export class MapExtraConquerData {
   color: string;
 }
 export class MapExtraPropertiesData {
+  userConfigId: number;
   type: string;
   value: number;
 }

@@ -40,7 +40,7 @@ export class ResourceController {
   })
   @Get()
   async getAllResources(@UserPayload() user: IUserPayload) {
-    const foundData = await this.resourceService.findAll(user);
+    const foundData = await this.resourceService.findAll(user.configId);
 
     //get resource types
     const resourceTypes = await this.resourceTypesService.findAll();
@@ -53,16 +53,16 @@ export class ResourceController {
           rate: type.name === 'iron' ? 10 : 25,
           maximum: 500,
           price: type.name === 'iron' ? 0.8 : 0.5,
-          usersId: user.id,
+          usersConfigId: user.configId,
           resourceTypesId: type.id,
         };
       });
 
       await this.resourceService.create(resourcesDto);
-      const createdData = await this.resourceService.findAll(user);
+      const createdData = await this.resourceService.findAll(user.configId);
 
       //set data to cache
-      this.resourceService.setCache(user, createdData.data);
+      this.resourceService.setCache(user.configId, createdData.data);
 
       return createdData.data.map((resource) => {
         const type = resourceTypes.find((x) => x.id === resource.resourceTypesId);
@@ -79,13 +79,13 @@ export class ResourceController {
       this.resourceService.amountUpdateTime
     ) {
       //calculate new amounts
-      foundData.data = await this.resourceService.updateAmountsRegularly(user, foundData.data);
+      foundData.data = await this.resourceService.updateAmountsRegularly(user.configId, foundData.data);
       foundData.type = 'db';
     }
 
     //cache data for when we get ata from db
     if (foundData.type === 'db') {
-      await this.resourceService.setCache(user, foundData.data);
+      await this.resourceService.setCache(user.configId, foundData.data);
     }
 
     return foundData.data.map((resource) => {
@@ -105,7 +105,7 @@ export class ResourceController {
   })
   @Get('coin')
   async getCoins(@UserPayload() user: IUserPayload) {
-    return this.coinService.findOneOrCreate(user);
+    return this.coinService.findOneOrCreate(user.configId);
   }
 
   /**
@@ -116,7 +116,7 @@ export class ResourceController {
   })
   @Post('coin/claim')
   async claimCoins(@UserPayload() user: IUserPayload) {
-    return this.coinService.claimCoins(user);
+    return this.coinService.claimCoins(user.configId);
   }
 
   /**
@@ -137,8 +137,8 @@ export class ResourceController {
     target: any;
   }> {
     //get target and coin
-    const coin = await this.coinService.findOneOrCreate(user);
-    const target = await this.resourceService.findOneByResourceId(user, tradeDto.resourceId);
+    const coin = await this.coinService.findOneOrCreate(user.configId);
+    const target = await this.resourceService.findOneByResourceId(user.configId, tradeDto.resourceId);
 
     //calculate new price and trade worth
     const { numItemInTrade, worth, newPrice } = this.getTradeWorthAndNewPrice(tradeDto, target.data);
@@ -154,11 +154,11 @@ export class ResourceController {
 
     //manage trade
     const actionCoin = tradeDto.type === 'buy' ? 'sub' : 'add';
-    const mainCoin = await this.coinService.updateAmount(user, actionCoin, worth);
+    const mainCoin = await this.coinService.updateAmount(user.configId, actionCoin, worth);
 
     //manage target
     const actionTarget = tradeDto.type === 'buy' ? 'add' : 'sub';
-    const newTarget = await this.resourceService.updateOne(user, target.data, actionTarget, {
+    const newTarget = await this.resourceService.updateOne(user.configId, target.data, actionTarget, {
       amount: numItemInTrade,
       price: newPrice,
     });

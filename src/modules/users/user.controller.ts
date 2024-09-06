@@ -37,8 +37,8 @@ export class UserController {
 
     const config = await this.userConfigService.findByUserId(user);
 
-    let scores = await this.scoreService.findByUserId(user);
-    if (!scores) scores = await this.scoreService.create(user.id);
+    let scores = await this.scoreService.findByUsersConfigId(config.id);
+    if (!scores) scores = await this.scoreService.create(config.id);
 
     return {
       user: {
@@ -75,15 +75,15 @@ export class UserController {
         conquered: 1,
         usersId: user.id,
       };
-      config = await this.userConfigService.create(createUserConfig);
+      config = await this.userConfigService.create(user, createUserConfig);
     }
 
     //get user
     const _user = await this.usersService.findById(user.id);
 
     //get scores
-    let scores = await this.scoreService.findByUserId(user);
-    if (!scores) scores = await this.scoreService.create(user.id);
+    let scores = await this.scoreService.findByUsersConfigId(config.id);
+    if (!scores) scores = await this.scoreService.create(config.id);
 
     return {
       user: {

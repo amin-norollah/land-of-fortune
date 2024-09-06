@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Villages } from '@prisma/client';
 import { CreateVillageDto, VillageWithPeople } from './dtos/village.dto';
 
@@ -21,15 +20,15 @@ export class VillageService {
   /**
    * TODO: map service or building service can call it
    */
-  async removeUserVillageFromCache(user: IUserPayload) {
-    await this.cacheManager.del(`vil-${user.username}`);
+  async removeUserVillageFromCache(usersConfigId: number) {
+    await this.cacheManager.del(`vil-${usersConfigId}`);
   }
 
   /**
    *
    */
-  async findOne(user: IUserPayload, vilId: number): Promise<Villages | undefined> {
-    const village = (await this.findAll(user)).find((x) => x.id === vilId);
+  async findOne(usersConfigId: number, vilId: number): Promise<Villages | undefined> {
+    const village = (await this.findAll(usersConfigId)).find((x) => x.id === vilId);
 
     return village;
   }
@@ -37,8 +36,8 @@ export class VillageService {
   /**
    *
    */
-  async findCapital(user: IUserPayload): Promise<Villages | undefined> {
-    const village = (await this.findAll(user)).find((x) => x.capital);
+  async findCapital(usersConfigId: number): Promise<Villages | undefined> {
+    const village = (await this.findAll(usersConfigId)).find((x) => x.capital);
 
     return village;
   }
@@ -46,19 +45,19 @@ export class VillageService {
   /**
    *
    */
-  async findAll(user: IUserPayload): Promise<Villages[]> {
+  async findAll(usersConfigId: number): Promise<Villages[]> {
     //cache section
-    let villages = await this.cacheManager.get<Villages[]>(`vil-${user.username}`);
+    let villages = await this.cacheManager.get<Villages[]>(`vil-${usersConfigId}`);
     if (villages) return villages;
 
     //find all villages
     villages = await this.prisma.villages.findMany({
       where: {
-        usersId: user.id,
+        usersConfigId: usersConfigId,
       },
     });
 
-    await this.cacheManager.set(`vil-${user.username}`, villages, this.cacheTTL);
+    await this.cacheManager.set(`vil-${usersConfigId}`, villages, this.cacheTTL);
     return villages;
   }
 
@@ -86,23 +85,23 @@ export class VillageService {
   /**
    *
    */
-  async create(user: IUserPayload, createDto: CreateVillageDto): Promise<Villages> {
-    await this.cacheManager.del(`vil-${user.username}`);
+  async create(usersConfigId: number, createDto: CreateVillageDto): Promise<Villages> {
+    await this.cacheManager.del(`vil-${usersConfigId}`);
     return this.prisma.villages.create({ data: createDto });
   }
 
   /**
    *
    */
-  async updateTitle(user: IUserPayload, vilId: number, title: string): Promise<Villages> {
-    const update = await this.prisma.villages.update({ where: { id: vilId, usersId: user.id }, data: { title } });
+  async updateTitle(usersConfigId: number, vilId: number, title: string): Promise<Villages> {
+    const update = await this.prisma.villages.update({ where: { id: vilId, usersConfigId }, data: { title } });
 
     //update cache
-    const villages = await this.findAll(user);
+    const villages = await this.findAll(usersConfigId);
     const village = villages.find((x) => x.id === update.id);
     if (village) {
       village.title = update.title;
-      await this.cacheManager.set(`vil-${user.username}`, villages, this.cacheTTL);
+      await this.cacheManager.set(`vil-${usersConfigId}`, villages, this.cacheTTL);
     }
 
     return update;
@@ -118,7 +117,7 @@ export class VillageService {
    * @returns The updated village.
    */
   async updateOne(
-    user: IUserPayload,
+    usersConfigId: number,
     vilId: number,
     updates: {
       level?: number;
@@ -130,7 +129,7 @@ export class VillageService {
   ): Promise<Villages> {
     //update the village with the provided updates
     const update = await this.prisma.villages.update({
-      where: { id: vilId, usersId: user.id },
+      where: { id: vilId, usersConfigId },
       data: {
         level: updates.level ? { increment: updates.level } : undefined,
         defense: updates.defense ? { increment: updates.defense } : undefined,
@@ -141,10 +140,10 @@ export class VillageService {
     });
 
     //update cache
-    const villages = await this.findAll(user);
+    const villages = await this.findAll(usersConfigId);
     const villagesWithoutTarget = villages.filter((x) => x.id !== update.id);
     villagesWithoutTarget.push(update);
-    await this.cacheManager.set(`vil-${user.username}`, villagesWithoutTarget, this.cacheTTL);
+    await this.cacheManager.set(`vil-${usersConfigId}`, villagesWithoutTarget, this.cacheTTL);
 
     return update;
   }

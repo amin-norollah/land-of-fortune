@@ -1,0 +1,186 @@
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { AttackService } from './attack.service';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
+import { ThrottlerGuard } from '@nestjs/throttler';
+import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.decorator';
+import { JwtGuard } from '../auth/jwt.guard';
+import { BattleReportService } from './battleReport.service';
+import { AttackWithPeople, BodyAttackDto, CreateAttackDto } from './models/attack.dto';
+import { Attacks, BattleReports } from '@prisma/client';
+import { PeopleService } from '../people/people.service';
+import { VillageReportService } from './villageReport.service';
+import { BattleReportDetails } from './models/battleReport';
+import { TileReportService } from './tileReport.service';
+
+@ApiTags('attacks')
+@Controller('attacks')
+@UseGuards(ThrottlerGuard)
+@UseGuards(JwtGuard)
+@ApiBearerAuth()
+export class AttackController {
+  constructor(
+    private readonly peopleService: PeopleService,
+    private readonly attackService: AttackService,
+    private readonly battleReportService: BattleReportService,
+    private readonly villageReportService: VillageReportService,
+    private readonly tileReportService: TileReportService
+  ) {}
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Create new attack',
+  })
+  @ApiBody({
+    type: BodyAttackDto,
+  })
+  @Post()
+  async createNewAttack(@UserPayload() user: IUserPayload, @Body() body: BodyAttackDto): Promise<Attacks> {
+    //check if num people to attack available
+    const allPeople = await this.peopleService.findAll(+body.src.villageId);
+    for (const agent of body.agents) {
+      const peo = allPeople.data.find((x) => x.id === agent.peopleId);
+      if (peo.amount - peo.block < agent.num) {
+        throw new BadRequestException(`Not available units. pId:${peo.id} `);
+      }
+    }
+
+    //block people
+    await this.peopleService.blockPeople(
+      body.src.villageId,
+      body.agents.map((x) => {
+        return {
+          num: x.num,
+          peopleId: x.peopleId,
+        };
+      })
+    );
+
+    //calculate finish time
+    const timeSpan = this.attackService.calcAttackTimeSpan(body.src.address, body.des.address);
+    const finishAt = new Date(Date.now() + timeSpan * 1000);
+
+    //create attack
+    const attack: CreateAttackDto = {
+      finishedAt: finishAt,
+      type: body.type,
+      mapId: body.des.address.mapId,
+      coordinate: body.des.address.blockCo,
+      tileId: body.des.address.tileId,
+      srcVillageId: body.src.villageId,
+      destVillageId: body.des.villageId,
+      srcUserConfigId: body.src.userConfigId,
+      desUserConfigId: body.des.userConfigId,
+    };
+
+    return this.attackService.create(user, attack, body.agents);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Get and manage attacks',
+  })
+  @Get()
+  async getAttacks(@UserPayload() user: IUserPayload): Promise<{
+    src: AttackWithPeople[];
+    dest: Attacks[];
+  }> {
+    //get src and dest attacks
+    let src: AttackWithPeople[] = await this.attackService.findSrcAttacks(user);
+    let dest: Attacks[] = await this.attackService.findDesAttacks(user);
+
+    //update previous attacks
+    const now = new Date();
+    let removedIds: number[] = [];
+    for (const s of src) {
+      if (s.finishedAt <= now) {
+        const report =
+          s.type === 'raiding'
+            ? await this.villageReportService.reportFromAttacker(s)
+            : await this.tileReportService.report(s);
+        await this.battleReportService.create(user.configId, {
+          report,
+          mapId: s.mapId,
+          coordinate: s.coordinate,
+          tileId: s.tileId,
+          srcUserConfigId: s.srcUserConfigId,
+          desUserConfigId: s.desUserConfigId,
+        });
+        await this.attackService.remove(user, s.id);
+        removedIds.push(s.id);
+      }
+    }
+
+    //removed src based of id
+    src = src.filter((x) => !removedIds.includes(x.id));
+    removedIds = [];
+
+    //destination attacks
+    for (const d of dest) {
+      if (d.finishedAt <= now) {
+        const attack: AttackWithPeople = await this.attackService.findOne(+d.id);
+        const report = await this.villageReportService.reportFromDefender(attack);
+        await this.battleReportService.create(user.configId, {
+          report,
+          mapId: d.mapId,
+          coordinate: d.coordinate,
+          tileId: d.tileId,
+          srcUserConfigId: d.srcUserConfigId,
+          desUserConfigId: d.desUserConfigId,
+        });
+        await this.attackService.remove(user, d.id);
+        removedIds.push(d.id);
+      }
+    }
+    //removed des based of id
+    dest = dest.filter((x) => !removedIds.includes(x.id));
+
+    return { src, dest };
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Get battle reports',
+  })
+  @Get()
+  async getReports(@UserPayload() user: IUserPayload): Promise<{ src: BattleReports[]; des: BattleReports[] }> {
+    const src = await this.battleReportService.findSrc(user.configId);
+    const des = await this.battleReportService.findSrc(user.configId);
+
+    return { src, des };
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Claim battle report reward',
+  })
+  @Put('claim/:reportId')
+  async claimVillageAttack(@UserPayload() user: IUserPayload, @Param('reportId') reportId: number): Promise<void> {
+    const report: BattleReports = await this.battleReportService.findOne(user.configId, 'src', +reportId);
+
+    //guard
+    if (!report || report.claim) {
+      throw new BadRequestException('The request is not valid');
+    }
+
+    //update claim to true
+    await this.battleReportService.updateClaim(user.configId, +reportId);
+
+    //claim all rewards
+    const battleReport = JSON.parse(report.report) as BattleReportDetails;
+    if (battleReport.desVillageId) {
+      //village reward
+      await this.villageReportService.claimAttacker(user.configId, battleReport);
+    } else {
+      //tile reward
+      await this.tileReportService.claimAttacker(user.configId, battleReport);
+    }
+  }
+}

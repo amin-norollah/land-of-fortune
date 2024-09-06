@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from 'src/shared/services/config.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
-import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Coin } from '@prisma/client';
 import { GeneralService } from 'src/shared/services/general.service';
 import { FriendsService } from '../friends/friends.service';
@@ -29,47 +28,47 @@ export class CoinService {
   /**
    *
    */
-  async setCache(user: IUserPayload, coin: Coin): Promise<Coin> {
-    await this.cacheManager.del('coin-' + user.username);
-    await this.cacheManager.set('coin-' + user.username, coin, this.cacheTTL);
+  async setCache(usersConfigId: number, coin: Coin): Promise<Coin> {
+    await this.cacheManager.del(`coin-${usersConfigId}`);
+    await this.cacheManager.set(`coin-${usersConfigId}`, coin, this.cacheTTL);
     return coin;
   }
 
   /**
    *
    */
-  async resetCache(user: IUserPayload): Promise<void> {
-    await this.cacheManager.del('coin-' + user.username);
+  async resetCache(usersConfigId: number): Promise<void> {
+    await this.cacheManager.del(`coin-${usersConfigId}`);
   }
 
   /**
    *
    */
-  async findOneOrCreate(user: IUserPayload): Promise<Coin | null> {
+  async findOneOrCreate(usersConfigId: number): Promise<Coin | null> {
     //cache section
-    const cache = await this.cacheManager.get<Coin>('coin-' + user.username);
+    const cache = await this.cacheManager.get<Coin>(`coin-${usersConfigId}`);
     if (cache) return cache;
 
     //get from db
-    let coin = await this.prisma.coin.findFirst({ where: { usersId: user.id } });
+    let coin = await this.prisma.coin.findFirst({ where: { usersConfigId } });
 
     //create coin for first time
-    if (!coin) coin = await this.create(user.id);
+    if (!coin) coin = await this.create(usersConfigId);
 
     //set to cache and retrieve coin data
-    return this.setCache(user, coin);
+    return this.setCache(usersConfigId, coin);
   }
 
   /**
    *
    */
-  private async create(userId: string): Promise<Coin> {
+  private async create(usersConfigId: number): Promise<Coin> {
     const createDto: CreateCoinDto = {
       amount: 0,
       rate: 50,
       extra: 0,
       updatedAt: new Date(),
-      usersId: userId,
+      usersConfigId: usersConfigId,
     };
     return this.prisma.coin.create({
       data: createDto,
@@ -79,50 +78,50 @@ export class CoinService {
   /**
    *
    */
-  async updateRates(user: IUserPayload, extraRate: number): Promise<Coin> {
+  async updateRates(usersConfigId: number, extraRate: number): Promise<Coin> {
     const now = new Date();
 
-    const coin = await this.findOneOrCreate(user);
+    const coin = await this.findOneOrCreate(usersConfigId);
 
     //calculate coin and friends rate(extra field)
     const newAmount = this.calculateNewAmount(coin, now, undefined, true);
-    const newExtra = await this.friendsService.findTotalRewards(user);
+    const newExtra = await this.friendsService.findTotalRewards(usersConfigId);
 
     //update only then new amount changed
     const newCoin = await this.prisma.coin.update({
-      where: { usersId: user.id },
+      where: { usersConfigId },
       data: { updatedAt: now, amount: newAmount, rate: { increment: extraRate }, extra: newExtra },
     });
 
-    return await this.setCache(user, newCoin);
+    return await this.setCache(usersConfigId, newCoin);
   }
 
   /*
    *
    */
-  async claimCoins(user: IUserPayload): Promise<Coin> {
+  async claimCoins(usersConfigId: number): Promise<Coin> {
     const now = new Date();
 
-    const coin = await this.findOneOrCreate(user);
+    const coin = await this.findOneOrCreate(usersConfigId);
 
     //calculate coin and friends rate(extra field)
     const newAmount = this.calculateNewAmount(coin, now, undefined, true);
-    const newExtra = await this.friendsService.findTotalRewards(user);
+    const newExtra = await this.friendsService.findTotalRewards(usersConfigId);
 
     //update only then new amount changed
     const newCoin = await this.prisma.coin.update({
-      where: { usersId: user.id },
+      where: { usersConfigId },
       data: { updatedAt: now, amount: newAmount, extra: newExtra },
     });
 
-    return await this.setCache(user, newCoin);
+    return await this.setCache(usersConfigId, newCoin);
   }
 
   /*
    *
    */
-  async updateAmount(user: IUserPayload, action: 'add' | 'sub', amount: number): Promise<Coin> {
-    const coin = await this.findOneOrCreate(user);
+  async updateAmount(usersConfigId: number, action: 'add' | 'sub', amount: number): Promise<Coin> {
+    const coin = await this.findOneOrCreate(usersConfigId);
 
     //calculate coin and friends rate(extra field)
     const newAmount = this.calculateNewAmount(
@@ -137,11 +136,11 @@ export class CoinService {
 
     //update only then new amount changed
     const newCoin = await this.prisma.coin.update({
-      where: { usersId: user.id },
+      where: { usersConfigId },
       data: { amount: newAmount },
     });
 
-    return await this.setCache(user, newCoin);
+    return await this.setCache(usersConfigId, newCoin);
   }
 
   /**

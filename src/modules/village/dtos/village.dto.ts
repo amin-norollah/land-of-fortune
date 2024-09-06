@@ -14,7 +14,7 @@ export class CreateVillageDto {
   traps: number;
   peopleRate: number;
   maxPeople: number;
-  usersId: string;
+  usersConfigId: number;
 }
 
 export class InputCreateVillageDto {
@@ -48,7 +48,7 @@ export class VillageWithPeople {
   peopleRate: number;
   maxPeople: number;
   createdAt: Date;
-  usersId: string;
+  usersConfigId: number;
   people: People[];
 }
 
@@ -65,7 +65,7 @@ export class VillageWithBuildingAndPeople {
   peopleRate: number;
   maxPeople: number;
   createdAt: Date;
-  usersId: string;
+  usersConfigId: number;
   buildings: BuildingsWithUpdateRequests[];
   people: People[];
 }

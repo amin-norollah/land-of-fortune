@@ -3,7 +3,7 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { MapTileUpgradeBenefits } from './models/mapTileUpgradeTypes.model';
-import { MapTileUpgradeTypes } from 'src/shared/types/mapTypes.type';
+import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 
 @Injectable()
 export class MapTileUpgradeBenefitsService {
@@ -36,11 +36,12 @@ export class MapTileUpgradeBenefitsService {
     benefits = (await this.prisma.mapTileUpgradeBenefits.findMany()).map((x) => {
       return {
         id: x.id,
-        name: x.name as MapTileUpgradeTypes,
+        name: x.name as MapConquerTypes,
         time: x.time,
         factor: x.factor,
         min: x.min,
         price: x.price,
+        defense: x.defense,
       } as MapTileUpgradeBenefits;
     });
     await this.cacheManager.set('map-tub', benefits, this.cacheTTL);

@@ -5,8 +5,7 @@ import { CacheModule } from '../cache/cache.module';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from 'src/shared/services/config.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { VillageAttackService } from './villageAttack.service';
-import { BattleReportService } from './battleReport.service';
+import { BattleReportService } from '../attack/battleReport.service';
 import { UsersService } from '../users/user.service';
 import { UsersScoreService } from '../users/userScores.service';
 import { ResourceService } from '../resource/resource.service';
@@ -34,7 +33,6 @@ import { VillageNameService } from './villageName.service';
     BattleReportService,
     VillageService,
     VillageNameService,
-    VillageAttackService,
     BuildingsService,
     PrismaService,
     JwtService,

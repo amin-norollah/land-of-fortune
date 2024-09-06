@@ -15,5 +15,8 @@
     ],
     "watchAssets": true,
     "deleteOutDir": true
+  },
+  "generateOptions": {
+    "spec": false
   }
 }

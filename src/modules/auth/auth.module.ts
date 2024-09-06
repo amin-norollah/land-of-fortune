@@ -7,6 +7,7 @@ import { UsersService } from '../users/user.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { JwtGuard } from './jwt.guard';
 import { CacheModule } from '../cache/cache.module';
+import { UsersConfigService } from '../users/userConfig.service';
 
 @Module({
   imports: [
@@ -18,6 +19,6 @@ import { CacheModule } from '../cache/cache.module';
   ],
   exports: [JwtModule],
   controllers: [AuthController],
-  providers: [AuthService, ConfigService, UsersService, PrismaService, JwtGuard],
+  providers: [AuthService, ConfigService, UsersService, UsersConfigService, PrismaService, JwtGuard],
 })
 export class AuthModule {}

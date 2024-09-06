@@ -6,6 +6,7 @@ import { MapBlocksService } from './mapBlocks.service';
 import { IUpdateMap, MapBlocksWithDecodedTiles, MapCoordinate } from './models/map.model';
 import { Maps, UsersConfig, Villages } from '@prisma/client';
 import { MapExtraConquerData, MapExtraData } from './models/mapTileData.model';
+import { IMapAddress } from './models/mapAddress.model';
 @Injectable()
 export class MapService {
   cacheTTL: number = 30000;
@@ -148,28 +149,26 @@ export class MapService {
   /**
    *
    */
-  async addNewVillage(
-    mapId: number,
-    coordinate: string,
-    tileId: number,
-    village: Villages,
-    userConfig: UsersConfig
-  ): Promise<MapExtraData | null> {
+  async addNewVillage(address: IMapAddress, village: Villages, userConfig: UsersConfig): Promise<MapExtraData | null> {
     //fetch related block
-    const block = (await this.mapBlocksService.getBlock(mapId, coordinate, 'decoded')) as MapBlocksWithDecodedTiles;
+    const block = (await this.mapBlocksService.getBlock(
+      address.mapId,
+      address.blockCo,
+      'decoded'
+    )) as MapBlocksWithDecodedTiles;
 
-    if (!block || tileId < 0 || tileId > 35) {
+    if (!block || address.tileId < 0 || address.tileId > 35) {
       return null;
     }
 
     //add village
-    let tile = block.tiles.find((x) => x.id === tileId);
+    let tile = block.tiles.find((x) => x.id === address.tileId);
     if (tile) {
       const previousExtra: MapExtraData = JSON.parse(JSON.stringify(tile.extra));
       tile = this.mapBlocksService.generateVillageTile(tile.id, userConfig, village);
 
       //update the tile with village data (and renew cache)
-      await this.mapBlocksService.updateBlockTiles(mapId, coordinate, block.tiles);
+      await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, block.tiles);
 
       //send back resource data for this tile to use in creating new village
       return previousExtra;
@@ -179,28 +178,26 @@ export class MapService {
   /**
    *
    */
-  async conquerTile(
-    mapId: number,
-    coordinate: string,
-    tileId: number,
-    userConfigId: number,
-    color: string
-  ): Promise<MapExtraConquerData | null> {
+  async conquerTile(address: IMapAddress, userConfigId: number, color: string): Promise<MapExtraConquerData | null> {
     //fetch related block
-    const block = (await this.mapBlocksService.getBlock(mapId, coordinate, 'decoded')) as MapBlocksWithDecodedTiles;
+    const block = (await this.mapBlocksService.getBlock(
+      address.mapId,
+      address.blockCo,
+      'decoded'
+    )) as MapBlocksWithDecodedTiles;
 
-    if (!block || tileId < 0 || tileId > 35) {
+    if (!block || address.tileId < 0 || address.tileId > 35) {
       return null;
     }
 
     //add village
-    const tile = block.tiles.find((x) => x.id === tileId);
+    const tile = block.tiles.find((x) => x.id === address.tileId);
     if (tile) {
       const previousConquer: MapExtraConquerData = JSON.parse(JSON.stringify(tile.extra.conquer));
       tile.extra.conquer = { color: color, userConfigId: userConfigId } as MapExtraConquerData;
 
       //update the tile with village data (and renew cache)
-      await this.mapBlocksService.updateBlockTiles(mapId, coordinate, block.tiles);
+      await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, block.tiles);
 
       //send back last conquer data
       return previousConquer;
@@ -248,16 +245,20 @@ export class MapService {
   /**
    *
    */
-  async validateTileForAddVillage(mapId: number, coordinate: string, tileId: number) {
+  async validateTileForAddVillage(address: IMapAddress) {
     //fetch related block
-    const block = (await this.mapBlocksService.getBlock(mapId, coordinate, 'decoded')) as MapBlocksWithDecodedTiles;
+    const block = (await this.mapBlocksService.getBlock(
+      address.mapId,
+      address.blockCo,
+      'decoded'
+    )) as MapBlocksWithDecodedTiles;
 
-    if (!block || tileId < 0 || tileId > 35) {
+    if (!block || address.tileId < 0 || address.tileId > 35) {
       return false;
     }
 
     //validate
-    const tile = block.tiles.find((x) => x.id === tileId);
+    const tile = block.tiles.find((x) => x.id === address.tileId);
 
     const notAllowedTileCodes = ['mo', 'se', 'vi', 'ci', 'de', 'no'];
     return !notAllowedTileCodes.some((code) => tile.code.startsWith(code));

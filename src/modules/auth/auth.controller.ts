@@ -15,6 +15,8 @@ import { UsersService } from '../users/user.service';
 import { CreateUserDto } from '../users/dtos/user.dto';
 import { Users } from '@prisma/client';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { UsersConfigService } from '../users/userConfig.service';
+import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -22,6 +24,7 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 export class AuthController {
   constructor(
     private readonly userService: UsersService,
+    private readonly userConfigService: UsersConfigService,
     private readonly authService: AuthService
   ) {}
 
@@ -60,8 +63,18 @@ export class AuthController {
       throw new BadRequestException(`The user's access privileges have been revoked due to a policy violation.`);
     }
 
+    //get user config
+    const userConfig = isNewUser
+      ? undefined
+      : await this.userConfigService.findByUserId({
+          id: user.id,
+          username: user.username,
+          configId: 0, //not used
+          lang: 'en', //not used
+        });
+
     //generate access and refresh tokens
-    const accessToken = await this.authService.generateJwtToken(user);
+    const accessToken = await this.authService.generateJwtToken(user, userConfig);
     const refreshToken = await this.authService.generateRefreshTokens(user);
     return { new: isNewUser, accessToken, refreshToken };
   }
@@ -92,8 +105,16 @@ export class AuthController {
         throw new UnauthorizedException();
       }
 
+      //get user config
+      const userConfig = await this.userConfigService.findByUserId({
+        id: user.id,
+        username: user.username,
+        configId: 0, //not used
+        lang: 'en', //not used
+      } as IUserPayload);
+
       //generate new access token
-      const accessToken = await this.authService.generateJwtToken(user);
+      const accessToken = await this.authService.generateJwtToken(user, userConfig);
       return { accessToken };
     } catch (error) {
       throw new UnauthorizedException(error.message);

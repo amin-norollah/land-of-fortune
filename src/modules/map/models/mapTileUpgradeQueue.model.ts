@@ -2,7 +2,7 @@ export class CreateTileUpgradeDto {
   mapId: number;
   coordinate: string;
   tileId: number;
-  userId: string;
+  userConfigId: number;
   type: string;
   finishAt: Date;
   benefitsId: number;

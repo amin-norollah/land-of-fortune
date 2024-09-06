@@ -2,7 +2,7 @@ export class CreateUserScoresDto {
   rank: number;
   attack: number;
   defense: number;
-  usersId: string;
+  usersConfigId: number;
 }
 
 export class UpdateUserScoresDto {

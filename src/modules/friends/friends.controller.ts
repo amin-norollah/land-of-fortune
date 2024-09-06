@@ -27,18 +27,18 @@ export class FriendsController {
   @Get()
   async getFriends(@UserPayload() user: IUserPayload): Promise<GetFriendRefDto[]> {
     // if the data was on cache, return it
-    const cache = await this.friendsService.getCache(user);
+    const cache = await this.friendsService.getCache(user.configId);
     if (cache) {
       return cache;
     }
 
     // if data is not on cache, we should calculate it
     // find all friends
-    const friends = await this.friendsService.findAllReferences(user);
+    const friends = await this.friendsService.findAllReferences(user.configId);
 
     // update their rates
     for (const friend of friends) {
-      const coin = await this.coinService.findOneOrCreate({ id: friend.users.id, username: friend.users.username });
+      const coin = await this.coinService.findOneOrCreate(friend.usersConfig.id);
 
       // calculate reward
       const newRate = this.friendsService.calculateReward(coin.rate);
@@ -57,7 +57,7 @@ export class FriendsController {
       } as GetFriendRefDto;
     });
 
-    await this.friendsService.setCache(user, newData);
+    await this.friendsService.setCache(user.configId, newData);
 
     return newData;
   }
@@ -71,13 +71,13 @@ export class FriendsController {
   @ApiQuery({
     name: 'ref',
     required: true,
-    description: 'The ID of the reference user',
+    description: 'The config ID the reference user',
   })
   @Post('/reference')
   @HttpCode(204)
   async createNewFriend(@UserPayload() user: IUserPayload, @Query() query) {
     //get reference if any
-    const reference = await this.friendsService.findOne(user, query.ref);
+    const reference = await this.friendsService.findOne(user.configId, query.ref);
 
     if (reference) {
       throw new BadRequestException('Reference already assigned.');
@@ -86,8 +86,8 @@ export class FriendsController {
     const dto = {
       rate: 1,
 
-      usersId: user.id,
-      refUsersId: query.ref,
+      usersConfigId: user.configId,
+      refUsersConfigId: query.ref,
     } as CreateFriendRefDto;
     this.friendsService.create(dto);
 

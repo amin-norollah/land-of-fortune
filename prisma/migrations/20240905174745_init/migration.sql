@@ -1,3 +1,9 @@
+-- CreateEnum
+CREATE TYPE "MapTileUpgradeTypes" AS ENUM ('forestry', 'mining', 'agriculture', 'fishing', 'outpost_1', 'outpost_2', 'outpost_3', 'outpost_4');
+
+-- CreateEnum
+CREATE TYPE "AttackType" AS ENUM ('capture', 'destroy', 'raiding');
+
 -- CreateTable
 CREATE TABLE "Users" (
     "id" TEXT NOT NULL,
@@ -34,7 +40,7 @@ CREATE TABLE "Scores" (
     "rank" INTEGER NOT NULL,
     "attack" INTEGER NOT NULL,
     "defense" INTEGER NOT NULL,
-    "usersId" TEXT NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "Scores_pkey" PRIMARY KEY ("id")
 );
@@ -43,8 +49,8 @@ CREATE TABLE "Scores" (
 CREATE TABLE "Friends" (
     "id" SERIAL NOT NULL,
     "rate" INTEGER NOT NULL,
-    "usersId" TEXT NOT NULL,
-    "refUsersId" TEXT NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
+    "refUsersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "Friends_pkey" PRIMARY KEY ("id")
 );
@@ -56,7 +62,7 @@ CREATE TABLE "Coin" (
     "rate" DOUBLE PRECISION NOT NULL,
     "extra" DOUBLE PRECISION NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
-    "usersId" TEXT NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "Coin_pkey" PRIMARY KEY ("id")
 );
@@ -69,8 +75,8 @@ CREATE TABLE "Resource" (
     "maximum" INTEGER NOT NULL,
     "price" DOUBLE PRECISION NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
-    "usersId" TEXT NOT NULL,
     "resourceTypesId" INTEGER NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "Resource_pkey" PRIMARY KEY ("id")
 );
@@ -103,6 +109,7 @@ CREATE TABLE "UserTasks" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "usersId" TEXT NOT NULL,
     "tasksId" INTEGER NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "UserTasks_pkey" PRIMARY KEY ("id")
 );
@@ -121,33 +128,9 @@ CREATE TABLE "Villages" (
     "peopleRate" INTEGER NOT NULL,
     "maxPeople" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "usersId" TEXT NOT NULL,
+    "usersConfigId" INTEGER,
 
     CONSTRAINT "Villages_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "VillageAttacks" (
-    "id" SERIAL NOT NULL,
-    "time" TIMESTAMP(3) NOT NULL,
-    "createAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "claim" BOOLEAN NOT NULL,
-    "report" TEXT NOT NULL,
-    "srcVillageId" INTEGER NOT NULL,
-    "destVillageId" INTEGER NOT NULL,
-
-    CONSTRAINT "VillageAttacks_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "VillagePeopleAttack" (
-    "id" SERIAL NOT NULL,
-    "num" INTEGER NOT NULL,
-    "peopleId" INTEGER NOT NULL,
-    "villageAttackId" INTEGER NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "VillagePeopleAttack_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -260,7 +243,7 @@ CREATE TABLE "Countries" (
     "level" INTEGER NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "ownerId" TEXT NOT NULL,
+    "ownerId" INTEGER NOT NULL,
 
     CONSTRAINT "Countries_pkey" PRIMARY KEY ("id")
 );
@@ -269,7 +252,7 @@ CREATE TABLE "Countries" (
 CREATE TABLE "CountryUsers" (
     "id" SERIAL NOT NULL,
     "countryId" INTEGER NOT NULL,
-    "userId" TEXT NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "CountryUsers_pkey" PRIMARY KEY ("id")
 );
@@ -302,7 +285,7 @@ CREATE TABLE "MapTileUpgradeQueue" (
     "mapId" INTEGER NOT NULL,
     "coordinate" TEXT NOT NULL,
     "tileId" INTEGER NOT NULL,
-    "userId" TEXT NOT NULL,
+    "userConfigId" INTEGER NOT NULL,
     "type" TEXT NOT NULL,
     "finishAt" TIMESTAMP(3) NOT NULL,
     "benefitsId" INTEGER NOT NULL,
@@ -313,13 +296,56 @@ CREATE TABLE "MapTileUpgradeQueue" (
 -- CreateTable
 CREATE TABLE "MapTileUpgradeBenefits" (
     "id" SERIAL NOT NULL,
-    "name" TEXT NOT NULL,
+    "name" "MapTileUpgradeTypes" NOT NULL,
     "factor" DOUBLE PRECISION NOT NULL,
     "min" INTEGER NOT NULL,
     "price" INTEGER NOT NULL,
     "time" INTEGER NOT NULL,
+    "defense" INTEGER NOT NULL,
 
     CONSTRAINT "MapTileUpgradeBenefits_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Attacks" (
+    "id" SERIAL NOT NULL,
+    "finishedAt" TIMESTAMP(3) NOT NULL,
+    "createAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "type" "AttackType" NOT NULL,
+    "mapId" INTEGER NOT NULL,
+    "coordinate" TEXT NOT NULL,
+    "tileId" INTEGER NOT NULL,
+    "srcVillageId" INTEGER NOT NULL,
+    "destVillageId" INTEGER,
+    "srcUserConfigId" INTEGER NOT NULL,
+    "desUserConfigId" INTEGER NOT NULL,
+
+    CONSTRAINT "Attacks_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AttackPeople" (
+    "id" SERIAL NOT NULL,
+    "num" INTEGER NOT NULL,
+    "peopleId" INTEGER NOT NULL,
+    "villageAttackId" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "AttackPeople_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "BattleReports" (
+    "id" SERIAL NOT NULL,
+    "claim" BOOLEAN NOT NULL,
+    "report" TEXT NOT NULL,
+    "mapId" INTEGER NOT NULL,
+    "coordinate" TEXT NOT NULL,
+    "tileId" INTEGER NOT NULL,
+    "srcUserConfigId" INTEGER NOT NULL,
+    "desUserConfigId" INTEGER NOT NULL,
+
+    CONSTRAINT "BattleReports_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -332,7 +358,7 @@ CREATE TABLE "Royals" (
     "age" INTEGER NOT NULL,
     "honors" INTEGER NOT NULL,
     "block" BOOLEAN NOT NULL,
-    "userId" TEXT NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
     "fatherId" INTEGER,
     "motherId" INTEGER,
 
@@ -353,10 +379,16 @@ CREATE TABLE "RoyalUpdates" (
 CREATE UNIQUE INDEX "UsersConfig_usersId_key" ON "UsersConfig"("usersId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Scores_usersId_key" ON "Scores"("usersId");
+CREATE UNIQUE INDEX "Scores_usersConfigId_key" ON "Scores"("usersConfigId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Coin_usersId_key" ON "Coin"("usersId");
+CREATE UNIQUE INDEX "Friends_usersConfigId_key" ON "Friends"("usersConfigId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Friends_refUsersConfigId_key" ON "Friends"("refUsersConfigId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Coin_usersConfigId_key" ON "Coin"("usersConfigId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "PeopleQueue_peopleId_key" ON "PeopleQueue"("peopleId");
@@ -377,43 +409,31 @@ CREATE UNIQUE INDEX "RoyalUpdates_royalId_key" ON "RoyalUpdates"("royalId");
 ALTER TABLE "UsersConfig" ADD CONSTRAINT "UsersConfig_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Scores" ADD CONSTRAINT "Scores_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Scores" ADD CONSTRAINT "Scores_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Friends" ADD CONSTRAINT "Friends_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Friends" ADD CONSTRAINT "Friends_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Friends" ADD CONSTRAINT "Friends_refUsersId_fkey" FOREIGN KEY ("refUsersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Friends" ADD CONSTRAINT "Friends_refUsersConfigId_fkey" FOREIGN KEY ("refUsersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Coin" ADD CONSTRAINT "Coin_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "Resource" ADD CONSTRAINT "Resource_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Coin" ADD CONSTRAINT "Coin_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Resource" ADD CONSTRAINT "Resource_resourceTypesId_fkey" FOREIGN KEY ("resourceTypesId") REFERENCES "ResourceTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserTasks" ADD CONSTRAINT "UserTasks_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Resource" ADD CONSTRAINT "Resource_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "UserTasks" ADD CONSTRAINT "UserTasks_tasksId_fkey" FOREIGN KEY ("tasksId") REFERENCES "Tasks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Villages" ADD CONSTRAINT "Villages_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserTasks" ADD CONSTRAINT "UserTasks_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "VillageAttacks" ADD CONSTRAINT "VillageAttacks_srcVillageId_fkey" FOREIGN KEY ("srcVillageId") REFERENCES "Villages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "VillageAttacks" ADD CONSTRAINT "VillageAttacks_destVillageId_fkey" FOREIGN KEY ("destVillageId") REFERENCES "Villages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "VillagePeopleAttack" ADD CONSTRAINT "VillagePeopleAttack_peopleId_fkey" FOREIGN KEY ("peopleId") REFERENCES "People"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "VillagePeopleAttack" ADD CONSTRAINT "VillagePeopleAttack_villageAttackId_fkey" FOREIGN KEY ("villageAttackId") REFERENCES "VillageAttacks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Villages" ADD CONSTRAINT "Villages_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "People" ADD CONSTRAINT "People_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -467,13 +487,13 @@ ALTER TABLE "BuildingGifts" ADD CONSTRAINT "BuildingGifts_resourceTypesId_fkey" 
 ALTER TABLE "BuildingGifts" ADD CONSTRAINT "BuildingGifts_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Countries" ADD CONSTRAINT "Countries_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Countries" ADD CONSTRAINT "Countries_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "CountryUsers" ADD CONSTRAINT "CountryUsers_countryId_fkey" FOREIGN KEY ("countryId") REFERENCES "Countries"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "CountryUsers" ADD CONSTRAINT "CountryUsers_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "CountryUsers" ADD CONSTRAINT "CountryUsers_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "MapBlocks" ADD CONSTRAINT "MapBlocks_mapId_fkey" FOREIGN KEY ("mapId") REFERENCES "Maps"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -482,7 +502,31 @@ ALTER TABLE "MapBlocks" ADD CONSTRAINT "MapBlocks_mapId_fkey" FOREIGN KEY ("mapI
 ALTER TABLE "MapTileUpgradeQueue" ADD CONSTRAINT "MapTileUpgradeQueue_benefitsId_fkey" FOREIGN KEY ("benefitsId") REFERENCES "MapTileUpgradeBenefits"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Royals" ADD CONSTRAINT "Royals_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Attacks" ADD CONSTRAINT "Attacks_srcVillageId_fkey" FOREIGN KEY ("srcVillageId") REFERENCES "Villages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Attacks" ADD CONSTRAINT "Attacks_destVillageId_fkey" FOREIGN KEY ("destVillageId") REFERENCES "Villages"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Attacks" ADD CONSTRAINT "Attacks_srcUserConfigId_fkey" FOREIGN KEY ("srcUserConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Attacks" ADD CONSTRAINT "Attacks_desUserConfigId_fkey" FOREIGN KEY ("desUserConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AttackPeople" ADD CONSTRAINT "AttackPeople_peopleId_fkey" FOREIGN KEY ("peopleId") REFERENCES "People"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AttackPeople" ADD CONSTRAINT "AttackPeople_villageAttackId_fkey" FOREIGN KEY ("villageAttackId") REFERENCES "Attacks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "BattleReports" ADD CONSTRAINT "BattleReports_srcUserConfigId_fkey" FOREIGN KEY ("srcUserConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "BattleReports" ADD CONSTRAINT "BattleReports_desUserConfigId_fkey" FOREIGN KEY ("desUserConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Royals" ADD CONSTRAINT "Royals_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "RoyalUpdates" ADD CONSTRAINT "RoyalUpdates_royalId_fkey" FOREIGN KEY ("royalId") REFERENCES "Royals"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

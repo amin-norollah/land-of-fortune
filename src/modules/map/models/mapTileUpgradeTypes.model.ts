@@ -1,10 +1,15 @@
-import { MapTileUpgradeTypes } from 'src/shared/types/mapTypes.type';
+import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 
 export class MapTileUpgradeBenefits {
   id: number;
-  name: MapTileUpgradeTypes;
+  name: MapConquerTypes;
   factor: number;
   min: number;
   price: number;
   time: number;
+  defense: number;
+
+  constructor() {
+    this.factor = 1;
+  }
 }

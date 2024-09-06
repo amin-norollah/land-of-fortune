@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsNumber, Min } from 'class-validator';
-import { MapBlocksWithDecodedTiles, MapConquerTypes } from './map.model';
+import { MapBlocksWithDecodedTiles } from './map.model';
+import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 
 export class CreateNewConquerTile {
   @ApiProperty()

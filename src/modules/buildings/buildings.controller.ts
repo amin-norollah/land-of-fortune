@@ -44,7 +44,7 @@ export class BuildingsController {
     @Body() body: CreateBuildingUpdateDto
   ): Promise<BuildingUpdate> {
     //check if user has access to village
-    const village = await this.villageService.findOne(user, body.vilId);
+    const village = await this.villageService.findOne(user.configId, body.vilId);
     if (!village) {
       throw new BadRequestException('The requested village does not belong to the user.');
     }
@@ -64,8 +64,8 @@ export class BuildingsController {
 
     //check if user has enough resource for request
     //and calculate correct values to used for upgrade
-    const userResources = (await this.resourceService.findAll(user)).data;
-    const userCoin = await this.coinService.findOneOrCreate(user);
+    const userResources = (await this.resourceService.findAll(user.configId)).data;
+    const userCoin = await this.coinService.findOneOrCreate(user.configId);
     const villagePeople = (await this.peopleService.findAll(body.vilId)).data;
 
     for (const req of buildingReqs) {
@@ -94,11 +94,11 @@ export class BuildingsController {
     }
 
     //reduce coins
-    await this.coinService.updateAmount(user, 'sub', buildingReqs.find((x) => x.type === 'coin').value);
+    await this.coinService.updateAmount(user.configId, 'sub', buildingReqs.find((x) => x.type === 'coin').value);
 
     //reduce resources
     await this.resourceService.useForBuildingOrPeople(
-      user,
+      user.configId,
       buildingReqs
         .filter((x) => x.type === 'resource')
         .map((x) => {
@@ -180,14 +180,14 @@ export class BuildingsController {
     await this.buildingsService.completeUpdateRequest(vilId, building.id, building.buildingUpdate.id);
 
     //clear user villages from cache to get it again
-    this.villageService.removeUserVillageFromCache(user);
+    this.villageService.removeUserVillageFromCache(user.configId);
 
     //apply gifts
     //coin
     const coinExtraRate = gifts.find((x) => x.type === 'coin')?.value;
 
     if (coinExtraRate) {
-      await this.coinService.updateRates(user, this.getReqValue(coinExtraRate, building.level));
+      await this.coinService.updateRates(user.configId, this.getReqValue(coinExtraRate, building.level));
     }
 
     //resources and max resources
@@ -213,13 +213,13 @@ export class BuildingsController {
       }, []);
 
     if (resourceGiftsAndMaxResources.length > 0) {
-      await this.resourceService.updateRatesAndMax(user, resourceGiftsAndMaxResources);
+      await this.resourceService.updateRatesAndMax(user.configId, resourceGiftsAndMaxResources);
     }
 
     //people
     const peopleGifts = gifts.find((x) => x.type === 'people');
     if (peopleGifts) {
-      await this.villageService.updateOne(user, building.villageId, {
+      await this.villageService.updateOne(user.configId, building.villageId, {
         peopleRate: peopleGifts.value,
       });
     }
@@ -227,21 +227,21 @@ export class BuildingsController {
     //village defense
     const defenseExtraRate = gifts.find((x) => x.type === 'defense')?.value;
     if (defenseExtraRate)
-      await this.villageService.updateOne(user, vilId, {
+      await this.villageService.updateOne(user.configId, vilId, {
         defense: this.getReqValue(defenseExtraRate, building.level),
       });
 
     //village traps
     const trapsExtraRate = gifts.find((x) => x.type === 'traps')?.value;
     if (trapsExtraRate)
-      await this.villageService.updateOne(user, vilId, {
+      await this.villageService.updateOne(user.configId, vilId, {
         traps: this.getReqValue(trapsExtraRate, building.level),
       });
 
     //village max people
     const maxPeopleExtraRate = gifts.find((x) => x.type === 'maxPeople')?.value;
     if (maxPeopleExtraRate)
-      await this.villageService.updateOne(user, vilId, {
+      await this.villageService.updateOne(user.configId, vilId, {
         maxPeople: this.getReqValue(maxPeopleExtraRate, building.level),
       });
   }

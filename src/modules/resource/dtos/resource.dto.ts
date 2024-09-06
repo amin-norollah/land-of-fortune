@@ -6,7 +6,7 @@ export class CreateResourceDto {
   rate: number;
   maximum: number;
   updatedAt: Date;
-  usersId: string;
+  usersConfigId: number;
 }
 
 export class CreateTradeDto {

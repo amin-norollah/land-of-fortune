@@ -4,7 +4,7 @@ import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
 
 import { People, PeopleQueue } from '@prisma/client';
-import { CapturedPerson } from '../village/dtos/battleReport';
+import { CapturedPerson } from '../attack/models/battleReport';
 import { PeopleTypesService } from './peopleTypes.service';
 import { GeneralService } from 'src/shared/services/general.service';
 import { PeopleQueueService } from './peopleQueue.service';
@@ -57,6 +57,14 @@ export class PeopleService {
     const type = await this.peopleTypesService.findOne({ peopleName: 'settler' });
     const people = await this.findAll(vilId);
     return people.data.find((x) => x.peopleTypesId === type.id);
+  }
+
+  /**
+   *
+   */
+  async findAndFilter(vilId: number, peopleIds: number[]): Promise<People[]> {
+    const people = await this.findAll(vilId);
+    return people.data.filter((x) => peopleIds.includes(x.id));
   }
 
   /**

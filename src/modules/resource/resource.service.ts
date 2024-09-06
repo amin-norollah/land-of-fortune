@@ -2,12 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from 'src/shared/services/config.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
-import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Prisma, Resource } from '@prisma/client';
 import { GeneralService } from 'src/shared/services/general.service';
 import { ResourceTypesService } from './resourceTypes.service';
 import { ResourceFixTypes } from 'src/shared/types/resourceTypes.type';
-import { LootItem } from '../village/dtos/battleReport';
+import { LootItem } from '../attack/models/battleReport';
 
 @Injectable()
 export class ResourceService {
@@ -28,28 +27,31 @@ export class ResourceService {
   /**
    *
    */
-  async setCache(user: IUserPayload, resources: Resource[]): Promise<void> {
-    await this.cacheManager.del('re-' + user.username);
-    await this.cacheManager.set('re-' + user.username, resources, this.cacheTTL);
+  async setCache(usersConfigId: number, resources: Resource[]): Promise<void> {
+    await this.cacheManager.del(`res-${usersConfigId}`);
+    await this.cacheManager.set(`res-${usersConfigId}`, resources, this.cacheTTL);
   }
 
   /**
    *
    */
-  async resetCache(user: IUserPayload): Promise<void> {
-    await this.cacheManager.del('re-' + user.username);
+  async resetCache(usersConfigId: number): Promise<void> {
+    await this.cacheManager.del(`res-${usersConfigId}`);
   }
 
   /**
    *
    */
-  async findOneByResourceId(user: IUserPayload, resourceId: number): Promise<{ type: 'cache' | 'db'; data: Resource }> {
-    const cache = await this.cacheManager.get('re-' + user.username);
+  async findOneByResourceId(
+    usersConfigId: number,
+    resourceId: number
+  ): Promise<{ type: 'cache' | 'db'; data: Resource }> {
+    const cache = await this.cacheManager.get(`res-${usersConfigId}`);
 
     let resource: Resource;
     if (!cache) {
       resource = await this.prisma.resource.findFirst({
-        where: { id: resourceId, usersId: user.id },
+        where: { id: resourceId, usersConfigId },
       });
       return { type: 'db', data: resource };
     } else {
@@ -62,15 +64,15 @@ export class ResourceService {
    *
    */
   async findOneByResourceTypeId(
-    user: IUserPayload,
+    usersConfigId: number,
     resourceTypeId: number
   ): Promise<{ type: 'cache' | 'db'; data: Resource }> {
-    const cache = await this.cacheManager.get('re-' + user.username);
+    const cache = await this.cacheManager.get(`res-${usersConfigId}`);
 
     let resource: Resource;
     if (!cache) {
       resource = await this.prisma.resource.findFirst({
-        where: { usersId: user.id, resourceTypesId: resourceTypeId },
+        where: { usersConfigId, resourceTypesId: resourceTypeId },
       });
       return { type: 'db', data: resource };
     } else {
@@ -83,17 +85,17 @@ export class ResourceService {
    *
    */
   async findOneByResourceTypeName(
-    user: IUserPayload,
+    usersConfigId: number,
     resourceTypeName: ResourceFixTypes
   ): Promise<{ type: 'cache' | 'db'; data: Resource }> {
-    const cache = await this.cacheManager.get('re-' + user.username);
+    const cache = await this.cacheManager.get(`res-${usersConfigId}`);
 
     const resourceType = (await this.resourceTypesService.findAll()).find((x) => x.name === resourceTypeName);
 
     let resource: Resource;
     if (!cache) {
       resource = await this.prisma.resource.findFirst({
-        where: { usersId: user.id, resourceTypesId: resourceType.id },
+        where: { usersConfigId, resourceTypesId: resourceType.id },
       });
       return { type: 'db', data: resource };
     } else {
@@ -105,22 +107,22 @@ export class ResourceService {
   /**
    *
    */
-  async findOneAndUpdate(user: IUserPayload, resourceTypeId: number): Promise<Resource> {
-    const resource = await this.findOneByResourceTypeId(user, resourceTypeId);
+  async findOneAndUpdate(usersConfigId: number, resourceTypeId: number): Promise<Resource> {
+    const resource = await this.findOneByResourceTypeId(usersConfigId, resourceTypeId);
 
     //update resource until now
-    return this.updateOne(user, resource.data);
+    return this.updateOne(usersConfigId, resource.data);
   }
 
   /**
    *
    */
-  async findAll(user: IUserPayload): Promise<{ type: 'cache' | 'db'; data: Resource[] }> {
+  async findAll(usersConfigId: number): Promise<{ type: 'cache' | 'db'; data: Resource[] }> {
     //cache section
-    const cache = await this.cacheManager.get('re-' + user.username);
+    const cache = await this.cacheManager.get(`res-${usersConfigId}`);
     if (cache) return { type: 'cache', data: cache as Resource[] };
 
-    const resource = await this.prisma.resource.findMany({ where: { usersId: user.id } });
+    const resource = await this.prisma.resource.findMany({ where: { usersConfigId } });
 
     return { type: 'db', data: resource.sort((a, b) => a.resourceTypesId - b.resourceTypesId) };
   }
@@ -139,14 +141,14 @@ export class ResourceService {
    *
    */
   async updateRatesAndMax(
-    user: IUserPayload,
+    usersConfigId: number,
     resource: { id?: number; typeId?: number; rate: number; max: number }[]
   ): Promise<void> {
     // update parallel
     await Promise.all(
       resource.map(async (res) => {
         await this.prisma.resource.update({
-          where: { id: res.id, resourceTypesId: res.typeId, usersId: user.id },
+          where: { id: res.id, resourceTypesId: res.typeId, usersConfigId },
           data: {
             rate: res.rate ? { increment: res.rate } : undefined,
             maximum: res.max ? { increment: res.max } : undefined,
@@ -155,19 +157,19 @@ export class ResourceService {
       })
     );
 
-    await this.resetCache(user);
+    await this.resetCache(usersConfigId);
   }
 
   /**
    *
    */
-  async updateAmountsRegularly(user: IUserPayload, resource: Resource[]): Promise<Resource[]> {
+  async updateAmountsRegularly(usersConfigId: number, resource: Resource[]): Promise<Resource[]> {
     const updates = resource.map((res) => {
       const newAmount = this.calculateNewAmount(res);
 
       return {
         id: res.id,
-        usersId: user.id,
+        usersConfigId,
         amount: newAmount,
       };
     });
@@ -175,9 +177,9 @@ export class ResourceService {
     // update parallel
     const updatedResources = await Promise.all(
       updates.map(async (update) => {
-        const { id, usersId, amount } = update;
+        const { id, usersConfigId, amount } = update;
         const updatedResource = await this.prisma.resource.update({
-          where: { id, usersId },
+          where: { id, usersConfigId },
           data: { amount: amount },
         });
         return updatedResource;
@@ -191,7 +193,7 @@ export class ResourceService {
    *
    */
   async updateOne(
-    user: IUserPayload,
+    usersConfigId: number,
     resource: Resource,
     action?: 'add' | 'sub',
     values?: { amount?: number; price?: number; rate?: number; maximum?: number }
@@ -208,7 +210,7 @@ export class ResourceService {
     );
 
     //remove if it is stored in the cache
-    await this.resetCache(user);
+    await this.resetCache(usersConfigId);
 
     return this.prisma.resource.update({
       where: { id: resource.id },
@@ -224,10 +226,10 @@ export class ResourceService {
   /*
    *
    */
-  async updateLoots(user: IUserPayload, action: 'add' | 'sub', loots: LootItem[]): Promise<void> {
+  async updateLoots(usersConfigId: number, action: 'add' | 'sub', loots: LootItem[]): Promise<void> {
     const updates = await Promise.all(
       loots.map(async (loot) => {
-        const res = await this.findOneByResourceTypeId(user, loot.resourceTypesId);
+        const res = await this.findOneByResourceTypeId(usersConfigId, loot.resourceTypesId);
         const newAmount = this.calculateNewAmount(res.data, {
           action,
           amount: loot.amount,
@@ -235,7 +237,7 @@ export class ResourceService {
 
         return {
           id: res.data.id,
-          usersId: user.id,
+          usersConfigId,
           amount: newAmount,
         };
       })
@@ -244,9 +246,9 @@ export class ResourceService {
     //update parallel
     await Promise.all(
       updates.map(async (update) => {
-        const { id, usersId, amount } = update;
+        const { id, usersConfigId, amount } = update;
         const updatedResource = await this.prisma.resource.update({
-          where: { id, usersId },
+          where: { id, usersConfigId },
           data: { amount: amount },
         });
         return updatedResource;
@@ -254,20 +256,20 @@ export class ResourceService {
     );
 
     //clear from cache
-    this.resetCache(user);
+    this.resetCache(usersConfigId);
   }
 
   /*
    *
    */
-  async updateRates(user: IUserPayload, resourceTypeId: number, action: 'add' | 'sub', rate: number): Promise<void> {
-    const resource = (await this.findOneByResourceTypeId(user, resourceTypeId)).data;
+  async updateRates(usersConfigId: number, resourceTypeId: number, action: 'add' | 'sub', rate: number): Promise<void> {
+    const resource = (await this.findOneByResourceTypeId(usersConfigId, resourceTypeId)).data;
 
     // calculate new amount
     const newAmount = this.calculateNewAmount(resource);
 
     // remove if it is stored in the cache
-    await this.resetCache(user);
+    await this.resetCache(usersConfigId);
 
     // update resource
     await this.prisma.resource.update({
@@ -283,12 +285,12 @@ export class ResourceService {
    *
    */
   async useForBuildingOrPeople(
-    user: IUserPayload,
+    usersConfigId: number,
     requiredResources: { resourceTypesId: number; value: number }[]
   ): Promise<void> {
     const updates = await Promise.all(
       requiredResources.map(async (req) => {
-        const res = await this.findOneByResourceTypeId(user, req.resourceTypesId);
+        const res = await this.findOneByResourceTypeId(usersConfigId, req.resourceTypesId);
 
         const newAmount = this.calculateNewAmount(res.data, {
           action: 'sub',
@@ -297,7 +299,7 @@ export class ResourceService {
 
         return {
           id: res.data.id,
-          usersId: user.id,
+          usersConfigId,
           amount: newAmount,
         };
       })
@@ -306,9 +308,9 @@ export class ResourceService {
     // update parallel
     await Promise.all(
       updates.map(async (update) => {
-        const { id, usersId, amount } = update;
+        const { id, usersConfigId, amount } = update;
         const updatedResource = await this.prisma.resource.update({
-          where: { id, usersId },
+          where: { id, usersConfigId },
           data: { amount: amount },
         });
         return updatedResource;
@@ -316,7 +318,7 @@ export class ResourceService {
     );
 
     //clear from cache
-    this.resetCache(user);
+    this.resetCache(usersConfigId);
   }
 
   /**

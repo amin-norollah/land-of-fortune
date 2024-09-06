@@ -1,0 +1,187 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from 'src/shared/services/config.service';
+import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { PrismaService } from 'src/shared/services/prisma.service';
+import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
+import { AttackWithPeople, BodyAttackPeopleDto, CreateAttackDto } from './models/attack.dto';
+import { Attacks } from '@prisma/client';
+import { IMapAddress } from '../map/models/mapAddress.model';
+import { MapCoordinate } from '../map/models/map.model';
+
+@Injectable()
+export class AttackService {
+  cacheTTL: number = 30000;
+
+  constructor(
+    private prisma: PrismaService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly configService: ConfigService
+  ) {
+    this.cacheTTL = +configService.get<string>('ATTACK_CACHE_TTL');
+  }
+
+  /**
+   * find village attack
+   */
+  async findOne(vilAttackId: number): Promise<any> {
+    return await this.prisma.attacks.findFirst({
+      where: {
+        id: vilAttackId,
+      },
+      include: {
+        attackPeople: {
+          include: {
+            people: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   *
+   */
+  async findSrcAttacks(user: IUserPayload): Promise<AttackWithPeople[]> {
+    //cache section
+    let attacks = await this.cacheManager.get<AttackWithPeople[]>(`attack-src-${user.username}`);
+    if (attacks) return attacks;
+
+    //find all village attacks
+    attacks = (
+      await this.prisma.attacks.findMany({
+        where: {
+          srcUserConfigId: user.configId,
+        },
+        include: {
+          attackPeople: {
+            include: {
+              people: true,
+            },
+          },
+        },
+      })
+    ).map((x) => {
+      return {
+        id: x.id,
+        type: x.type,
+        finishedAt: x.finishedAt,
+        createAt: x.createAt,
+        mapId: x.mapId,
+        coordinate: x.coordinate,
+        tileId: x.tileId,
+        srcVillageId: x.srcVillageId,
+        destVillageId: x.destVillageId,
+        srcUserConfigId: x.srcUserConfigId,
+        desUserConfigId: x.desUserConfigId,
+        villagePeopleAttack: x.attackPeople,
+      } as AttackWithPeople;
+    });
+
+    await this.cacheManager.set(`attack-src-${user.username}`, attacks, this.cacheTTL);
+    return attacks;
+  }
+
+  /**
+   *
+   */
+  async findDesAttacks(user: IUserPayload): Promise<Attacks[]> {
+    //cache section
+    let attacks = await this.cacheManager.get<Attacks[]>(`attack-des-${user.username}`);
+    if (attacks) return attacks;
+
+    //find all village attacks
+    attacks = await this.prisma.attacks.findMany({
+      where: { desUserConfigId: user.configId },
+    });
+    await this.cacheManager.set(`attack-des-${user.username}`, attacks, this.cacheTTL);
+    return attacks;
+  }
+
+  /**
+   *
+   */
+  async create(user: IUserPayload, createDto: CreateAttackDto, agents: BodyAttackPeopleDto[]): Promise<Attacks> {
+    await this.cacheManager.del(`attack-src-${user.username}`);
+
+    //create the village attack
+    const attack = await this.prisma.attacks.create({ data: createDto });
+
+    //create the associated village people attacks
+    const villagePeopleAttacks = agents.map((agent) => ({
+      num: agent.num,
+      peopleId: agent.peopleId,
+      villageAttackId: attack.id,
+    }));
+    await this.prisma.attackPeople.createMany({ data: villagePeopleAttacks });
+
+    return attack;
+  }
+
+  /*
+   *
+   */
+  async remove(user: IUserPayload, vilAttackId: number): Promise<void> {
+    await this.cacheManager.del(`attack-src-${user.username}`);
+    await this.cacheManager.del(`attack-des-${user.username}`);
+
+    await this.prisma.attacks.delete({
+      where: { id: vilAttackId },
+    });
+  }
+
+  /**
+   *
+   */
+  readonly tileTimePass = 5 * 60;
+  calcAttackTimeSpan(src: IMapAddress, des: IMapAddress) {
+    let time = 0;
+    //when user attack another continent
+    if (src.mapId !== des.mapId) {
+      time = 24 * 3600;
+    }
+
+    //calculate time to pass each block
+    const srcBlockCoordinate = new MapCoordinate(src.blockCo);
+    const desBlockCoordinate = new MapCoordinate(des.blockCo);
+    const xDiff = Math.abs(srcBlockCoordinate.x - desBlockCoordinate.x);
+    const yDiff = Math.abs(srcBlockCoordinate.y - desBlockCoordinate.y);
+    if (xDiff > 1) time += xDiff * 6 * this.tileTimePass;
+    if (yDiff > 1) time += yDiff * 6 * this.tileTimePass;
+
+    //calculate time to pass each internal tiles
+    const srcTileCoordinate = this.getPositionFromIndex(src.tileId);
+    const desTileCoordinate = this.getPositionFromIndex(des.tileId);
+    if (xDiff > 0) {
+      const isMovingRight = srcBlockCoordinate.x - desBlockCoordinate.x > 0;
+      const newDiff = isMovingRight
+        ? srcTileCoordinate.x + (6 - desTileCoordinate.x)
+        : 6 - srcTileCoordinate.x + desTileCoordinate.x;
+      time += newDiff * this.tileTimePass;
+    } else {
+      time += Math.abs(srcTileCoordinate.x - desTileCoordinate.x) * this.tileTimePass;
+    }
+    if (yDiff > 0) {
+      const isMovingTop = srcBlockCoordinate.y - desBlockCoordinate.y > 0;
+      const newDiff = isMovingTop
+        ? srcTileCoordinate.y + (6 - desTileCoordinate.y)
+        : 6 - srcTileCoordinate.y + desTileCoordinate.y;
+      time += newDiff * this.tileTimePass;
+    } else {
+      time += Math.abs(srcTileCoordinate.y - desTileCoordinate.y) * this.tileTimePass;
+    }
+
+    return time;
+  }
+
+  /**
+   * Calculates the {x, y} position of an element in a 6x6 array.
+   * @param index The index of the element in the 1D array representation.
+   * @returns An object with the {x, y} position of the element.
+   */
+  getPositionFromIndex(index: number): MapCoordinate {
+    const x = index % 6;
+    const y = Math.floor(index / 6);
+
+    return { x, y } as MapCoordinate;
+  }
+}
