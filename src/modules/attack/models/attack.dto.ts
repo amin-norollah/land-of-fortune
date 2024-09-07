@@ -69,7 +69,7 @@ export class AttackWithPeople {
   srcUserConfigId: number;
   desUserConfigId: number;
 
-  villagePeopleAttack: AttackPeopleWithPeople[];
+  villagePeopleAttack?: AttackPeopleWithPeople[];
 }
 
 export class AttackPeopleWithPeople {

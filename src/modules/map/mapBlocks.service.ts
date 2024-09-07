@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
@@ -12,20 +12,17 @@ import { ResourceTypes, UsersConfig, Villages } from '@prisma/client';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapExtraData, MapExtraVillageData, MapTiles } from './models/mapTileData.model';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
-import { ResourceFixTypes } from 'src/shared/types/resourceTypes.type';
 import { MapConquerTypes, MapTileCode } from 'src/shared/types/mapTypes.type';
 @Injectable()
 export class MapBlocksService {
-  private readonly tileConfigs: { type: string; codes: MapTileCode[]; resources: ResourceFixTypes[] }[] = [
+  private readonly tileConfigs: { type: string; codes: MapTileCode[] }[] = [
     {
       type: 'desert',
       codes: [MapTileCode.DESERT],
-      resources: [],
     },
     {
       type: 'land',
       codes: [MapTileCode.LAND],
-      resources: ['food'],
     },
     {
       type: 'forest',
@@ -42,7 +39,6 @@ export class MapBlocksService {
         MapTileCode.FOREST10,
         MapTileCode.FOREST11,
       ],
-      resources: ['wood', 'stone'],
     },
     {
       type: 'mountain',
@@ -56,26 +52,24 @@ export class MapBlocksService {
         MapTileCode.MOUNTAIN7,
         MapTileCode.MOUNTAIN8,
       ],
-      resources: ['stone', 'iron'],
     },
     {
       type: 'sea',
       codes: [MapTileCode.SEA1, MapTileCode.SEA2, MapTileCode.SEA3],
-      resources: ['food'],
     },
     {
       type: 'village',
       codes: [MapTileCode.VILLAGE1, MapTileCode.VILLAGE2],
-      resources: [],
     },
     {
       type: 'city',
       codes: [MapTileCode.CITY1, MapTileCode.CITY2, MapTileCode.CITY3, MapTileCode.CITY4],
-      resources: [],
     },
   ];
 
   cacheTTL: number = 30000;
+
+  private readonly logger = new Logger('MapBlocksService');
 
   constructor(
     private prisma: PrismaService,
@@ -165,20 +159,24 @@ export class MapBlocksService {
    *
    */
   async updateBlockTiles(mapId: number, coordinate: string, tiles: MapTiles[] | Buffer): Promise<void> {
-    let _tiles: Uint8Array;
-    if (tiles instanceof Buffer) {
-      _tiles = tiles as Buffer;
-    } else {
-      _tiles = this.protobufService.serializeData({ tiles: tiles });
+    try {
+      let _tiles: Uint8Array;
+      if (tiles instanceof Buffer) {
+        _tiles = tiles as Buffer;
+      } else {
+        _tiles = this.protobufService.serializeData({ tiles: tiles });
+      }
+
+      //update and renew cache
+      const block = await this.prisma.mapBlocks.update({
+        where: { mapId: mapId, coordinate: coordinate },
+        data: { tiles: Buffer.from(_tiles) },
+      });
+
+      await this.cacheManager.set(`m${mapId}-${coordinate}`, block);
+    } catch {
+      this.logger.error(`500 - mapBlock(${coordinate}) in map(${mapId}) is not found to upgrade`);
     }
-
-    //update and renew cache
-    const block = await this.prisma.mapBlocks.update({
-      where: { mapId: mapId, coordinate: coordinate },
-      data: { tiles: Buffer.from(_tiles) },
-    });
-
-    await this.cacheManager.set(`m${mapId}-${coordinate}`, block);
   }
 
   /**
@@ -219,27 +217,13 @@ export class MapBlocksService {
   /**
    *
    */
-  generateVillageTile(tileId: number, userConfig: UsersConfig, vil: Villages): MapTiles {
+  generateVillageTile(vilTile: MapTiles, vil: Villages): MapTiles {
     //add village to the map and add extra data for it
-    const vilTile = new MapTiles();
-    vilTile.id = tileId;
     vilTile.code = this.tileConfigs.find((x) => x.type === 'village').codes[Math.floor(Math.random() * 2)];
 
-    const extraData: MapExtraData = new MapExtraData();
-    extraData.village = {
-      id: vil.id,
-      capital: false,
-      level: vil.level,
-      title: vil.title,
-    } as MapExtraVillageData;
+    vilTile.extra.village = new MapExtraVillageData(vil.id, false, vil.level, vil.title);
 
-    extraData.conquer = {
-      type: 'village' as MapConquerTypes,
-      userConfigId: userConfig.id,
-      color: userConfig.color,
-    };
-
-    vilTile.extra = extraData;
+    vilTile.extra.conquer.type = 'village' as MapConquerTypes;
 
     return vilTile;
   }
@@ -297,18 +281,7 @@ export class MapBlocksService {
         extraData.resource = [];
 
         //assign resource
-        if ((config.resources.length >= 1 && Math.random() > 0.5) || ['forest', 'mountain'].includes(config.type)) {
-          extraData.resource.push({
-            rate: Math.ceil(Math.random() * 15 + 5),
-            typeId: resourceTypes.find((x) => x.name === config.resources[0]).id,
-          });
-          if (config.resources.length === 2) {
-            extraData.resource.push({
-              rate: Math.ceil(Math.random() * 15 + 5),
-              typeId: resourceTypes.find((x) => x.name === config.resources[1]).id,
-            });
-          }
-        }
+        extraData.resource = this.generateResource(selectedType, resourceTypes);
 
         tiles.push({
           id: x * 6 + y,
@@ -342,6 +315,53 @@ export class MapBlocksService {
     }
 
     return tiles;
+  }
+
+  /**
+   *
+   */
+  private generateResource(type: string, resourceTypes: ResourceTypes[]) {
+    switch (type) {
+      case 'desert':
+        return [];
+      case 'land':
+        const chance = Math.random() > 0.5 ? 20 : 3;
+        return [
+          {
+            rate: Math.ceil(Math.random() * chance + 5),
+            typeId: resourceTypes.find((x) => x.name === 'food').id,
+          },
+        ];
+      case 'forest':
+        return [
+          {
+            rate: Math.ceil(Math.random() * 10 + 5),
+            typeId: resourceTypes.find((x) => x.name === 'wood').id,
+          },
+          {
+            rate: Math.ceil(Math.random() * 5 + 2),
+            typeId: resourceTypes.find((x) => x.name === 'stone').id,
+          },
+        ];
+      case 'mountain':
+        return [
+          {
+            rate: Math.ceil(Math.random() * 10 + 5),
+            typeId: resourceTypes.find((x) => x.name === 'stone').id,
+          },
+          {
+            rate: Math.ceil(Math.random() * 5 + 2),
+            typeId: resourceTypes.find((x) => x.name === 'iron').id,
+          },
+        ];
+      case 'sea':
+        return [
+          {
+            rate: Math.ceil(Math.random() * 5 + 15),
+            typeId: resourceTypes.find((x) => x.name === 'food').id,
+          },
+        ];
+    }
   }
 
   /**

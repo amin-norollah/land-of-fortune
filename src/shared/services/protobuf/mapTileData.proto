@@ -19,8 +19,9 @@ message MapExtraConquerData {
 }
 
 message MapExtraPropertiesData {
-  string type = 1;
-  int32 value = 2;
+  int32 userConfigId = 1;
+  string type = 2;
+  int32 value = 3;
 }
 
 message MapExtraData {

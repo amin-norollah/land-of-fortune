@@ -1085,31 +1085,27 @@ async function main() {
       {
         name: 'agriculture',
         factor: 5,
-        min: 20,
         price: 1500,
         time: 10800, //3h
         defense: 0,
       },
       {
         name: 'fishing',
-        factor: 4,
-        min: 20,
+        factor: 3,
         price: 2000,
         time: 10800, //3h
         defense: 0,
       },
       {
         name: 'mining',
-        factor: 3,
-        min: 20,
+        factor: 2,
         price: 1500,
         time: 10800, //3h
         defense: 0,
       },
       {
         name: 'forestry',
-        factor: 3,
-        min: 20,
+        factor: 2,
         price: 1500,
         time: 10800, //3h
         defense: 0,
@@ -1117,7 +1113,6 @@ async function main() {
       {
         name: 'outpost_1',
         factor: 1,
-        min: 0,
         price: 2000,
         time: 10800, //3h
         defense: 75,
@@ -1125,7 +1120,6 @@ async function main() {
       {
         name: 'outpost_2', //strongHold level 1
         factor: 1,
-        min: 0,
         price: 10000,
         time: 10800, //3h
         defense: 125,
@@ -1133,7 +1127,6 @@ async function main() {
       {
         name: 'outpost_3', //strongHold level 2
         factor: 1,
-        min: 0,
         price: 20000,
         time: 10800, //3h
         defense: 200,
@@ -1141,7 +1134,6 @@ async function main() {
       {
         name: 'outpost_4', //strongHold level 3
         factor: 1,
-        min: 0,
         price: 30000,
         time: 10800, //3h
         defense: 300,

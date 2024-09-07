@@ -3,6 +3,13 @@ export class MapExtraVillageData {
   capital: boolean;
   level: number;
   title: string;
+
+  constructor(id: number, capital: boolean, level: number, title: string) {
+    this.id = id;
+    this.capital = capital;
+    this.level = level;
+    this.title = title;
+  }
 }
 export class MapExtraResourceData {
   typeId: number;

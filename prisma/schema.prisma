@@ -310,19 +310,18 @@ model MapTileUpgradeQueue {
   userConfigId Int
   type         String
   finishAt     DateTime
-  benefitsId   Int                    @unique
+  benefitsId   Int
   benefits     MapTileUpgradeBenefits @relation(fields: [benefitsId], references: [id])
 }
 
 model MapTileUpgradeBenefits {
-  id                  Int                  @id @default(autoincrement())
+  id                  Int                   @id @default(autoincrement())
   name                MapTileUpgradeTypes
   factor              Float
-  min                 Int
   price               Int
   time                Int
   defense             Int
-  MapTileUpgradeQueue MapTileUpgradeQueue?
+  MapTileUpgradeQueue MapTileUpgradeQueue[]
 }
 
 enum MapTileUpgradeTypes {

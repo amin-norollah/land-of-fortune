@@ -400,9 +400,6 @@ CREATE UNIQUE INDEX "PeopleQueue_villageId_key" ON "PeopleQueue"("villageId");
 CREATE UNIQUE INDEX "BuildingUpdate_buildingId_key" ON "BuildingUpdate"("buildingId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "MapTileUpgradeQueue_benefitsId_key" ON "MapTileUpgradeQueue"("benefitsId");
-
--- CreateIndex
 CREATE UNIQUE INDEX "RoyalUpdates_royalId_key" ON "RoyalUpdates"("royalId");
 
 -- AddForeignKey

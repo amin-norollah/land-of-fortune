@@ -1,7 +1,6 @@
 import { People } from '@prisma/client';
 import { IsNotEmpty, IsNumber, Length, Min } from 'class-validator';
 import { BuildingsWithUpdateRequests } from 'src/modules/buildings/models/building.model';
-import { MapCoordinate } from 'src/modules/map/models/map.model';
 
 export class CreateVillageDto {
   title: string;
@@ -27,7 +26,7 @@ export class InputCreateVillageDto {
   mapId: number;
 
   @IsNotEmpty()
-  coordinate: MapCoordinate;
+  coordinate: string;
 
   @IsNotEmpty()
   @IsNumber()

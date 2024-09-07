@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Param,
+  Post,
   Put,
   UnauthorizedException,
   UseGuards,
@@ -93,7 +94,7 @@ export class VillageController {
     summary: 'Update the village title',
   })
   @Put('/:id')
-  async updateUserConfig(
+  async updateVillageTitle(
     @UserPayload() user: IUserPayload,
     @Param('id') viId: number,
     @Body() body: { name: string }
@@ -132,11 +133,11 @@ export class VillageController {
   @ApiBody({
     type: InputCreateVillageDto,
   })
-  @Put('/new')
+  @Post('/new')
   async createNewVillage(
     @UserPayload() user: IUserPayload,
     @Body() body: InputCreateVillageDto
-  ): Promise<{ userConfig: UsersConfig; village: VillageWithBuildingAndPeople }> {
+  ): Promise<VillageWithBuildingAndPeople> {
     //find capital village
     const capitalVillage = await this.vilService.findCapital(user.configId);
     if (!capitalVillage) {
@@ -153,7 +154,7 @@ export class VillageController {
     if (
       !(await this.mapService.validateTileForAddVillage({
         mapId: body.mapId,
-        blockCo: body.coordinate.convertToString(),
+        blockCo: body.coordinate,
         tileId: body.tileId,
       }))
     ) {
@@ -161,13 +162,13 @@ export class VillageController {
     }
 
     //get userConfig
-    let userConfig: UsersConfig = await this.userConfigService.findByUserId(user);
+    const userConfig: UsersConfig = await this.userConfigService.findByUserId(user);
 
     //check if the tile is conquered with user
     const map = await this.mapService.findOne(body.mapId);
     const block = (await this.mapBlocksService.getBlock(
       map.id,
-      body.coordinate.convertToString(),
+      body.coordinate,
       'decoded'
     )) as MapBlocksWithDecodedTiles;
     const targetTile = block.tiles.find((tile) => tile.id === body.tileId) as MapTiles;
@@ -192,9 +193,9 @@ export class VillageController {
     ]);
 
     //levelup user in userConfig
-    userConfig = await this.userConfigService.levelUp(user);
+    await this.userConfigService.levelUp(user);
 
-    return { userConfig, village };
+    return village;
   }
 
   /**
@@ -232,22 +233,44 @@ export class VillageController {
     };
     const village = await this.vilService.create(user.configId, createVillageDto);
 
-    //create map block for this village
-    await this.mapService.addNewBlockWithVillage(activeMap.id, village, userConfig);
+    try {
+      if (capital) {
+        //create map block for this village
+        await this.mapService.addNewBlockWithVillage(activeMap.id, village, userConfig);
+      } else {
+        //add village in user's block
+        if (
+          !(await this.mapService.addNewVillage(
+            {
+              mapId: activeMap.id,
+              blockCo: coordinate,
+              tileId: tileId,
+            },
+            village
+          ))
+        ) {
+          throw new BadRequestException('The village can not be created');
+        }
+      }
 
-    //create people (all types for capital village)
-    const peopleTypes = await this.peopleTypesService.findAll();
-    const people = await this.peopleService.createPeople(village.id, peopleTypes);
+      //create people (all types for capital village)
+      const peopleTypes = await this.peopleTypesService.findAll();
+      const people = await this.peopleService.createPeople(village.id, peopleTypes);
 
-    //create buildings
-    const buildingTypes = await this.buildingTypesService.findAll();
-    const buildingWithUpdates = await this.buildingsService.createBuildings(village.id, buildingTypes);
+      //create buildings
+      const buildingTypes = await this.buildingTypesService.findAll();
+      const buildingWithUpdates = await this.buildingsService.createBuildings(village.id, buildingTypes);
 
-    //gather to send to user
-    return {
-      ...village,
-      buildings: buildingWithUpdates,
-      people: people,
-    } as VillageWithBuildingAndPeople;
+      //gather to send to user
+      return {
+        ...village,
+        buildings: buildingWithUpdates,
+        people: people,
+      } as VillageWithBuildingAndPeople;
+    } catch (error) {
+      //remove incomplete village
+      await this.vilService.remove(user.configId, village.id);
+      throw error;
+    }
   }
 }

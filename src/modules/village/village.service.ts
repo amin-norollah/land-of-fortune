@@ -91,6 +91,14 @@ export class VillageService {
   }
 
   /**
+   * Only remove village when it is not completely created
+   */
+  async remove(usersConfigId: number, vilId: number): Promise<Villages> {
+    await this.cacheManager.del(`vil-${usersConfigId}`);
+    return this.prisma.villages.delete({ where: { id: vilId, usersConfigId: usersConfigId } });
+  }
+
+  /**
    *
    */
   async updateTitle(usersConfigId: number, vilId: number, title: string): Promise<Villages> {

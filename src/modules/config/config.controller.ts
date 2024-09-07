@@ -119,7 +119,6 @@ export class ConfigController {
           id: item.id,
           na: item.name,
           fa: item.factor,
-          mi: item.min,
           pr: item.price,
           ti: item.time,
         } as ResponseMapTileUpgradeBenefitsDto;

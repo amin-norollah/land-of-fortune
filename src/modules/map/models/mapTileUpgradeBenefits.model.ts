@@ -4,7 +4,6 @@ export class MapTileUpgradeBenefits {
   id: number;
   name: MapConquerTypes;
   factor: number;
-  min: number;
   price: number;
   time: number;
   defense: number;

@@ -133,6 +133,8 @@ export class PeopleService {
   async findAllAndUpdate(vilId: number, rate: number, max: number) {
     const people = await this.findAll(vilId);
 
+    // console.log(vilId, people);
+
     //update unemployed
     const updatedUnemployed = await this.updateUnemployed(vilId, rate, max, people.data);
 
@@ -158,6 +160,7 @@ export class PeopleService {
         block: 0,
         peopleTypesId: x.id,
         villageId: vilId,
+        updatedAt: new Date(),
       };
     });
     await this.prisma.people.createMany({

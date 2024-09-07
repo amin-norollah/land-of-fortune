@@ -20,14 +20,14 @@ import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 import { MapTileUpgradeBenefitsService } from './mapTileUpgradeBenefits.service';
 import { MapTileAssigneeService } from './mapTileAssignee.service';
 import { IMapAddress } from './models/mapAddress.model';
-import { MapTileUpgradeBenefits } from './models/mapTileUpgradeTypes.model';
+import { MapTileUpgradeBenefits } from './models/mapTileUpgradeBenefits.model';
 
 @ApiTags('maps')
 @Controller('maps')
 @UseGuards(JwtGuard)
 @ApiBearerAuth()
 export class MapController {
-  readonly tilePrice = 1000;
+  readonly tilePrice = 125;
 
   constructor(
     private readonly usersConfigService: UsersConfigService,
@@ -160,7 +160,10 @@ export class MapController {
   async developTile(
     @UserPayload() user: IUserPayload,
     @Body() body: UpdateNewConquerTile
-  ): Promise<MapTileUpgradeQueue | null> {
+  ): Promise<{
+    queue?: MapTileUpgradeQueue;
+    block?: MapBlocksWithDecodedTiles;
+  }> {
     const { mapId, blockCo, tileId, type } = body;
     const address: IMapAddress = { mapId, blockCo, tileId };
 
@@ -168,9 +171,6 @@ export class MapController {
     if (type === 'village') {
       throw new BadRequestException('Invalid type!');
     }
-
-    //get map tile upgrade benefits
-    const mapBenefits = await this.mapTileBenefitsService.findOne({ benefitName: type });
 
     //check if this tile is conquered by user
     const blocks = await this.mapNeighborsService.findNeighborsBlocks(address);
@@ -187,6 +187,9 @@ export class MapController {
 
     //check if user has sufficient coin
     if (type !== 'none') {
+      //get map tile upgrade benefits
+      const mapBenefits = await this.mapTileBenefitsService.findOne({ benefitName: type });
+
       const coin = await this.coinService.findOneOrCreate(user.configId);
 
       if (coin.amount < mapBenefits.price) {
@@ -212,13 +215,16 @@ export class MapController {
       });
 
       //return the queue
-      return queue;
+      return { queue };
     } else {
       //when user wants to destroy previous developments
       const outputTile = blocks.targetBlock.tiles.find((tile) => tile.id === address.tileId);
 
+      //get map tile upgrade benefits
+      const mapBenefits = await this.mapTileBenefitsService.findOne({ benefitName: outputTile.extra.conquer.type });
+
       //remove resource benefits from user
-      await this.mapTileAssigneeService.assign(
+      await this.mapTileAssigneeService.revoke(
         user.configId,
         mapBenefits,
         'develop',
@@ -230,13 +236,6 @@ export class MapController {
         outputTile.extra.conquer.type as MapConquerTypes,
         outputTile.extra.resource
       );
-      // await this.mapTileAssigneeService.revokeResources(
-      //   user,
-      //   'tile',
-      //   outputTile.extra.conquer.type as MapTileUpgradeTypes,
-      //   outputTile.extra.resource,
-      //   mapBenefits
-      // );
 
       //change tile data
       if (outputTile.extra && outputTile.extra.conquer) {
@@ -244,8 +243,8 @@ export class MapController {
       }
       await this.mapBlockService.updateBlockTiles(address.mapId, address.blockCo, blocks.targetBlock.tiles);
 
-      //return null for none, means there is no queue
-      return null;
+      //return block for none type, means there is no queue
+      return { block: blocks.targetBlock };
     }
   }
 
@@ -302,7 +301,7 @@ export class MapController {
         );
 
         //remove queue
-        // await this.mapTileQueueService.remove(user.configId, queue.id);
+        await this.mapTileQueueService.remove(user.configId, queue.id);
 
         //add the queue ID to the processed list
         processedQueueIds.push(queue.id);

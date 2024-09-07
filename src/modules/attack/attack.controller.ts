@@ -36,7 +36,7 @@ export class AttackController {
     type: BodyAttackDto,
   })
   @Post()
-  async createNewAttack(@UserPayload() user: IUserPayload, @Body() body: BodyAttackDto): Promise<Attacks> {
+  async createNewAttack(@UserPayload() user: IUserPayload, @Body() body: BodyAttackDto): Promise<AttackWithPeople> {
     //check if num people to attack available
     const allPeople = await this.peopleService.findAll(+body.src.villageId);
     for (const agent of body.agents) {
@@ -74,20 +74,23 @@ export class AttackController {
       desUserConfigId: body.des.userConfigId,
     };
 
-    return this.attackService.create(user, attack, body.agents);
+    //create attack
+    const createdAttack = await this.attackService.create(user, attack, body.agents);
+
+    //get attack from db
+    return this.attackService.findOne(createdAttack.id);
   }
 
   /**
+   *
+   *
    *
    */
   @ApiOperation({
     summary: 'Get and manage attacks',
   })
   @Get()
-  async getAttacks(@UserPayload() user: IUserPayload): Promise<{
-    src: AttackWithPeople[];
-    dest: Attacks[];
-  }> {
+  async getAttacks(@UserPayload() user: IUserPayload): Promise<AttackWithPeople[]> {
     //get src and dest attacks
     let src: AttackWithPeople[] = await this.attackService.findSrcAttacks(user);
     let dest: Attacks[] = await this.attackService.findDesAttacks(user);
@@ -138,24 +141,28 @@ export class AttackController {
     //removed des based of id
     dest = dest.filter((x) => !removedIds.includes(x.id));
 
-    return { src, dest };
+    return [...src, ...dest];
   }
 
   /**
+   *
+   *
    *
    */
   @ApiOperation({
     summary: 'Get battle reports',
   })
-  @Get()
-  async getReports(@UserPayload() user: IUserPayload): Promise<{ src: BattleReports[]; des: BattleReports[] }> {
+  @Get('history')
+  async getReports(@UserPayload() user: IUserPayload): Promise<BattleReports[]> {
     const src = await this.battleReportService.findSrc(user.configId);
-    const des = await this.battleReportService.findSrc(user.configId);
+    const des = await this.battleReportService.findDes(user.configId);
 
-    return { src, des };
+    return [...src, ...des];
   }
 
   /**
+   *
+   *
    *
    */
   @ApiOperation({

@@ -5,7 +5,7 @@ import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { MapBlocksService } from './mapBlocks.service';
 import { IUpdateMap, MapBlocksWithDecodedTiles, MapCoordinate } from './models/map.model';
 import { Maps, UsersConfig, Villages } from '@prisma/client';
-import { MapExtraConquerData, MapExtraData } from './models/mapTileData.model';
+import { MapExtraConquerData } from './models/mapTileData.model';
 import { IMapAddress } from './models/mapAddress.model';
 @Injectable()
 export class MapService {
@@ -149,7 +149,7 @@ export class MapService {
   /**
    *
    */
-  async addNewVillage(address: IMapAddress, village: Villages, userConfig: UsersConfig): Promise<MapExtraData | null> {
+  async addNewVillage(address: IMapAddress, village: Villages): Promise<boolean> {
     //fetch related block
     const block = (await this.mapBlocksService.getBlock(
       address.mapId,
@@ -158,21 +158,20 @@ export class MapService {
     )) as MapBlocksWithDecodedTiles;
 
     if (!block || address.tileId < 0 || address.tileId > 35) {
-      return null;
+      return false;
     }
 
     //add village
-    let tile = block.tiles.find((x) => x.id === address.tileId);
-    if (tile) {
-      const previousExtra: MapExtraData = JSON.parse(JSON.stringify(tile.extra));
-      tile = this.mapBlocksService.generateVillageTile(tile.id, userConfig, village);
+    const index = block.tiles.findIndex((x) => x.id === address.tileId);
+    if (index >= 0) {
+      block.tiles[index] = this.mapBlocksService.generateVillageTile(block.tiles[index], village);
 
       //update the tile with village data (and renew cache)
       await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, block.tiles);
 
-      //send back resource data for this tile to use in creating new village
-      return previousExtra;
-    } else return null;
+      //send back resource data for this tile to use if valuable
+      return true;
+    } else return false;
   }
 
   /**
@@ -191,10 +190,10 @@ export class MapService {
     }
 
     //add village
-    const tile = block.tiles.find((x) => x.id === address.tileId);
-    if (tile) {
-      const previousConquer: MapExtraConquerData = JSON.parse(JSON.stringify(tile.extra.conquer));
-      tile.extra.conquer = { color: color, userConfigId: userConfigId } as MapExtraConquerData;
+    const index = block.tiles.findIndex((x) => x.id === address.tileId);
+    if (index >= 0 && block.tiles[index]) {
+      const previousConquer: MapExtraConquerData = JSON.parse(JSON.stringify(block.tiles[index].extra.conquer));
+      block.tiles[index].extra.conquer = { color: color, userConfigId: userConfigId } as MapExtraConquerData;
 
       //update the tile with village data (and renew cache)
       await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, block.tiles);
@@ -226,13 +225,13 @@ export class MapService {
     }
 
     //add village
-    const tile = block.tiles.find((x) => x.id === village.tileId);
-    if (tile && tile.extra?.village && tile.extra.village.id === village.id) {
+    const index = block.tiles.findIndex((x) => x.id === village.tileId);
+    if (index >= 0 && block.tiles[index].extra?.village && block.tiles[index].extra.village.id === village.id) {
       if (data.title) {
-        tile.extra.village.title = data.title;
+        block.tiles[index].extra.village.title = data.title;
       }
       if (data.level) {
-        tile.extra.village.level = data.level;
+        block.tiles[index].extra.village.level = data.level;
       }
 
       //update the tile with village data (and renew cache)

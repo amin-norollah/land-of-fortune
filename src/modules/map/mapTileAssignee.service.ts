@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { MapExtraData, MapExtraResourceData, MapTiles } from './models/mapTileData.model';
 import { ResourceService } from '../resource/resource.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
-import { MapTileUpgradeBenefits } from './models/mapTileUpgradeTypes.model';
+import { MapTileUpgradeBenefits } from './models/mapTileUpgradeBenefits.model';
 import { MapNeighborsService } from './mapNeighbors.service';
 import { IMapAddress } from './models/mapAddress.model';
 import { MapBlocksService } from './mapBlocks.service';
@@ -52,10 +52,10 @@ export class MapTileAssigneeService {
 
       //add defense to neighbor tiles
       for (const tile of tiles.otherTiles) {
+        if (!tile.extra) continue;
         tile.extra = this.manageTileProperties(tile.extra, 'add', 'defense', userConfigId, mapBenefits.defense);
       }
       //update blocks
-      //TODO: I hope all tiles update without any other efforts
       await this.mapBlockService.updateBlockTiles(
         address.mapId,
         address.blockCo,
@@ -66,7 +66,7 @@ export class MapTileAssigneeService {
       }
     } else {
       //add resource
-      await this.assignResources(userConfigId, mode, type, resources, mapBenefits);
+      await this.assignResources(userConfigId, mode, resources, mapBenefits);
     }
   }
 
@@ -103,18 +103,22 @@ export class MapTileAssigneeService {
       );
       //reduce defense to neighbor tiles
       for (const tile of tiles.otherTiles) {
+        if (!tile.extra) continue;
         tile.extra = this.manageTileProperties(tile.extra, 'sub', 'defense', userConfigId, mapBenefits.defense);
       }
 
       //update blocks
-      //TODO: I hope all tiles update without any other efforts
-      await this.mapBlockService.updateBlockTiles(address.mapId, address.blockCo, [tiles.targetTile] as MapTiles[]);
+      await this.mapBlockService.updateBlockTiles(
+        address.mapId,
+        address.blockCo,
+        blocks.targetBlock.tiles as MapTiles[]
+      );
       for (const block of blocks.neighborsBlocks) {
         await this.mapBlockService.updateBlockTiles(block.mapId, block.coordinate, block.tiles as MapTiles[]);
       }
     } else {
       //reduce resource
-      await this.revokeResources(userConfigId, mode, type, resources, mapBenefits);
+      await this.revokeResources(userConfigId, mode, resources, mapBenefits);
     }
   }
 
@@ -127,38 +131,21 @@ export class MapTileAssigneeService {
   private async assignResources(
     userConfigId: number,
     mode: 'tile' | 'develop' | 'both',
-    type: MapConquerTypes,
     resources: MapExtraResourceData[],
     benefits: MapTileUpgradeBenefits
   ) {
-    //for types of upgrades that the tile has no resources
-    if (resources.length === 0) {
-      //if user conquer the empty tile, in first place there is no resource to add
-      if (mode !== 'tile') {
-        const extraRate = benefits.min;
-        switch (type) {
-          case 'agriculture':
-          case 'fishing':
-            const resourceType = await this.resourceTypesService.findOne({ resourceName: 'food' });
-            //update target resource
-            await this.resourceService.updateRates(userConfigId, resourceType.id, 'add', extraRate);
-            break;
-        }
-      }
-    } else {
-      //for tiles with resources
-      for (const resource of resources) {
-        const firstRate = resource.rate;
-        const extraRate = Math.floor(benefits.factor * resource.rate);
+    //for tiles with resources
+    for (const resource of resources) {
+      const firstRate = resource.rate;
+      const extraRate = Math.floor(benefits.factor * resource.rate);
 
-        //if user get the tile with attack, so both of tile
-        //resource and develop resource should be added to user
-        //otherwise, only tile resource or develop user assigned
-        const rate = mode === 'both' ? firstRate + extraRate : mode === 'develop' ? extraRate : firstRate;
+      //if user get the tile with attack, so both of tile
+      //resource and develop resource should be added to user
+      //otherwise, only tile resource or develop user assigned
+      const rate = mode === 'both' ? firstRate + extraRate : mode === 'develop' ? extraRate : firstRate;
 
-        //update following resource
-        await this.resourceService.updateRates(userConfigId, resource.typeId, 'add', rate);
-      }
+      //update following resource
+      await this.resourceService.updateRates(userConfigId, resource.typeId, 'add', rate);
     }
   }
 
@@ -171,37 +158,21 @@ export class MapTileAssigneeService {
   private async revokeResources(
     userConfigId: number,
     mode: 'tile' | 'develop' | 'both',
-    type: MapConquerTypes,
     resources: MapExtraResourceData[],
     benefits: MapTileUpgradeBenefits
   ) {
-    //for types of upgrades that the tile has no resources
-    if (resources.length === 0) {
-      if (mode !== 'tile') {
-        const extraRate = benefits.min;
-        switch (type) {
-          case 'agriculture':
-          case 'fishing':
-            const resourceType = await this.resourceTypesService.findOne({ resourceName: 'food' });
-            //update target resource
-            await this.resourceService.updateRates(userConfigId, resourceType.id, 'sub', extraRate);
-            break;
-        }
-      }
-    } else {
-      //for tiles with resources
-      for (const resource of resources) {
-        const firstRate = resource.rate;
-        const extraRate = Math.floor(benefits.factor * resource.rate);
+    //for tiles with resources
+    for (const resource of resources) {
+      const firstRate = resource.rate;
+      const extraRate = Math.floor(benefits.factor * resource.rate);
 
-        //if user lose the tile from attack, so both of tile
-        //and develop resources should be revoked from user
-        //otherwise, only tile resource or develop user revoked
-        const rate = mode === 'both' ? firstRate + extraRate : mode === 'develop' ? extraRate : firstRate;
+      //if user lose the tile from attack, so both of tile
+      //and develop resources should be revoked from user
+      //otherwise, only tile resource or develop user revoked
+      const rate = mode === 'both' ? firstRate + extraRate : mode === 'develop' ? extraRate : firstRate;
 
-        //update following resource
-        await this.resourceService.updateRates(userConfigId, resource.typeId, 'sub', rate);
-      }
+      //update following resource
+      await this.resourceService.updateRates(userConfigId, resource.typeId, 'sub', rate);
     }
   }
 
