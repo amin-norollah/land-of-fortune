@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { JwtGuard } from '../auth/jwt.guard';
@@ -37,12 +37,15 @@ export class UserController {
 
     const config = await this.userConfigService.findByUserId(user);
 
+    if (!config) {
+      throw new BadRequestException('User has no config!');
+    }
+
     let scores = await this.scoreService.findByUsersConfigId(config.id);
     if (!scores) scores = await this.scoreService.create(config.id);
 
     return {
       user: {
-        name: _user.name,
         username: _user.username,
         coordinate: _user.coordinate,
       },
@@ -67,6 +70,7 @@ export class UserController {
     if (!config) {
       const createUserConfig: CreateUserConfigDto = {
         prefix: body.prefix as UserPrefix,
+        name: body.name.trim().substring(0, 20),
         image: body.image,
         level: 1,
         lang: body.lang,
@@ -87,7 +91,6 @@ export class UserController {
 
     return {
       user: {
-        name: _user.name,
         username: _user.username,
         coordinate: _user.coordinate,
       },

@@ -11,6 +11,7 @@ import { PeopleService } from '../people/people.service';
 import { VillageReportService } from './villageReport.service';
 import { BattleReportDetails } from './models/battleReport';
 import { TileReportService } from './tileReport.service';
+import { UsersConfigService } from '../users/userConfig.service';
 
 @ApiTags('attacks')
 @Controller('attacks')
@@ -19,6 +20,7 @@ import { TileReportService } from './tileReport.service';
 @ApiBearerAuth()
 export class AttackController {
   constructor(
+    private readonly userConfigService: UsersConfigService,
     private readonly peopleService: PeopleService,
     private readonly attackService: AttackService,
     private readonly battleReportService: BattleReportService,
@@ -61,6 +63,13 @@ export class AttackController {
     const timeSpan = this.attackService.calcAttackTimeSpan(body.src.address, body.des.address);
     const finishAt = new Date(Date.now() + timeSpan * 1000);
 
+    //get src and dest user configs, and check if exist
+    const srcUserConfig = await this.userConfigService.findByUserConfigId(body.src.userConfigId);
+    const desUserConfig = await this.userConfigService.findByUserConfigId(body.des.userConfigId);
+    if (!srcUserConfig || !desUserConfig) {
+      throw new BadRequestException('Src or/and des users are not found!');
+    }
+
     //create attack
     const attack: CreateAttackDto = {
       finishedAt: finishAt,
@@ -68,10 +77,11 @@ export class AttackController {
       mapId: body.des.address.mapId,
       coordinate: body.des.address.blockCo,
       tileId: body.des.address.tileId,
+      members: `${srcUserConfig.name},${desUserConfig.name}`,
       srcVillageId: body.src.villageId,
       destVillageId: body.des.villageId,
-      srcUserConfigId: body.src.userConfigId,
-      desUserConfigId: body.des.userConfigId,
+      srcUserConfigId: srcUserConfig.id,
+      desUserConfigId: desUserConfig.id,
     };
 
     //create attack
@@ -104,11 +114,12 @@ export class AttackController {
           s.type === 'raiding'
             ? await this.villageReportService.reportFromAttacker(s)
             : await this.tileReportService.report(s);
-        await this.battleReportService.create(user.configId, {
+        await this.battleReportService.create({
           report,
           mapId: s.mapId,
           coordinate: s.coordinate,
           tileId: s.tileId,
+          members: s.members,
           srcUserConfigId: s.srcUserConfigId,
           desUserConfigId: s.desUserConfigId,
         });
@@ -126,11 +137,12 @@ export class AttackController {
       if (d.finishedAt <= now) {
         const attack: AttackWithPeople = await this.attackService.findOne(+d.id);
         const report = await this.villageReportService.reportFromDefender(attack);
-        await this.battleReportService.create(user.configId, {
+        await this.battleReportService.create({
           report,
           mapId: d.mapId,
           coordinate: d.coordinate,
           tileId: d.tileId,
+          members: d.members,
           srcUserConfigId: d.srcUserConfigId,
           desUserConfigId: d.desUserConfigId,
         });
@@ -154,10 +166,9 @@ export class AttackController {
   })
   @Get('history')
   async getReports(@UserPayload() user: IUserPayload): Promise<BattleReports[]> {
-    const src = await this.battleReportService.findSrc(user.configId);
-    const des = await this.battleReportService.findDes(user.configId);
+    const all = await this.battleReportService.findAll(user.configId);
 
-    return [...src, ...des];
+    return all.map((x) => ({ ...x, mode: x.srcUserConfigId === user.configId ? 'src' : 'des' }));
   }
 
   /**
@@ -170,7 +181,7 @@ export class AttackController {
   })
   @Put('claim/:reportId')
   async claimVillageAttack(@UserPayload() user: IUserPayload, @Param('reportId') reportId: number): Promise<void> {
-    const report: BattleReports = await this.battleReportService.findOne(user.configId, 'src', +reportId);
+    const report: BattleReports = await this.battleReportService.findOne(user.configId, +reportId);
 
     //guard
     if (!report || report.claim) {

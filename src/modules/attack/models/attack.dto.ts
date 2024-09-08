@@ -9,6 +9,7 @@ export class CreateAttackDto {
   mapId: number;
   coordinate: string;
   tileId: number;
+  members: string;
   srcVillageId: number;
   destVillageId?: number;
   srcUserConfigId: number;
@@ -64,12 +65,13 @@ export class AttackWithPeople {
   mapId: number;
   coordinate: string;
   tileId: number;
+  members: string;
   srcVillageId: number;
   destVillageId?: number;
   srcUserConfigId: number;
   desUserConfigId: number;
 
-  villagePeopleAttack?: AttackPeopleWithPeople[];
+  attackPeople?: AttackPeopleWithPeople[];
 }
 
 export class AttackPeopleWithPeople {

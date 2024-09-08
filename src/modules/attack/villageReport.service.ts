@@ -201,7 +201,7 @@ export class VillageReportService {
         return total + (type.defense * people.amount - people.block);
       }, 0);
 
-    const allAttackStrength = vilAttack.villagePeopleAttack.reduce((total, vilAttack) => {
+    const allAttackStrength = vilAttack.attackPeople.reduce((total, vilAttack) => {
       const type = peopleTypes.find((x) => x.id === vilAttack.people.peopleTypesId);
       return total + type.attack * vilAttack.num;
     }, 0);
@@ -212,7 +212,7 @@ export class VillageReportService {
 
     //Attacker section
     //dead
-    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, vilAttack.villagePeopleAttack);
+    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, vilAttack.attackPeople);
 
     //captives
     const captivesAttacker: CapturedPerson[] = this.battleReportService.calcCaptivesAttacker(
@@ -242,7 +242,7 @@ export class VillageReportService {
       type: vilAttack.type,
       srcVillageId: vilAttack.srcVillageId,
       desVillageId: vilAttack.destVillageId,
-      peopleInvolved: vilAttack.villagePeopleAttack.map((x) => {
+      peopleInvolved: vilAttack.attackPeople.map((x) => {
         return {
           num: x.num,
           peopleId: x.peopleId,

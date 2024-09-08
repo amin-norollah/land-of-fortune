@@ -69,11 +69,12 @@ export class AttackService {
         mapId: x.mapId,
         coordinate: x.coordinate,
         tileId: x.tileId,
+        members: x.members,
         srcVillageId: x.srcVillageId,
         destVillageId: x.destVillageId,
         srcUserConfigId: x.srcUserConfigId,
         desUserConfigId: x.desUserConfigId,
-        villagePeopleAttack: x.attackPeople,
+        attackPeople: x.attackPeople,
       } as AttackWithPeople;
     });
 
@@ -107,12 +108,12 @@ export class AttackService {
     const attack = await this.prisma.attacks.create({ data: createDto });
 
     //create the associated village people attacks
-    const villagePeopleAttacks = agents.map((agent) => ({
+    const attackPeople = agents.map((agent) => ({
       num: agent.num,
       peopleId: agent.peopleId,
       villageAttackId: attack.id,
     }));
-    await this.prisma.attackPeople.createMany({ data: villagePeopleAttacks });
+    await this.prisma.attackPeople.createMany({ data: attackPeople });
 
     return attack;
   }
@@ -123,6 +124,10 @@ export class AttackService {
   async remove(user: IUserPayload, vilAttackId: number): Promise<void> {
     await this.cacheManager.del(`attack-src-${user.username}`);
     await this.cacheManager.del(`attack-des-${user.username}`);
+
+    await this.prisma.attackPeople.deleteMany({
+      where: { villageAttackId: vilAttackId },
+    });
 
     await this.prisma.attacks.delete({
       where: { id: vilAttackId },

@@ -379,7 +379,7 @@ export class PeopleController {
 
     //check if user has enough warriors
     const target = await this.peopleService.findOneByPeopleId(villageId, peopleId);
-    if (target.amount < num) {
+    if (target.amount - target.block < num) {
       throw new BadRequestException('Insufficient units to dismiss.');
     }
 

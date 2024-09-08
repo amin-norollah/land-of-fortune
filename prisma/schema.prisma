@@ -12,7 +12,6 @@ model Users {
   status          Boolean
   telegramId      BigInt
   telegramQueryId String
-  name            String
   username        String
   password        String?
   coordinate      String
@@ -24,6 +23,7 @@ model Users {
 model UsersConfig {
   id        Int    @id @default(autoincrement())
   prefix    String
+  name      String
   image     String
   level     Int
   lang      String
@@ -344,6 +344,7 @@ model Attacks {
   mapId           Int
   coordinate      String
   tileId          Int
+  members         String
   srcVillageId    Int
   destVillageId   Int?
   srcUserConfigId Int
@@ -375,6 +376,7 @@ model BattleReports {
   mapId           Int
   coordinate      String
   tileId          Int
+  members         String
   srcUserConfigId Int
   desUserConfigId Int
 

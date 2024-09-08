@@ -21,8 +21,8 @@ export class BattleReportService {
   /**
    *
    */
-  async findOne(userConfigId: number, type: 'src' | 'des', reportId: number): Promise<BattleReports> {
-    const reports = type === 'src' ? await this.findSrc(userConfigId) : await this.findDes(userConfigId);
+  async findOne(userConfigId: number, reportId: number): Promise<BattleReports> {
+    const reports = await this.findAll(userConfigId);
 
     return reports.find((x) => x.id === reportId) || null;
   }
@@ -30,60 +30,48 @@ export class BattleReportService {
   /**
    *
    */
-  async findSrc(userConfigId: number, limit: number = 15) {
-    let reports = await this.cacheManager.get<BattleReports[]>(`ba-reports-src-${userConfigId}`);
+  async findAll(userConfigId: number, limit: number = 15) {
+    let reports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${userConfigId}`);
     if (reports) return reports;
 
     //get user config and cache it
     reports = await this.prisma.battleReports.findMany({
       where: {
-        srcUserConfigId: userConfigId,
+        OR: [{ srcUserConfigId: userConfigId }, { desUserConfigId: userConfigId }],
       },
       take: limit,
     });
-    await this.cacheManager.set(`ba-reports-src-${userConfigId}`, reports, this.cacheTTL);
+    await this.cacheManager.set(`ba-reports-${userConfigId}`, reports, this.cacheTTL);
     return reports;
   }
 
   /**
    *
    */
-  async findDes(userConfigId: number, limit: number = 15) {
-    let reports = await this.cacheManager.get<BattleReports[]>(`ba-reports-des-${userConfigId}`);
-    if (reports) return reports;
-
-    //get user config and cache it
-    reports = await this.prisma.battleReports.findMany({
-      where: {
-        desUserConfigId: userConfigId,
-      },
-      take: limit,
-    });
-    await this.cacheManager.set(`ba-reports-des-${userConfigId}`, reports, this.cacheTTL);
-    return reports;
-  }
-
-  /**
-   *
-   */
-  async create(
-    userConfigId: number,
-    createDto: {
-      report: string;
-      mapId: number;
-      coordinate: string;
-      tileId: number;
-      srcUserConfigId: number;
-      desUserConfigId: number;
-    }
-  ): Promise<BattleReports> {
-    const reports = await this.findSrc(userConfigId);
-
+  async create(createDto: {
+    report: string;
+    mapId: number;
+    coordinate: string;
+    tileId: number;
+    members: string;
+    srcUserConfigId: number;
+    desUserConfigId: number;
+  }): Promise<BattleReports> {
     //create new report
     const report = await this.prisma.battleReports.create({ data: { ...createDto, claim: false } });
 
-    reports.push(report);
-    await this.cacheManager.set(`ba-reports-src-${userConfigId}`, reports, this.cacheTTL);
+    //add new report to cache for users has data in cache
+    const srcReports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${createDto.srcUserConfigId}`);
+    if (srcReports) {
+      srcReports.push(report);
+      await this.cacheManager.set(`ba-reports-${createDto.srcUserConfigId}`, srcReports, this.cacheTTL);
+    }
+
+    const desReports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${createDto.desUserConfigId}`);
+    if (desReports) {
+      desReports.push(report);
+      await this.cacheManager.set(`ba-reports-${createDto.desUserConfigId}`, desReports, this.cacheTTL);
+    }
 
     return report;
   }
@@ -92,7 +80,7 @@ export class BattleReportService {
    *
    */
   async updateClaim(userConfigId: number, reportId: number) {
-    const reports = await this.findSrc(userConfigId);
+    const reports = await this.findAll(userConfigId);
     const found = reports.find((report) => report.id === reportId);
 
     //guard
@@ -106,7 +94,7 @@ export class BattleReportService {
       data: { claim: true },
     });
     found.claim = true;
-    await this.cacheManager.set(`ba-reports-src-${userConfigId}`, reports, this.cacheTTL);
+    await this.cacheManager.set(`ba-reports-${userConfigId}`, reports, this.cacheTTL);
     return true;
   }
 

@@ -1115,28 +1115,28 @@ async function main() {
         factor: 1,
         price: 2000,
         time: 10800, //3h
-        defense: 75,
+        defense: 150,
       },
       {
         name: 'outpost_2', //strongHold level 1
         factor: 1,
         price: 10000,
         time: 10800, //3h
-        defense: 125,
+        defense: 350,
       },
       {
         name: 'outpost_3', //strongHold level 2
         factor: 1,
         price: 20000,
         time: 10800, //3h
-        defense: 200,
+        defense: 500,
       },
       {
         name: 'outpost_4', //strongHold level 3
         factor: 1,
         price: 30000,
         time: 10800, //3h
-        defense: 300,
+        defense: 1000,
       },
     ],
   });

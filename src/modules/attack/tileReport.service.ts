@@ -149,7 +149,7 @@ export class TileReportService {
       targetTile.extra?.properties?.find((x) => x.type === 'defense' && x.userConfigId === vilAttack.desUserConfigId)
         ?.value || 0;
 
-    const allAttackStrength = vilAttack.villagePeopleAttack.reduce((total, vilAttack) => {
+    const allAttackStrength = vilAttack.attackPeople.reduce((total, vilAttack) => {
       const type = peopleTypes.find((x) => x.id === vilAttack.people.peopleTypesId);
       return total + type.attack * vilAttack.num;
     }, 0);
@@ -159,13 +159,13 @@ export class TileReportService {
     const scores: BattleScores = { attack: result, defense: -1 * result };
 
     //Attacker dead
-    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, vilAttack.villagePeopleAttack);
+    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, vilAttack.attackPeople);
 
     return {
       type: vilAttack.type,
       srcVillageId: vilAttack.srcVillageId,
       desVillageId: vilAttack.destVillageId,
-      peopleInvolved: vilAttack.villagePeopleAttack.map((x) => {
+      peopleInvolved: vilAttack.attackPeople.map((x) => {
         return {
           num: x.num,
           peopleId: x.peopleId,

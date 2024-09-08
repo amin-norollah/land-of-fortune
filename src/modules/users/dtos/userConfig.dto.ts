@@ -5,6 +5,9 @@ import { UserPrefix } from 'src/shared/types/userPrefix.type';
 export class CreateInputUserConfigDto {
   @ApiProperty()
   @IsNotEmpty()
+  name: string;
+  @ApiProperty()
+  @IsNotEmpty()
   image: string;
   @ApiProperty()
   @IsNotEmpty()
@@ -16,6 +19,7 @@ export class CreateInputUserConfigDto {
 
 export class CreateUserConfigDto {
   prefix: UserPrefix;
+  name: string;
   image: string;
   level: number;
   lang: string;
@@ -28,6 +32,8 @@ export class CreateUserConfigDto {
 export class UpdateUserConfigDto {
   @ApiProperty()
   prefix?: UserPrefix;
+  @ApiProperty()
+  name?: string;
   @ApiProperty()
   image?: string;
   @ApiProperty()

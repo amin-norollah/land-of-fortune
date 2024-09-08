@@ -160,7 +160,6 @@ export class PeopleService {
         block: 0,
         peopleTypesId: x.id,
         villageId: vilId,
-        updatedAt: new Date(),
       };
     });
     await this.prisma.people.createMany({
@@ -178,7 +177,9 @@ export class PeopleService {
     const updatePromises = peopleBlocks.map(({ peopleId, num }) =>
       this.prisma.people.update({
         where: { id: peopleId, villageId: vilId },
-        data: { updatedAt: new Date(), block: num },
+        data: {
+          block: { increment: num },
+        },
       })
     );
 
@@ -200,7 +201,6 @@ export class PeopleService {
       return this.prisma.people.update({
         where: { id: peopleId, villageId: vilId },
         data: {
-          updatedAt: new Date(),
           block: target.block - release,
           amount: target.amount - dead,
         },
@@ -230,7 +230,10 @@ export class PeopleService {
     if (unemployed.amount !== newAmount) {
       const updated = await this.prisma.people.update({
         where: { id: unemployed.id, villageId: vilId },
-        data: { updatedAt: now, amount: newAmount },
+        data: {
+          // updatedAt: now,
+          amount: newAmount,
+        },
       });
 
       return updated;
@@ -244,7 +247,7 @@ export class PeopleService {
     vilId: number,
     requiredPeople: { peopleTypesId: number; value: number }[]
   ): Promise<void> {
-    const now = new Date();
+    // const now = new Date();
     const workerType = await this.peopleTypesService.findOne({ peopleName: 'worker' });
     const workers = await this.findOneByPeopleTypeId(vilId, workerType.id);
 
@@ -257,11 +260,17 @@ export class PeopleService {
         await Promise.all([
           this.prisma.people.update({
             where: { id: person.id, villageId: vilId },
-            data: { updatedAt: now, amount: updatedAmount },
+            data: {
+              // updatedAt: now,
+              amount: updatedAmount,
+            },
           }),
           this.prisma.people.update({
             where: { id: workers.id, villageId: vilId },
-            data: { updatedAt: now, amount: updatedWorkerAmount },
+            data: {
+              // updatedAt: now,
+              amount: updatedWorkerAmount,
+            },
           }),
         ]);
 
@@ -322,10 +331,13 @@ export class PeopleService {
     const updates = [...updatesMap.values()];
     await Promise.all(
       updates.map(async (update) => {
-        const { id, amount, updatedAt } = update;
+        const { id, amount } = update;
         await this.prisma.people.update({
           where: { id, villageId: vilId },
-          data: { updatedAt, amount: amount },
+          data: {
+            // updatedAt,
+            amount: amount,
+          },
         });
       })
     );
@@ -338,7 +350,7 @@ export class PeopleService {
    * dismiss warriors to let them change to some other types of people
    */
   async dismissUnits(vilId: number, peopleId: number, num: number): Promise<void> {
-    const unemployed = await this.peopleTypesService.findOne({ peopleName: 'unemployed' });
+    const unemployed = await this.findUnemployed(vilId);
 
     await Promise.all([
       this.prisma.people.update({
