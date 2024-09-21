@@ -14,10 +14,11 @@ model Users {
   telegramQueryId String
   username        String
   password        String?
-  coordinate      String
   createdAt       DateTime @default(now())
 
   usersConfig UsersConfig?
+
+  @@index([telegramId])
 }
 
 model UsersConfig {
@@ -25,11 +26,12 @@ model UsersConfig {
   prefix    String
   name      String
   image     String
-  level     Int
+  level     Int    @db.SmallInt
+  progress  Int    @db.SmallInt
   lang      String
   color     String
-  happiness Int
-  conquered Int
+  happiness Int    @db.SmallInt
+  conquered Int    @db.SmallInt
   usersId   String @unique
   users     Users  @relation(fields: [usersId], references: [id])
 
@@ -49,15 +51,22 @@ model UsersConfig {
 
   userConfigFriends    Friends[] @relation("userConfigFriends")
   refUserConfigFriends Friends[] @relation("refUserConfigFriends")
+
+  UserTasksCompleted UserTasksCompleted?
+
+  @@index([usersId])
 }
 
 model Scores {
   id            Int         @id @default(autoincrement())
   rank          Int
-  attack        Int
-  defense       Int
+  attack        Int         @db.SmallInt
+  defense       Int         @db.SmallInt
   usersConfigId Int         @unique
   usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
+
+  @@index([rank])
+  @@index([usersConfigId])
 }
 
 ///////////////////////////////////
@@ -70,6 +79,8 @@ model Friends {
 
   refUsersConfigId Int         @unique
   refUsersConfig   UsersConfig @relation("refUserConfigFriends", fields: [refUsersConfigId], references: [id])
+
+  @@index([usersConfigId])
 }
 
 ///////////////////////////////////
@@ -82,6 +93,8 @@ model Coin {
 
   usersConfigId Int         @unique
   usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
+
+  @@index([usersConfigId])
 }
 
 model Resource {
@@ -96,6 +109,8 @@ model Resource {
 
   resourceTypes ResourceTypes @relation(fields: [resourceTypesId], references: [id])
   usersConfig   UsersConfig   @relation(fields: [usersConfigId], references: [id])
+
+  @@index([usersConfigId])
 }
 
 model ResourceTypes {
@@ -109,25 +124,40 @@ model ResourceTypes {
 
 ///////////////////////////////////
 model Tasks {
-  id          Int         @id @default(autoincrement())
-  title       String
-  description String
-  value       String?
-  link        String?
-  command     String
-  time        DateTime
-  createdAt   DateTime    @default(now())
-  userTasks   UserTasks[]
+  id        Int          @id @default(autoincrement())
+  command   TaskCommands
+  image     String
+  code      String
+  check     Boolean
+  reward    Int
+  link      String?
+  condition String?
+  createdAt DateTime     @default(now())
+  userTasks UserTasks[]
 }
 
 model UserTasks {
   id            Int         @id @default(autoincrement())
-  createdAt     DateTime    @default(now())
-  usersId       String
+  finishedAt    DateTime
   tasksId       Int
   usersConfigId Int
   tasks         Tasks       @relation(fields: [tasksId], references: [id])
   usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
+}
+
+model UserTasksCompleted {
+  id    Int    @id @default(autoincrement())
+  tasks String
+
+  usersConfigId Int         @unique
+  usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
+}
+
+enum TaskCommands {
+  social_media
+  referral
+  tutorial
+  game
 }
 
 ///////////////////////////////////
@@ -135,12 +165,12 @@ model Villages {
   id                    Int          @id @default(autoincrement())
   mapId                 Int
   coordinate            String
-  tileId                Int
+  tileId                Int          @db.SmallInt
   title                 String
   capital               Boolean
-  level                 Int
-  defense               Int
-  traps                 Int
+  level                 Int          @db.SmallInt
+  defense               Int          @db.SmallInt
+  traps                 Int          @db.SmallInt
   peopleRate            Int
   maxPeople             Int
   createdAt             DateTime     @default(now())
@@ -151,6 +181,8 @@ model Villages {
   people                People[]
   buildings             Buildings[]
   PeopleQueue           PeopleQueue?
+
+  @@index([usersConfigId])
 }
 
 ///////////////////////////////////
@@ -166,6 +198,8 @@ model People {
   villages     Villages       @relation(fields: [villageId], references: [id])
   PeopleQueue  PeopleQueue?
   AttackPeople AttackPeople[]
+
+  @@index([villageId])
 }
 
 model PeopleQueue {
@@ -212,13 +246,15 @@ model PeopleReqs {
 ///////////////////////////////////
 model Buildings {
   id    Int @id @default(autoincrement())
-  level Int
+  level Int @db.SmallInt
 
   buildingUpdate BuildingUpdate?
   buildingTypeId Int
   villageId      Int
   buildingTypes  BuildingTypes   @relation(fields: [buildingTypeId], references: [id])
   villages       Villages        @relation(fields: [villageId], references: [id])
+
+  @@index([villageId])
 }
 
 model BuildingUpdate {
@@ -288,8 +324,8 @@ model Maps {
   id             Int         @id @default(autoincrement())
   title          String
   active         Boolean
-  radius         Int
-  maxRadius      Int
+  radius         Int         @db.SmallInt
+  maxRadius      Int         @db.SmallInt
   nextCoordinate String
   createdAt      DateTime
   MapBlock       MapBlocks[]
@@ -306,7 +342,7 @@ model MapTileUpgradeQueue {
   id           Int                    @id @default(autoincrement())
   mapId        Int
   coordinate   String
-  tileId       Int
+  tileId       Int                    @db.SmallInt
   userConfigId Int
   type         String
   finishAt     DateTime
@@ -320,7 +356,7 @@ model MapTileUpgradeBenefits {
   factor              Float
   price               Int
   time                Int
-  defense             Int
+  defense             Int                   @db.SmallInt
   MapTileUpgradeQueue MapTileUpgradeQueue[]
 }
 
@@ -341,14 +377,13 @@ model Attacks {
   finishedAt      DateTime
   createAt        DateTime   @default(now())
   type            AttackType
-  mapId           Int
-  coordinate      String
-  tileId          Int
   members         String
   srcVillageId    Int
   destVillageId   Int?
   srcUserConfigId Int
   desUserConfigId Int
+  srcAddress      String
+  desAddress      String
 
   villages_src  Villages  @relation("attacks_srcVillageId", fields: [srcVillageId], references: [id])
   villages_dest Villages? @relation("attacks_destVillageId", fields: [destVillageId], references: [id])
@@ -357,6 +392,8 @@ model Attacks {
   userConfig_des UsersConfig @relation("attacks_desUserConfigId", fields: [desUserConfigId], references: [id])
 
   attackPeople AttackPeople[]
+
+  @@index([srcUserConfigId, desUserConfigId])
 }
 
 model AttackPeople {
@@ -367,21 +404,35 @@ model AttackPeople {
   createdAt       DateTime @default(now())
   people          People   @relation(fields: [peopleId], references: [id])
   villageAttacks  Attacks  @relation(fields: [villageAttackId], references: [id])
+
+  @@index([villageAttackId])
 }
 
 model BattleReports {
-  id              Int     @id @default(autoincrement())
+  id              Int      @id @default(autoincrement())
   claim           Boolean
-  report          String //Json has overhead
-  mapId           Int
-  coordinate      String
-  tileId          Int
+  report          Bytes
   members         String
   srcUserConfigId Int
   desUserConfigId Int
+  createAt        DateTime @default(now())
 
   userConfig_src UsersConfig @relation("report_srcUserConfigId", fields: [srcUserConfigId], references: [id])
   userConfig_des UsersConfig @relation("report_desUserConfigId", fields: [desUserConfigId], references: [id])
+
+  @@index([createAt, srcUserConfigId])
+}
+
+model BattleNews {
+  id          Int      @id @default(autoincrement())
+  mapId       Int
+  coordinateX Int      @db.SmallInt
+  coordinateY Int      @db.SmallInt
+  report      Bytes
+  createAt    DateTime @default(now())
+
+  @@index([createAt])
+  @@index([coordinateX, coordinateY])
 }
 
 enum AttackType {
@@ -397,9 +448,9 @@ model Royals {
   name          String
   sex           String
   role          String
-  royality      Int
-  age           Int
-  honors        Int
+  royality      Int           @db.SmallInt
+  age           Int           @db.SmallInt
+  honors        Int           @db.SmallInt
   block         Boolean
   usersConfigId Int
   UsersConfig   UsersConfig?  @relation(fields: [usersConfigId], references: [id])
@@ -407,6 +458,8 @@ model Royals {
 
   fatherId Int?
   motherId Int?
+
+  @@index([usersConfigId])
 }
 
 model RoyalUpdates {
