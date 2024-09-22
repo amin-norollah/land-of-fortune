@@ -33,7 +33,7 @@ export class VillageReportService {
    * @param {VillageAttackWithPeople} vilAttack - The details of the attack, including the source and destination villages.
    * @returns {Promise<string>} - An object containing the result of the attack (win or lose) and the battle report as a JSON string.
    */
-  async reportFromAttacker(vilAttack: AttackWithPeople): Promise<string> {
+  async reportFromAttacker(vilAttack: AttackWithPeople): Promise<BattleReportDetails> {
     //get all the people types
     const peopleTypes = await this.peopleTypesService.findAll();
 
@@ -61,7 +61,7 @@ export class VillageReportService {
     //reduce the defender's options
     await this.claimDefender(vilAttack.desUserConfigId, report, desVillage);
 
-    return JSON.stringify(report);
+    return report;
   }
 
   /**
@@ -72,7 +72,7 @@ export class VillageReportService {
    * @param {AttackWithPeople} vilAttack - The details of the attack, including the source and destination villages.
    * @returns {Promise<string>} - An object containing the result of the attack (win or lose) and the battle report as a JSON string.
    */
-  async reportFromDefender(vilAttack: AttackWithPeople): Promise<string> {
+  async reportFromDefender(vilAttack: AttackWithPeople): Promise<BattleReportDetails> {
     //get all the people types
     const peopleTypes = await this.peopleTypesService.findAll();
 
@@ -99,7 +99,7 @@ export class VillageReportService {
     //reduce the defender's options
     await this.claimDefender(vilAttack.desUserConfigId, report, desVillage);
 
-    return JSON.stringify(report);
+    return report;
   }
 
   /**
@@ -129,14 +129,18 @@ export class VillageReportService {
     }
 
     //reduce the defender's dead
-    const peopleDeads: { release: number; dead: number; peopleId: number }[] = village.people.map((p) => {
-      const dead = report.defender.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
-      return {
-        release: 0,
-        dead: dead,
-        peopleId: p.id,
-      };
-    });
+    const peopleDeads: { release: number; dead: number; captives: number; peopleId: number }[] = village.people.map(
+      (p) => {
+        const dead = report.defender.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        const captives = report.defender.captives.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        return {
+          release: 0,
+          dead: dead,
+          captives: captives,
+          peopleId: p.id,
+        };
+      }
+    );
     await this.peopleService.releasePeople(village.id, peopleDeads);
   }
 
@@ -152,16 +156,20 @@ export class VillageReportService {
       report.peopleInvolved.map((x) => x.peopleId)
     );
 
-    //release the available blocked people and apply dead
-    const peopleBlocks: { release: number; dead: number; peopleId: number }[] = peopleInvolved.map((p) => {
-      const involved = report.peopleInvolved.find((x) => x.peopleId === p.id);
-      const dead = report.attacker.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
-      return {
-        release: involved.num,
-        dead: dead,
-        peopleId: p.id,
-      };
-    });
+    //release the available blocked people, captives and apply dead
+    const peopleBlocks: { release: number; dead: number; captives: number; peopleId: number }[] = peopleInvolved.map(
+      (p) => {
+        const involved = report.peopleInvolved.find((x) => x.peopleId === p.id);
+        const dead = report.attacker.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        const captives = report.attacker.captives.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        return {
+          release: involved.num,
+          dead: dead,
+          captives: captives,
+          peopleId: p.id,
+        };
+      }
+    );
     await this.peopleService.releasePeople(report.srcVillageId, peopleBlocks);
 
     //add the captives to the winner
@@ -187,7 +195,7 @@ export class VillageReportService {
    *NOTE: main calculate method
    */
   private calculateAttack(
-    vilAttack: AttackWithPeople,
+    attack: AttackWithPeople,
     desVil: VillageWithPeople,
     desRes: Resource[],
     peopleTypes: PeopleTypes[],
@@ -201,24 +209,40 @@ export class VillageReportService {
         return total + (type.defense * people.amount - people.block);
       }, 0);
 
-    const allAttackStrength = vilAttack.attackPeople.reduce((total, vilAttack) => {
+    const allAttackStrength = attack.attackPeople.reduce((total, vilAttack) => {
       const type = peopleTypes.find((x) => x.id === vilAttack.people.peopleTypesId);
       return total + type.attack * vilAttack.num;
     }, 0);
 
     //score
-    const result = this.generalService.mapToRange(allAttackStrength - allDefenseStrength, -1, 1, -150, 150);
-    const scores: BattleScores = { attack: result, defense: -1 * result };
-
-    //Attacker section
-    //dead
-    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, vilAttack.attackPeople);
+    const result = this.generalService.mapToRange(allAttackStrength - allDefenseStrength, 0, 1, -150, 150);
+    const scores: BattleScores = {
+      attack: result > 0.5 ? result : -1 * result,
+      defense: result < 0.5 ? 1 - result : -1 * result,
+    };
 
     //captives
+    const captivesDefender: CapturedPerson[] = this.battleReportService.calcCaptivesDefender(
+      result,
+      desVil.people,
+      desVil.traps
+    );
     const captivesAttacker: CapturedPerson[] = this.battleReportService.calcCaptivesAttacker(
       result,
       desVil.people,
       peopleTypes
+    );
+
+    //dead
+    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(
+      result,
+      attack.attackPeople,
+      captivesDefender
+    );
+    const deadDefender: DeadPerson[] = this.battleReportService.calcDeadDefender(
+      result,
+      desVil.people,
+      captivesAttacker
     );
 
     //loots
@@ -227,29 +251,21 @@ export class VillageReportService {
     //coins
     const coinAttacker: number = this.battleReportService.calcCoins(result, coin);
 
-    //Defender Section
-    //dead
-    const deadDefender: DeadPerson[] = this.battleReportService.calcDeadDefender(result, desVil.people);
-
-    //captives
-    const captivesDefender: CapturedPerson[] = this.battleReportService.calcCaptivesDefender(
-      result,
-      desVil.people,
-      desVil.traps
-    );
-
     return {
-      type: vilAttack.type,
-      srcVillageId: vilAttack.srcVillageId,
-      desVillageId: vilAttack.destVillageId,
-      peopleInvolved: vilAttack.attackPeople.map((x) => {
+      type: attack.type,
+      srcVillageId: attack.srcVillageId,
+      desVillageId: attack.destVillageId,
+      srcAddress: attack.srcAddress,
+      desAddress: attack.desAddress,
+      peopleInvolved: attack.attackPeople.map((x) => {
         return {
           num: x.num,
           peopleId: x.peopleId,
+          peopleTypeId: x.people.peopleTypesId,
         };
       }),
 
-      result: result > 0 ? 'raided' : 'failed',
+      result: result > 0.5 ? 'raided' : 'failed',
       scores,
       attacker: {
         coins: coinAttacker,

@@ -17,11 +17,13 @@ import { BuildingsModule } from './modules/buildings/buildings.module';
 import { PeopleModule } from './modules/people/people.module';
 import { RateLimitModule } from './modules/rate-limit/rate-limit.module';
 import { AttackModule } from './modules/attack/attack.module';
+import { AiModule } from './modules/AI/ai.module';
 
 @Module({
   imports: [
     AuthModule,
     UsersModule,
+    AiModule,
     MapModule,
     AttackModule,
     VillageModule,

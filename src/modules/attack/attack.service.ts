@@ -66,15 +66,14 @@ export class AttackService {
         type: x.type,
         finishedAt: x.finishedAt,
         createAt: x.createAt,
-        mapId: x.mapId,
-        coordinate: x.coordinate,
-        tileId: x.tileId,
         members: x.members,
         srcVillageId: x.srcVillageId,
         destVillageId: x.destVillageId,
         srcUserConfigId: x.srcUserConfigId,
         desUserConfigId: x.desUserConfigId,
         attackPeople: x.attackPeople,
+        srcAddress: JSON.parse(x.srcAddress),
+        desAddress: JSON.parse(x.desAddress),
       } as AttackWithPeople;
     });
 
@@ -102,10 +101,18 @@ export class AttackService {
    *
    */
   async create(user: IUserPayload, createDto: CreateAttackDto, agents: BodyAttackPeopleDto[]): Promise<Attacks> {
-    await this.cacheManager.del(`attack-src-${user.username}`);
+    if (user.username !== 'ai') {
+      await this.cacheManager.del(`attack-src-${user.username}`);
+    }
 
     //create the village attack
-    const attack = await this.prisma.attacks.create({ data: createDto });
+    const attack = await this.prisma.attacks.create({
+      data: {
+        ...createDto,
+        srcAddress: JSON.stringify(createDto.srcAddress),
+        desAddress: JSON.stringify(createDto.desAddress),
+      },
+    });
 
     //create the associated village people attacks
     const attackPeople = agents.map((agent) => ({

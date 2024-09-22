@@ -1,4 +1,7 @@
 -- CreateEnum
+CREATE TYPE "TaskCommands" AS ENUM ('social_media', 'referral', 'tutorial', 'game');
+
+-- CreateEnum
 CREATE TYPE "MapTileUpgradeTypes" AS ENUM ('forestry', 'mining', 'agriculture', 'fishing', 'outpost_1', 'outpost_2', 'outpost_3', 'outpost_4');
 
 -- CreateEnum
@@ -12,7 +15,6 @@ CREATE TABLE "Users" (
     "telegramQueryId" TEXT NOT NULL,
     "username" TEXT NOT NULL,
     "password" TEXT,
-    "coordinate" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Users_pkey" PRIMARY KEY ("id")
@@ -24,11 +26,12 @@ CREATE TABLE "UsersConfig" (
     "prefix" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "image" TEXT NOT NULL,
-    "level" INTEGER NOT NULL,
+    "level" SMALLINT NOT NULL,
+    "progress" SMALLINT NOT NULL,
     "lang" TEXT NOT NULL,
     "color" TEXT NOT NULL,
-    "happiness" INTEGER NOT NULL,
-    "conquered" INTEGER NOT NULL,
+    "happiness" SMALLINT NOT NULL,
+    "conquered" SMALLINT NOT NULL,
     "usersId" TEXT NOT NULL,
 
     CONSTRAINT "UsersConfig_pkey" PRIMARY KEY ("id")
@@ -38,8 +41,8 @@ CREATE TABLE "UsersConfig" (
 CREATE TABLE "Scores" (
     "id" SERIAL NOT NULL,
     "rank" INTEGER NOT NULL,
-    "attack" INTEGER NOT NULL,
-    "defense" INTEGER NOT NULL,
+    "attack" SMALLINT NOT NULL,
+    "defense" SMALLINT NOT NULL,
     "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "Scores_pkey" PRIMARY KEY ("id")
@@ -92,12 +95,13 @@ CREATE TABLE "ResourceTypes" (
 -- CreateTable
 CREATE TABLE "Tasks" (
     "id" SERIAL NOT NULL,
-    "title" TEXT NOT NULL,
-    "description" TEXT NOT NULL,
-    "value" TEXT,
+    "command" "TaskCommands" NOT NULL,
+    "image" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "check" BOOLEAN NOT NULL,
+    "reward" INTEGER NOT NULL,
     "link" TEXT,
-    "command" TEXT NOT NULL,
-    "time" TIMESTAMP(3) NOT NULL,
+    "condition" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Tasks_pkey" PRIMARY KEY ("id")
@@ -106,8 +110,7 @@ CREATE TABLE "Tasks" (
 -- CreateTable
 CREATE TABLE "UserTasks" (
     "id" SERIAL NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "usersId" TEXT NOT NULL,
+    "finishedAt" TIMESTAMP(3) NOT NULL,
     "tasksId" INTEGER NOT NULL,
     "usersConfigId" INTEGER NOT NULL,
 
@@ -115,16 +118,25 @@ CREATE TABLE "UserTasks" (
 );
 
 -- CreateTable
+CREATE TABLE "UserTasksCompleted" (
+    "id" SERIAL NOT NULL,
+    "tasks" TEXT NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
+
+    CONSTRAINT "UserTasksCompleted_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Villages" (
     "id" SERIAL NOT NULL,
     "mapId" INTEGER NOT NULL,
     "coordinate" TEXT NOT NULL,
-    "tileId" INTEGER NOT NULL,
+    "tileId" SMALLINT NOT NULL,
     "title" TEXT NOT NULL,
     "capital" BOOLEAN NOT NULL,
-    "level" INTEGER NOT NULL,
-    "defense" INTEGER NOT NULL,
-    "traps" INTEGER NOT NULL,
+    "level" SMALLINT NOT NULL,
+    "defense" SMALLINT NOT NULL,
+    "traps" SMALLINT NOT NULL,
     "peopleRate" INTEGER NOT NULL,
     "maxPeople" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -186,7 +198,7 @@ CREATE TABLE "PeopleReqs" (
 -- CreateTable
 CREATE TABLE "Buildings" (
     "id" SERIAL NOT NULL,
-    "level" INTEGER NOT NULL,
+    "level" SMALLINT NOT NULL,
     "buildingTypeId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
 
@@ -262,8 +274,8 @@ CREATE TABLE "Maps" (
     "id" SERIAL NOT NULL,
     "title" TEXT NOT NULL,
     "active" BOOLEAN NOT NULL,
-    "radius" INTEGER NOT NULL,
-    "maxRadius" INTEGER NOT NULL,
+    "radius" SMALLINT NOT NULL,
+    "maxRadius" SMALLINT NOT NULL,
     "nextCoordinate" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL,
 
@@ -284,7 +296,7 @@ CREATE TABLE "MapTileUpgradeQueue" (
     "id" SERIAL NOT NULL,
     "mapId" INTEGER NOT NULL,
     "coordinate" TEXT NOT NULL,
-    "tileId" INTEGER NOT NULL,
+    "tileId" SMALLINT NOT NULL,
     "userConfigId" INTEGER NOT NULL,
     "type" TEXT NOT NULL,
     "finishAt" TIMESTAMP(3) NOT NULL,
@@ -300,7 +312,7 @@ CREATE TABLE "MapTileUpgradeBenefits" (
     "factor" DOUBLE PRECISION NOT NULL,
     "price" INTEGER NOT NULL,
     "time" INTEGER NOT NULL,
-    "defense" INTEGER NOT NULL,
+    "defense" SMALLINT NOT NULL,
 
     CONSTRAINT "MapTileUpgradeBenefits_pkey" PRIMARY KEY ("id")
 );
@@ -311,14 +323,13 @@ CREATE TABLE "Attacks" (
     "finishedAt" TIMESTAMP(3) NOT NULL,
     "createAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "type" "AttackType" NOT NULL,
-    "mapId" INTEGER NOT NULL,
-    "coordinate" TEXT NOT NULL,
-    "tileId" INTEGER NOT NULL,
     "members" TEXT NOT NULL,
     "srcVillageId" INTEGER NOT NULL,
     "destVillageId" INTEGER,
     "srcUserConfigId" INTEGER NOT NULL,
     "desUserConfigId" INTEGER NOT NULL,
+    "srcAddress" TEXT NOT NULL,
+    "desAddress" TEXT NOT NULL,
 
     CONSTRAINT "Attacks_pkey" PRIMARY KEY ("id")
 );
@@ -338,10 +349,7 @@ CREATE TABLE "AttackPeople" (
 CREATE TABLE "BattleReports" (
     "id" SERIAL NOT NULL,
     "claim" BOOLEAN NOT NULL,
-    "report" TEXT NOT NULL,
-    "mapId" INTEGER NOT NULL,
-    "coordinate" TEXT NOT NULL,
-    "tileId" INTEGER NOT NULL,
+    "report" BYTEA NOT NULL,
     "members" TEXT NOT NULL,
     "srcUserConfigId" INTEGER NOT NULL,
     "desUserConfigId" INTEGER NOT NULL,
@@ -350,14 +358,25 @@ CREATE TABLE "BattleReports" (
 );
 
 -- CreateTable
+CREATE TABLE "BattleNews" (
+    "id" SERIAL NOT NULL,
+    "mapId" INTEGER NOT NULL,
+    "coordinate" TEXT NOT NULL,
+    "report" BYTEA NOT NULL,
+    "createAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "BattleNews_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Royals" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "sex" TEXT NOT NULL,
     "role" TEXT NOT NULL,
-    "royality" INTEGER NOT NULL,
-    "age" INTEGER NOT NULL,
-    "honors" INTEGER NOT NULL,
+    "royality" SMALLINT NOT NULL,
+    "age" SMALLINT NOT NULL,
+    "honors" SMALLINT NOT NULL,
     "block" BOOLEAN NOT NULL,
     "usersConfigId" INTEGER NOT NULL,
     "fatherId" INTEGER,
@@ -390,6 +409,9 @@ CREATE UNIQUE INDEX "Friends_refUsersConfigId_key" ON "Friends"("refUsersConfigI
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Coin_usersConfigId_key" ON "Coin"("usersConfigId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "UserTasksCompleted_usersConfigId_key" ON "UserTasksCompleted"("usersConfigId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "PeopleQueue_peopleId_key" ON "PeopleQueue"("peopleId");
@@ -429,6 +451,9 @@ ALTER TABLE "UserTasks" ADD CONSTRAINT "UserTasks_tasksId_fkey" FOREIGN KEY ("ta
 
 -- AddForeignKey
 ALTER TABLE "UserTasks" ADD CONSTRAINT "UserTasks_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserTasksCompleted" ADD CONSTRAINT "UserTasksCompleted_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Villages" ADD CONSTRAINT "Villages_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UsersConfig"("id") ON DELETE SET NULL ON UPDATE CASCADE;

@@ -9,9 +9,11 @@ import { AttackWithPeople, BodyAttackDto, CreateAttackDto } from './models/attac
 import { Attacks, BattleReports } from '@prisma/client';
 import { PeopleService } from '../people/people.service';
 import { VillageReportService } from './villageReport.service';
-import { BattleReportDetails } from './models/battleReport';
 import { TileReportService } from './tileReport.service';
 import { UsersConfigService } from '../users/userConfig.service';
+import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
+import { VillageService } from '../village/village.service';
+import { BattleNewsService } from './battleNews.service';
 
 @ApiTags('attacks')
 @Controller('attacks')
@@ -24,8 +26,11 @@ export class AttackController {
     private readonly peopleService: PeopleService,
     private readonly attackService: AttackService,
     private readonly battleReportService: BattleReportService,
+    private readonly villageService: VillageService,
     private readonly villageReportService: VillageReportService,
-    private readonly tileReportService: TileReportService
+    private readonly tileReportService: TileReportService,
+    private readonly battleNewsService: BattleNewsService,
+    private readonly protobufService: BattleReportsProtobufService
   ) {}
 
   /**
@@ -74,14 +79,13 @@ export class AttackController {
     const attack: CreateAttackDto = {
       finishedAt: finishAt,
       type: body.type,
-      mapId: body.des.address.mapId,
-      coordinate: body.des.address.blockCo,
-      tileId: body.des.address.tileId,
       members: `${srcUserConfig.name},${desUserConfig.name}`,
       srcVillageId: body.src.villageId,
       destVillageId: body.des.villageId,
       srcUserConfigId: srcUserConfig.id,
       desUserConfigId: desUserConfig.id,
+      srcAddress: body.src.address,
+      desAddress: body.des.address,
     };
 
     //create attack
@@ -116,9 +120,6 @@ export class AttackController {
             : await this.tileReportService.report(s);
         await this.battleReportService.create({
           report,
-          mapId: s.mapId,
-          coordinate: s.coordinate,
-          tileId: s.tileId,
           members: s.members,
           srcUserConfigId: s.srcUserConfigId,
           desUserConfigId: s.desUserConfigId,
@@ -136,12 +137,12 @@ export class AttackController {
     for (const d of dest) {
       if (d.finishedAt <= now) {
         const attack: AttackWithPeople = await this.attackService.findOne(+d.id);
-        const report = await this.villageReportService.reportFromDefender(attack);
+        const report =
+          d.type === 'raiding'
+            ? await this.villageReportService.reportFromDefender(attack)
+            : await this.tileReportService.report(attack);
         await this.battleReportService.create({
           report,
-          mapId: d.mapId,
-          coordinate: d.coordinate,
-          tileId: d.tileId,
           members: d.members,
           srcUserConfigId: d.srcUserConfigId,
           desUserConfigId: d.desUserConfigId,
@@ -153,7 +154,12 @@ export class AttackController {
     //removed des based of id
     dest = dest.filter((x) => !removedIds.includes(x.id));
 
-    return [...src, ...dest];
+    return [
+      ...src,
+      ...dest.map((x) => {
+        return { ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) };
+      }),
+    ];
   }
 
   /**
@@ -165,10 +171,14 @@ export class AttackController {
     summary: 'Get battle reports',
   })
   @Get('history')
-  async getReports(@UserPayload() user: IUserPayload): Promise<BattleReports[]> {
+  async getReports(@UserPayload() user: IUserPayload) {
     const all = await this.battleReportService.findAll(user.configId);
 
-    return all.map((x) => ({ ...x, mode: x.srcUserConfigId === user.configId ? 'src' : 'des' }));
+    return all.map((x) => ({
+      ...x,
+      mode: x.srcUserConfigId === user.configId ? 'src' : 'des',
+      report: Object.values(new Uint8Array(x.report)),
+    }));
   }
 
   /**
@@ -192,13 +202,36 @@ export class AttackController {
     await this.battleReportService.updateClaim(user.configId, +reportId);
 
     //claim all rewards
-    const battleReport = JSON.parse(report.report) as BattleReportDetails;
+    const battleReport = this.protobufService.deserializeData(report.report);
     if (battleReport.desVillageId) {
       //village reward
       await this.villageReportService.claimAttacker(user.configId, battleReport);
     } else {
       //tile reward
       await this.tileReportService.claimAttacker(user.configId, battleReport);
+
+      //level progress in userConfig
+      await this.userConfigService.levelProgress(user, 2);
     }
+  }
+
+  /**
+   *
+   *
+   *
+   */
+  @ApiOperation({
+    summary: 'Get battle news for this user',
+  })
+  @Get('news')
+  async getNews(@UserPayload() user: IUserPayload): Promise<{ time: Date; coordinate: string; report: number[] }[]> {
+    const capital = await this.villageService.findCapital(user.configId);
+    return (await this.battleNewsService.find(capital.mapId, capital.coordinate)).map((x) => {
+      return {
+        time: x.createAt,
+        coordinate: `${x.coordinateX},${x.coordinateY}`,
+        report: Object.values(new Uint8Array(x.report)),
+      };
+    });
   }
 }

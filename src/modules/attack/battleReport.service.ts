@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { ConfigService } from 'src/shared/services/config.service';
-import { CapturedPerson, DeadPerson, LootItem } from './models/battleReport';
+import { BattleReportDetails, CapturedPerson, DeadPerson, LootItem } from './models/battleReport';
 import { AttackPeopleWithPeople } from './models/attack.dto';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { BattleReports, Coin, People, PeopleTypes, Resource } from '@prisma/client';
+import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
 
 @Injectable()
 export class BattleReportService {
@@ -13,7 +14,8 @@ export class BattleReportService {
   constructor(
     private prisma: PrismaService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly protobufService: BattleReportsProtobufService
   ) {
     this.cacheTTL = +configService.get<string>('BATTLE_REPORT_CACHE_TTL');
   }
@@ -49,16 +51,16 @@ export class BattleReportService {
    *
    */
   async create(createDto: {
-    report: string;
-    mapId: number;
-    coordinate: string;
-    tileId: number;
+    report: BattleReportDetails;
     members: string;
     srcUserConfigId: number;
     desUserConfigId: number;
   }): Promise<BattleReports> {
     //create new report
-    const report = await this.prisma.battleReports.create({ data: { ...createDto, claim: false } });
+    const serialized_report = Buffer.from(this.protobufService.serializeData(createDto.report));
+    const report = await this.prisma.battleReports.create({
+      data: { ...createDto, report: serialized_report, claim: false },
+    });
 
     //add new report to cache for users has data in cache
     const srcReports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${createDto.srcUserConfigId}`);
@@ -99,17 +101,18 @@ export class BattleReportService {
   }
 
   /**
-   *
+   * result is between 0 and 1
    */
-  calcDeadAttacker(result: number, people: AttackPeopleWithPeople[]): DeadPerson[] {
-    const margin = 0.3;
-    const percent = result > margin ? 0 : -1 * (result - margin) * 0.25;
+  calcDeadAttacker(result: number, people: AttackPeopleWithPeople[], defCaptives: CapturedPerson[]): DeadPerson[] {
+    const margin = 0.8;
+    const percent = result <= margin ? (1 - result) * 0.5 : 0;
 
     if (percent > 0)
       return people
         .map((person) => {
+          const cap = defCaptives.find((x) => x.peopleTypeId === person.people.peopleTypesId)?.num || 0;
           return {
-            num: Math.floor(person.num * percent),
+            num: Math.ceil(person.num * percent) - cap, //reduce people who captives in destination village
             peopleTypeId: person.people.peopleTypesId,
           };
         })
@@ -122,18 +125,18 @@ export class BattleReportService {
    */
   calcCaptivesAttacker(result: number, people: People[], peopleTypes: PeopleTypes[]): CapturedPerson[] {
     const margin = 0.3;
-    const percent = result > -margin ? (result + margin) * 0.25 : 0;
+    const percent = result > margin ? result * 0.25 : 0;
 
     const peopleType = peopleTypes;
 
-    const allPeople = people.reduce((total, people) => {
+    const allWarriors = people.reduce((total, people) => {
       return total + people.amount;
     }, 0);
     if (percent > 0)
       return people
         .map((person) => {
           const valid = peopleType.find((x) => x.id === person.peopleTypesId)?.type;
-          if (allPeople >= 65 && valid)
+          if (allWarriors > 30 && valid)
             return {
               num: Math.floor(person.amount * percent),
               peopleTypeId: person.peopleTypesId,
@@ -148,12 +151,13 @@ export class BattleReportService {
    *
    */
   calcLoots(result: number, resource: Resource[]): LootItem[] {
-    const percent = Math.max(0, 0.5 * result);
+    const margin = 0.5;
+    const percent = result > margin ? (result - 0.5) * 0.5 : 0;
 
     if (percent > 0)
       return resource
         .map((res) => {
-          const amount = res.rate < res.amount ? res.rate : 0;
+          const amount = res.rate < res.amount ? res.rate : res.rate / 2;
           const rnd = Math.random() / 10; //10 percent random data
 
           return {
@@ -169,10 +173,11 @@ export class BattleReportService {
    *
    */
   calcCoins(result: number, coin: Coin): number {
-    const percent = Math.max(0, 0.2 * result);
+    const margin = 0.5;
+    const percent = result > margin ? (result - 0.5) * 0.75 : 0;
 
     if (percent > 0) {
-      const amount = coin.rate < coin.amount ? coin.rate : 0;
+      const amount = coin.rate < coin.amount ? coin.rate : coin.rate / 2;
       const rnd = Math.random() / 5; //20 percent random data
 
       return Math.floor(amount * (percent + rnd) * 10) / 10;
@@ -182,15 +187,16 @@ export class BattleReportService {
   /**
    *
    */
-  calcDeadDefender(result: number, people: People[]): DeadPerson[] {
-    const margin = -0.5;
-    const percent = result < margin ? 0 : (result - margin) * 0.25;
+  calcDeadDefender(result: number, people: People[], defCaptives: CapturedPerson[]): DeadPerson[] {
+    const margin = 0.5;
+    const percent = result > margin ? (result - 0.5) * 0.5 : 0;
 
     if (percent > 0)
       return people
         .map((person) => {
+          const cap = defCaptives.find((x) => x.peopleTypeId === person.peopleTypesId)?.num || 0;
           return {
-            num: Math.floor((person.amount - person.block) * percent),
+            num: Math.floor((person.amount - person.block) * percent) - cap, //reduce people who captives in destination
             peopleTypeId: person.peopleTypesId,
           };
         })
@@ -202,13 +208,18 @@ export class BattleReportService {
    *
    */
   calcCaptivesDefender(result: number, people: People[], traps: number): CapturedPerson[] {
-    const percent = result < 0 ? result * 0.5 : 0;
+    const margin = 0.5;
+    const percent = result < margin ? 1 - result : 0;
 
+    let count = 0;
     if (percent > 0 && traps > 0)
       return people
+        .sort((x, y) => y.peopleTypesId - x.peopleTypesId)
         .map((person) => {
+          const prisoners = Math.max(Math.min(person.amount, (traps - count) * percent), 0);
+          count += prisoners;
           return {
-            num: Math.min(person.amount, traps * percent),
+            num: prisoners,
             peopleTypeId: person.peopleTypesId,
           };
         })

@@ -24,6 +24,9 @@ import { FriendsService } from '../friends/friends.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { PeopleQueueService } from '../people/peopleQueue.service';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
+import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
+import { BattleNewsService } from './battleNews.service';
+import { BattleNewsProtobufService } from 'src/shared/services/protobuf/battleNewsProtobuf.service';
 
 @Module({
   imports: [CacheModule],
@@ -37,6 +40,7 @@ import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.ser
     VillageReportService,
     TileReportService,
     BattleReportService,
+    BattleReportsProtobufService,
     UsersConfigService,
     UsersScoreService,
     CoinService,
@@ -53,6 +57,8 @@ import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.ser
     FriendsService,
     ResourceTypesService,
     PeopleQueueService,
+    BattleNewsService,
+    BattleNewsProtobufService,
   ],
 })
 export class AttackModule {}
