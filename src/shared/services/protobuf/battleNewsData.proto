@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+enum BattleNewsType {
+    CA = 0;
+    RA_S = 1;
+    RA_F = 2;
+    RO_K = 3;
+    RO_S = 4;
+    RO_F = 5;
+}
+
+message UserProfile {
+    string prefix = 1;
+    string image = 2;
+    string name = 3;
+    string village = 4;
+}
+
+message BattleNewsDetails {
+    UserProfile profile = 1;
+    BattleNewsType messageType = 2;
+    int32 messageData = 3;
+}

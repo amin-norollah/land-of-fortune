@@ -18,6 +18,7 @@ import { PeopleTypesService } from '../people/peopleTypes.service';
 import { PeopleReqsService } from '../people/peopleReqs.service';
 import { PeopleQueueService } from '../people/peopleQueue.service';
 import { CoinService } from '../resource/coin.service';
+import { UsersConfigService } from '../users/userConfig.service';
 
 @Module({
   imports: [CacheModule],
@@ -25,6 +26,7 @@ import { CoinService } from '../resource/coin.service';
   providers: [
     GeneralService,
     PrismaService,
+    UsersConfigService,
     PeopleTypesService,
     ResourceTypesService,
     BuildingsService,

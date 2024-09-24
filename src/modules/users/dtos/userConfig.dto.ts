@@ -22,6 +22,7 @@ export class CreateUserConfigDto {
   name: string;
   image: string;
   level: number;
+  progress: number;
   lang: string;
   color: string;
   happiness: number;

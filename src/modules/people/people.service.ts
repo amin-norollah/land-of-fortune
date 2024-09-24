@@ -193,16 +193,16 @@ export class PeopleService {
    */
   async releasePeople(
     vilId: number,
-    peopleBlocks: { release: number; dead: number; peopleId: number }[]
+    peopleBlocks: { release: number; dead: number; captives: number; peopleId: number }[]
   ): Promise<void> {
     const allPeople = await this.findAll(vilId);
-    const updatePromises = peopleBlocks.map(({ peopleId, release, dead }) => {
+    const updatePromises = peopleBlocks.map(({ peopleId, release, captives, dead }) => {
       const target = allPeople.data.find((p) => p.id === peopleId);
       return this.prisma.people.update({
         where: { id: peopleId, villageId: vilId },
         data: {
           block: target.block - release,
-          amount: target.amount - dead,
+          amount: target.amount - dead - captives,
         },
       });
     });

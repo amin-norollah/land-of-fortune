@@ -29,7 +29,7 @@ export class MapTileAssigneeService {
    */
   async assign(
     userConfigId: number,
-    mapBenefits: MapTileUpgradeBenefits,
+    mapBenefits: MapTileUpgradeBenefits | undefined,
     mode: 'tile' | 'develop' | 'both',
     address: IMapAddress,
     type: MapConquerTypes,
@@ -81,7 +81,7 @@ export class MapTileAssigneeService {
    */
   async revoke(
     userConfigId: number,
-    mapBenefits: MapTileUpgradeBenefits,
+    mapBenefits: MapTileUpgradeBenefits | undefined,
     mode: 'tile' | 'develop' | 'both',
     address: IMapAddress,
     type: MapConquerTypes,
@@ -132,12 +132,12 @@ export class MapTileAssigneeService {
     userConfigId: number,
     mode: 'tile' | 'develop' | 'both',
     resources: MapExtraResourceData[],
-    benefits: MapTileUpgradeBenefits
+    benefits: MapTileUpgradeBenefits | undefined
   ) {
     //for tiles with resources
     for (const resource of resources) {
       const firstRate = resource.rate;
-      const extraRate = Math.floor(benefits.factor * resource.rate);
+      const extraRate = benefits ? Math.floor(benefits.factor * resource.rate) : 0;
 
       //if user get the tile with attack, so both of tile
       //resource and develop resource should be added to user
@@ -159,12 +159,12 @@ export class MapTileAssigneeService {
     userConfigId: number,
     mode: 'tile' | 'develop' | 'both',
     resources: MapExtraResourceData[],
-    benefits: MapTileUpgradeBenefits
+    benefits: MapTileUpgradeBenefits | undefined
   ) {
     //for tiles with resources
     for (const resource of resources) {
       const firstRate = resource.rate;
-      const extraRate = Math.floor(benefits.factor * resource.rate);
+      const extraRate = benefits ? Math.floor(benefits.factor * resource.rate) : 0;
 
       //if user lose the tile from attack, so both of tile
       //and develop resources should be revoked from user

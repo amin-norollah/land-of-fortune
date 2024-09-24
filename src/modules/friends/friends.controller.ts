@@ -76,18 +76,20 @@ export class FriendsController {
   @Post('/reference')
   @HttpCode(204)
   async createNewFriend(@UserPayload() user: IUserPayload, @Query() query) {
+    const ref = +((query.ref as string).substring(4) || '0'); //throw 4 first chars
+
     //get reference if any
-    const reference = await this.friendsService.findOne(user.configId, query.ref);
+    const reference = await this.friendsService.findOne(user.configId, ref);
 
     if (reference) {
       throw new BadRequestException('Reference already assigned.');
     }
 
     const dto = {
-      rate: 1,
+      rate: 5,
 
       usersConfigId: user.configId,
-      refUsersConfigId: query.ref,
+      refUsersConfigId: ref,
     } as CreateFriendRefDto;
     this.friendsService.create(dto);
 

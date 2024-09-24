@@ -12,6 +12,7 @@ import { ResourceService } from '../resource/resource.service';
 import { PeopleService } from '../people/people.service';
 import { BuildingUpdate } from '@prisma/client';
 import { CoinService } from '../resource/coin.service';
+import { UsersConfigService } from '../users/userConfig.service';
 
 @ApiTags('buildings')
 @Controller('buildings')
@@ -19,6 +20,7 @@ import { CoinService } from '../resource/coin.service';
 @ApiBearerAuth()
 export class BuildingsController {
   constructor(
+    private readonly userConfigService: UsersConfigService,
     private readonly villageService: VillageService,
     private readonly buildingsService: BuildingsService,
     private readonly buildingReqsService: BuildingReqsService,
@@ -180,7 +182,7 @@ export class BuildingsController {
     await this.buildingsService.completeUpdateRequest(vilId, building.id, building.buildingUpdate.id);
 
     //clear user villages from cache to get it again
-    this.villageService.removeUserVillageFromCache(user.configId);
+    await this.villageService.removeUserVillageFromCache(user.configId);
 
     //apply gifts
     //coin
@@ -244,5 +246,10 @@ export class BuildingsController {
       await this.villageService.updateOne(user.configId, vilId, {
         maxPeople: this.getReqValue(maxPeopleExtraRate, building.level),
       });
+
+    //user level progress in userConfig
+    await this.userConfigService.levelProgress(user, 2);
+
+    //village level progress
   }
 }

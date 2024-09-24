@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+message BattleScores {
+    float attack = 1;
+    float defense = 2;
+}
+
+message LootItem {
+    int32 amount = 1;
+    int32 resourceTypesId = 2;
+}
+
+message CapturedPerson {
+    int32 num = 1;
+    int32 peopleTypeId = 2;
+}
+
+message DeadPerson {
+    int32 num = 1;
+    int32 peopleTypeId = 2;
+}
+
+message PeopleInvolved {
+    int32 num = 1;
+    int32 peopleId = 2; 
+    int32 peopleTypeId = 3;
+}
+
+message Attacker {
+    float coins = 1;
+    repeated LootItem loots = 2;
+    repeated CapturedPerson captives = 3;
+    repeated DeadPerson dead = 4;
+}
+
+message Defender {
+    repeated CapturedPerson captives = 1;
+    repeated DeadPerson dead = 2;
+}
+
+message Address {
+    int32 mapId = 1;
+    string blockCo = 2; 
+    int32 tileId = 3;
+}
+
+message BattleReportDetails {
+    string type = 1;
+    int32 srcVillageId = 2;
+    int32 desVillageId = 3;
+    Address srcAddress = 4;
+    Address desAddress = 5;
+    repeated PeopleInvolved people_involved = 6;
+    string result = 7;
+    BattleScores scores = 8;
+    Attacker attacker = 9;
+    Defender defender = 10;
+}

@@ -24,6 +24,9 @@ import { MapService } from '../map/map.service';
 import { MapBlocksService } from '../map/mapBlocks.service';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 import { VillageNameService } from './villageName.service';
+import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
+import { AiHelperService } from '../AI/aiHelper.service';
+import { AttackService } from '../attack/attack.service';
 
 @Module({
   imports: [CacheModule],
@@ -52,6 +55,9 @@ import { VillageNameService } from './villageName.service';
     PeopleReqsService,
     PeopleQueueService,
     CoinService,
+    BattleReportsProtobufService,
+    AiHelperService,
+    AttackService,
   ],
 })
 export class VillageModule {}

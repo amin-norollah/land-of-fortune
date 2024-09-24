@@ -49,11 +49,9 @@ export class AuthController {
       isNewUser = true;
       const createUser: CreateUserDto = {
         status: true,
-        // name: `${telegramWebAppData.user.first_name} ${telegramWebAppData.user.last_name}`,
         telegramId: BigInt(telegramWebAppData.user.id),
         telegramQueryId: telegramWebAppData.query_id || telegramWebAppData.chat_instance,
         username: telegramWebAppData.user.username,
-        coordinate: '1,1', //TODO: generate map and get coordinate
       };
       user = await this.userService.create(createUser);
     }

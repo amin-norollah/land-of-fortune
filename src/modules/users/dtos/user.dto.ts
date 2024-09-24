@@ -3,5 +3,4 @@ export class CreateUserDto {
   telegramId: bigint;
   telegramQueryId: string;
   username: string;
-  coordinate: string;
 }

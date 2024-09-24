@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { JwtGuard } from '../auth/jwt.guard';
@@ -47,7 +47,6 @@ export class UserController {
     return {
       user: {
         username: _user.username,
-        coordinate: _user.coordinate,
       },
       config,
       scores,
@@ -73,6 +72,7 @@ export class UserController {
         name: body.name.trim().substring(0, 20),
         image: body.image,
         level: 1,
+        progress: 0,
         lang: body.lang,
         color: this.colorService.generateRandomColorHex(),
         happiness: 0,
@@ -92,7 +92,6 @@ export class UserController {
     return {
       user: {
         username: _user.username,
-        coordinate: _user.coordinate,
       },
       config,
       scores,
@@ -105,12 +104,11 @@ export class UserController {
   @ApiOperation({
     summary: 'Update user config',
   })
-  @Put('config/:id')
+  @Put('config')
   async updateUserConfig(
     @UserPayload() user: IUserPayload,
-    @Param('id') id: number,
     @Body() updateUserConfigDto: UpdateUserConfigDto
   ): Promise<UsersConfig> {
-    return this.userConfigService.update(user, id, updateUserConfigDto);
+    return this.userConfigService.update(user, updateUserConfigDto);
   }
 }

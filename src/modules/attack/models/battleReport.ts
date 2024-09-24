@@ -1,3 +1,7 @@
+import { AttackType } from '@prisma/client';
+
+export type BattleResultType = 'captured' | 'destroyed' | 'raided' | 'failed';
+
 export interface BattleScores {
   attack: number;
   defense: number;
@@ -21,26 +25,37 @@ export interface DeadPerson {
 export class PeopleInvolved {
   num: number;
   peopleId: number;
+  peopleTypeId: number;
+}
+
+export class Address {
+  mapId: number;
+  blockCo: string;
+  tileId: number;
+}
+
+export class Attacker {
+  coins: number;
+  loots: LootItem[];
+  captives: CapturedPerson[];
+  dead: DeadPerson[];
+}
+
+export class Defender {
+  captives: CapturedPerson[];
+  dead: DeadPerson[];
 }
 
 export class BattleReportDetails {
-  type: string;
+  type: AttackType;
   srcVillageId: number;
   desVillageId?: number;
+  srcAddress: Address;
+  desAddress: Address;
   peopleInvolved: PeopleInvolved[];
 
-  result: battleResultType;
+  result: BattleResultType;
   scores: BattleScores;
-  attacker: {
-    coins: number;
-    loots: LootItem[];
-    captives: CapturedPerson[];
-    dead: DeadPerson[];
-  };
-  defender?: {
-    captives: CapturedPerson[];
-    dead: DeadPerson[];
-  };
+  attacker: Attacker;
+  defender?: Defender;
 }
-
-export type battleResultType = 'captured' | 'destroyed' | 'raided' | 'failed';

@@ -26,6 +26,7 @@ import { MapBlocksService } from '../map/mapBlocks.service';
 import { MapTiles } from '../map/models/mapTileData.model';
 import { MapBlocksWithDecodedTiles } from '../map/models/map.model';
 import { VillageNameService } from './villageName.service';
+import { AiHelperService } from '../AI/aiHelper.service';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -42,7 +43,8 @@ export class VillageController {
     private readonly buildingTypesService: BuildingTypesService,
     private readonly mapService: MapService,
     private readonly mapBlocksService: MapBlocksService,
-    private readonly vilNameService: VillageNameService
+    private readonly vilNameService: VillageNameService,
+    private readonly aiHelperService: AiHelperService
   ) {}
 
   /**
@@ -58,6 +60,26 @@ export class VillageController {
       villages.map(async (village) => {
         const buildings = await this.buildingsService.findAll(village.id);
         const people = await this.peopleService.findAllAndUpdate(village.id, village.peopleRate, village.maxPeople);
+
+        //check village level and update it in village and map
+        const minBuildingLevel = buildings.reduce((min, building) => Math.min(min, building.level), Infinity);
+        if (minBuildingLevel < 100 && minBuildingLevel > village.level) {
+          //update village level
+          this.vilService.updateOne(user.configId, village.id, { level: 1 });
+          village.level++;
+
+          //update map data
+          const block = (await this.mapBlocksService.getBlock(
+            village.mapId,
+            village.coordinate,
+            'decoded'
+          )) as MapBlocksWithDecodedTiles;
+          if (village.tileId >= 0 && village.tileId < 36) {
+            block.tiles[village.tileId].extra.village.level++;
+            await this.mapBlocksService.updateBlockTiles(village.mapId, village.coordinate, block.tiles);
+          }
+        }
+
         return {
           ...village,
           buildings: buildings,
@@ -68,11 +90,17 @@ export class VillageController {
 
     //create a capital village + people and building for this village
     if (villagesWithBuildingsAndPeople.length === 0) {
-      //get active map
-      const activeMap = await this.mapService.findActiveMap();
-
       //get userConfig
       const userConfig: UsersConfig = await this.userConfigService.findByUserId(user);
+
+      //get active map
+      let activeMap = await this.mapService.findActiveMap();
+
+      //check if needs to add ai village or not
+      if (this.aiHelperService.checkAIBlock(activeMap.nextCoordinate)) {
+        await this.aiHelperService.addNewBlockVillage();
+        activeMap = await this.mapService.findActiveMap();
+      }
 
       //create new village with people and buildings
       //get the default tileId for capital village between
@@ -192,8 +220,8 @@ export class VillageController {
       },
     ]);
 
-    //levelup user in userConfig
-    await this.userConfigService.levelUp(user);
+    //level progress in userConfig
+    await this.userConfigService.levelProgress(user, 50);
 
     return village;
   }

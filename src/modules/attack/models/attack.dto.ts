@@ -6,14 +6,13 @@ import { IMapAddress } from 'src/modules/map/models/mapAddress.model';
 export class CreateAttackDto {
   finishedAt: Date;
   type: AttackType;
-  mapId: number;
-  coordinate: string;
-  tileId: number;
   members: string;
   srcVillageId: number;
   destVillageId?: number;
   srcUserConfigId: number;
   desUserConfigId: number;
+  srcAddress: IMapAddress;
+  desAddress: IMapAddress;
 }
 
 export class BodyAttackPeopleDto {
@@ -57,19 +56,32 @@ export class BodyAttackDto {
   };
 }
 
+// export class Attacks {
+//   id: number;
+//   type: AttackType;
+//   finishedAt: Date;
+//   createAt: Date;
+//   members: string;
+//   srcVillageId: number;
+//   destVillageId?: number;
+//   srcUserConfigId: number;
+//   desUserConfigId: number;
+//   srcAddress: IMapAddress;
+//   desAddress: IMapAddress;
+// }
+
 export class AttackWithPeople {
   id: number;
   type: AttackType;
   finishedAt: Date;
   createAt: Date;
-  mapId: number;
-  coordinate: string;
-  tileId: number;
   members: string;
   srcVillageId: number;
   destVillageId?: number;
   srcUserConfigId: number;
   desUserConfigId: number;
+  srcAddress: IMapAddress;
+  desAddress: IMapAddress;
 
   attackPeople?: AttackPeopleWithPeople[];
 }

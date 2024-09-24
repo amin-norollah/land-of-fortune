@@ -51,10 +51,10 @@ export class UsersConfigService {
   /**
    *
    */
-  async update(user: IUserPayload, configId: number, updateDto: UpdateUserConfigDto): Promise<UsersConfig> {
+  async update(user: IUserPayload, updateDto: UpdateUserConfigDto): Promise<UsersConfig> {
     //update new config and add to cache
     const newConfig = await this.prisma.usersConfig.update({
-      where: { id: configId, usersId: user.id },
+      where: { id: user.configId, usersId: user.id },
       data: updateDto,
     });
     await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
@@ -65,13 +65,16 @@ export class UsersConfigService {
   /**
    *
    */
-  async levelUp(user: IUserPayload): Promise<UsersConfig> {
+  async levelProgress(user: IUserPayload, progress: number): Promise<UsersConfig> {
     const found = await this.findByUserId(user);
 
     //update new config and add to cache
     const newConfig = await this.prisma.usersConfig.update({
       where: { id: found.id, usersId: user.id },
-      data: { level: { increment: 1 } },
+      data: {
+        level: found.progress + progress > 100 ? { increment: 1 } : undefined,
+        progress: found.progress + (progress % 100),
+      },
     });
     await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
 

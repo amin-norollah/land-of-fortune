@@ -85,6 +85,18 @@ export class VillageService {
   /**
    *
    */
+  async findAllWithoutCacheWithPeople(usersConfigId: number): Promise<VillageWithPeople[]> {
+    return this.prisma.villages.findMany({
+      where: { usersConfigId: usersConfigId },
+      include: {
+        people: true,
+      },
+    });
+  }
+
+  /**
+   *
+   */
   async create(usersConfigId: number, createDto: CreateVillageDto): Promise<Villages> {
     await this.cacheManager.del(`vil-${usersConfigId}`);
     return this.prisma.villages.create({ data: createDto });

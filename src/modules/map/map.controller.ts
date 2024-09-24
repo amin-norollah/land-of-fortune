@@ -144,6 +144,9 @@ export class MapController {
       outputTile.extra.resource
     );
 
+    //level progress in userConfig
+    await this.usersConfigService.levelProgress(user, 5);
+
     return { coin: newCoin, block: blocks.targetBlock, userConfig: newUserConfig };
   }
 
