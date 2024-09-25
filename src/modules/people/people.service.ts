@@ -104,27 +104,29 @@ export class PeopleService {
    */
   private async updatePeopleWithNewAmounts(
     vilId: number,
-    inPeople: People[],
-    peopleQueue: PeopleQueue[],
+    people: People[],
+    queue: PeopleQueue[],
     workerType: PeopleTypes
   ) {
     //add new amount for each person
-    const output = [];
-    const worker = inPeople.find((x) => x.peopleTypesId === workerType.id);
-    if (!worker) return inPeople;
+    const workerIndex = people.findIndex((x) => x.peopleTypesId === workerType.id);
+    if (workerIndex === -1) return people;
 
-    for (const person of inPeople) {
-      if (person.peopleTypesId !== worker.id) {
-        const addAmount = await this.peopleQueueService.applyQueuedPeople(vilId, person.id, worker.id, peopleQueue);
-        output.push({
-          ...person,
-          amount: person.amount + addAmount,
-        });
-        worker.amount -= addAmount;
+    for (let i = 0; i < people.length; i++) {
+      if (i !== workerIndex) {
+        const addAmount = await this.peopleQueueService.applyQueuedPeople(
+          vilId,
+          people[i].id,
+          people[workerIndex].id,
+          queue
+        );
+        if (addAmount > 0) {
+          people[i].amount += addAmount;
+          people[workerIndex].amount -= addAmount;
+        }
       }
     }
-    output.push(worker);
-    return output;
+    return people;
   }
 
   /**
@@ -133,16 +135,14 @@ export class PeopleService {
   async findAllAndUpdate(vilId: number, rate: number, max: number) {
     const people = await this.findAll(vilId);
 
-    // console.log(vilId, people);
-
     //update unemployed
     const updatedUnemployed = await this.updateUnemployed(vilId, rate, max, people.data);
 
     //update cache
     if (updatedUnemployed) {
-      const unemployed = people.data.find((x) => x.id === updatedUnemployed.id);
-      if (unemployed) {
-        unemployed.amount = updatedUnemployed.amount;
+      const index = people.data.findIndex((x) => x.id === updatedUnemployed.id);
+      if (index >= 0) {
+        people.data[index].amount = updatedUnemployed.amount;
         await this.cacheManager.set(`peo-${vilId}`, people.data, this.cacheTTL);
       }
     }
@@ -227,11 +227,10 @@ export class PeopleService {
     const newAmount = Math.min(max - numOfVillagePeople, this.calculateUnemployedAmount(unemployed, peopleRate, now));
 
     //update only then new amount changed
-    if (unemployed.amount !== newAmount) {
+    if (unemployed.amount !== newAmount && newAmount >= 0) {
       const updated = await this.prisma.people.update({
         where: { id: unemployed.id, villageId: vilId },
         data: {
-          // updatedAt: now,
           amount: newAmount,
         },
       });

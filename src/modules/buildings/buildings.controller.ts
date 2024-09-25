@@ -197,7 +197,7 @@ export class BuildingsController {
       .filter((x) => x.type === 'resource' || x.type === 'maxResource')
       .reduce((acc, gift) => {
         const existingGift = acc.find((g) => g.typeId === gift.resourceTypesId);
-        const value = this.getReqValue(gift.value, building.level);
+        const value = this.getReqValue(gift.value, building.level + 1);
         if (existingGift) {
           if (gift.type === 'resource') {
             existingGift.rate += value;

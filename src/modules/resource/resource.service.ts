@@ -28,7 +28,6 @@ export class ResourceService {
    *
    */
   async setCache(usersConfigId: number, resources: Resource[]): Promise<void> {
-    await this.cacheManager.del(`res-${usersConfigId}`);
     await this.cacheManager.set(`res-${usersConfigId}`, resources, this.cacheTTL);
   }
 
@@ -142,22 +141,34 @@ export class ResourceService {
    */
   async updateRatesAndMax(
     usersConfigId: number,
-    resource: { id?: number; typeId?: number; rate: number; max: number }[]
+    updateValues: { typeId: number; rate: number; max: number }[]
   ): Promise<void> {
-    // update parallel
+    let isModified = false;
+    const resources = await this.findAll(usersConfigId);
+
     await Promise.all(
-      resource.map(async (res) => {
-        await this.prisma.resource.update({
-          where: { id: res.id, resourceTypesId: res.typeId, usersConfigId },
-          data: {
-            rate: res.rate ? { increment: res.rate } : undefined,
-            maximum: res.max ? { increment: res.max } : undefined,
-          },
-        });
+      updateValues.map(async (value) => {
+        //only perform the update if rate or max has valid data
+        if (value.rate > 0 || value.max > 0) {
+          const index = resources.data.findIndex((x) => x.resourceTypesId === value.typeId);
+          resources[index].rate += value.rate;
+          resources[index].max += value.rate;
+          isModified = true;
+
+          await this.prisma.resource.update({
+            where: { id: resources[index].id },
+            data: {
+              rate: value.rate ? { increment: value.rate } : undefined,
+              maximum: value.max ? { increment: value.max } : undefined,
+            },
+          });
+        }
       })
     );
 
-    await this.resetCache(usersConfigId);
+    if (isModified) {
+      await this.setCache(usersConfigId, resources.data);
+    }
   }
 
   /**
