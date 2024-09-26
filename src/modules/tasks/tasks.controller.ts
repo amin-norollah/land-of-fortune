@@ -11,6 +11,7 @@ import { UserTasks } from '@prisma/client';
 import { FriendsService } from '../friends/friends.service';
 import { ResourceService } from '../resource/resource.service';
 import { ResourceFixTypes } from 'src/shared/types/resourceTypes.type';
+import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 
 @ApiTags('tasks')
 @Controller('tasks')
@@ -58,7 +59,10 @@ export class TasksController {
     summary: 'Add new request for task that needs to be queued',
   })
   @Post('/:id')
-  async addUserTask(@UserPayload() user: IUserPayload, @Param('id') taskId: number): Promise<UserTasks> {
+  async addUserTask(
+    @UserPayload() user: IUserPayload,
+    @Param('id', new IsIntPipe()) taskId: number
+  ): Promise<UserTasks> {
     //get task
     const task = await this.tasksService.findOne(+taskId);
     if (!task) {
@@ -82,7 +86,7 @@ export class TasksController {
     summary: 'Claim the user task',
   })
   @Put('/:id')
-  async claimTask(@UserPayload() user: IUserPayload, @Param('id') taskId: number): Promise<void> {
+  async claimTask(@UserPayload() user: IUserPayload, @Param('id', new IsIntPipe()) taskId: number): Promise<void> {
     //get task
     const task = await this.tasksService.findOne(+taskId);
     if (!task) {

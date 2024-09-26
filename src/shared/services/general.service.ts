@@ -50,4 +50,18 @@ export class GeneralService {
     const mappedValue = this.mapToRange(value, 0, 1, -1, 1);
     return (avg * (sequenceLength - 1) + mappedValue) / sequenceLength;
   }
+
+  /**
+   * Security
+   *
+   * Function to escape % and _ in searchPhrase
+   *
+   * If you're performing a LIKE query with the search phrase,
+   * certain characters (like % or _) have special meaning in SQL,
+   * and you should escape them. PostgreSQL allows escaping special
+   * characters in LIKE queries using the ESCAPE keyword.
+   */
+  escapeSearchPhrase(phrase: string): string {
+    return phrase.replace(/[%_]/g, '\\$&');
+  }
 }

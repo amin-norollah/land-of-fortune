@@ -27,6 +27,7 @@ import { MapTiles } from '../map/models/mapTileData.model';
 import { MapBlocksWithDecodedTiles } from '../map/models/map.model';
 import { VillageNameService } from './villageName.service';
 import { AiHelperService } from '../AI/aiHelper.service';
+import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -121,10 +122,10 @@ export class VillageController {
   @ApiOperation({
     summary: 'Update the village title',
   })
-  @Put('/:id')
+  @Put('/:villageId')
   async updateVillageTitle(
     @UserPayload() user: IUserPayload,
-    @Param('id') viId: number,
+    @Param('id', new IsIntPipe()) viId: number,
     @Body() body: { name: string }
   ): Promise<Villages> {
     if (body.name.length > 20) {

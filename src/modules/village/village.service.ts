@@ -4,6 +4,7 @@ import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Villages } from '@prisma/client';
 import { CreateVillageDto, VillageWithPeople } from './dtos/village.dto';
+import { PeopleService } from '../people/people.service';
 
 @Injectable()
 export class VillageService {
@@ -12,7 +13,8 @@ export class VillageService {
   constructor(
     private prisma: PrismaService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly peopleService: PeopleService
   ) {
     this.cacheTTL = +configService.get<string>('VILLAGE_CACHE_TTL');
   }
@@ -125,6 +127,37 @@ export class VillageService {
     }
 
     return update;
+  }
+
+  /**
+   * Applies famine across all villages for a given user configuration, distributing the population reduction
+   *
+   * @param {number} usersConfigId - The ID of the user configuration which includes the villages.
+   * @param {number} count - The total number of people to be reduced due to famine across all villages.
+   * @returns {Promise<number>} - The total number of people successfully reduced from all villages.
+   *
+   */
+  async applyFamineToVillages(usersConfigId: number, count: number): Promise<number> {
+    if (count <= 0) return 0;
+
+    //fetch all villages for the given user configuration
+    const villages = await this.findAll(usersConfigId);
+
+    //if no villages found, return 0 applied count
+    if (!villages.length) return 0;
+
+    let totalApplied = 0;
+    const dividedCount = Math.ceil(count / villages.length);
+
+    //apply famine to each village
+    await Promise.all(
+      villages.map(async (village) => {
+        const appliedToVillage = await this.peopleService.applyFamineToPeople(village.id, dividedCount);
+        totalApplied += appliedToVillage;
+      })
+    );
+
+    return totalApplied;
   }
 
   /**
