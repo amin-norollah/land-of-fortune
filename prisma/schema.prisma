@@ -41,13 +41,12 @@ model UsersConfig {
   report_srcUserConfigId  BattleReports[] @relation("report_srcUserConfigId")
   report_desUserConfigId  BattleReports[] @relation("report_desUserConfigId")
 
-  resource     Resource[]
-  userTasks    UserTasks[]
-  villages     Villages[]
-  countries    Countries[]
-  countryUsers CountryUsers[]
-  coin         Coin?
-  Royals       Royals[]
+  resource    Resource[]
+  userTasks   UserTasks[]
+  villages    Villages[]
+  coin        Coin?
+  Royals      Royals[]
+  SquadMember SquadMember[]
 
   userConfigFriends    Friends[] @relation("userConfigFriends")
   refUserConfigFriends Friends[] @relation("refUserConfigFriends")
@@ -101,6 +100,7 @@ model Resource {
   id              Int      @id @default(autoincrement())
   amount          Int
   rate            Int
+  consume         Int?
   maximum         Int
   price           Float
   updatedAt       DateTime @updatedAt
@@ -300,26 +300,6 @@ model BuildingGifts {
 }
 
 ///////////////////////////////////
-model Countries {
-  id           Int            @id @default(autoincrement())
-  title        String
-  level        Int
-  updatedAt    DateTime       @updatedAt
-  createdAt    DateTime       @default(now())
-  ownerId      Int
-  UsersConfig  UsersConfig?   @relation(fields: [ownerId], references: [id])
-  countryUsers CountryUsers[]
-}
-
-model CountryUsers {
-  id            Int          @id @default(autoincrement())
-  countryId     Int
-  usersConfigId Int
-  Country       Countries    @relation(fields: [countryId], references: [id])
-  UsersConfig   UsersConfig? @relation(fields: [usersConfigId], references: [id])
-}
-
-///////////////////////////////////
 model Maps {
   id             Int         @id @default(autoincrement())
   title          String
@@ -439,6 +419,103 @@ enum AttackType {
   capture
   destroy
   raiding
+}
+
+///////////////////////////////////
+///////////////////////////////////
+model Squad {
+  id           Int            @id @default(autoincrement())
+  name         String         @db.VarChar(50)
+  private      Boolean        @default(true)
+  rank         Int            @default(10000)
+  memberCount  Int            @default(1)
+  createdAt    DateTime       @default(now())
+  members      SquadMember[]
+  ChatMessages ChatMessage[]
+  SquadRequest SquadRequest[]
+  SquadPolicy  SquadPolicy[]
+
+  @@unique([memberCount])
+}
+
+model SquadMember {
+  id           Int        @id @default(autoincrement())
+  role         SquadRoles
+  assignGift   Boolean    @default(false)
+  joinedAt     DateTime   @default(now())
+  squadId      Int
+  userConfigId Int
+
+  Squad       Squad        @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  UsersConfig UsersConfig? @relation(fields: [userConfigId], references: [id])
+
+  @@unique([squadId, userConfigId], name: "unique_squad_user")
+}
+
+model SquadRequest {
+  id          Int                @id @default(autoincrement())
+  requesterId Int
+  status      SquadRequestStatus @default(pending)
+  createdAt   DateTime           @default(now())
+  squadId     Int
+
+  Squad Squad @relation(fields: [squadId], references: [id])
+
+  @@index([requesterId], name: "idx_squadrequest_requester")
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  senderId  Int
+  profile   String   @db.VarChar(100)
+  message   String   @db.VarChar(200)
+  createdAt DateTime @default(now())
+  squadId   Int
+
+  Squad Squad @relation(fields: [squadId], references: [id])
+
+  @@index([squadId], name: "idx_chatmessage_squad")
+  @@index([createdAt], name: "idx_chatmessage_createdAt")
+}
+
+model SquadPolicy {
+  id           Int @id @default(autoincrement())
+  req          Int
+  gift         Int
+  squadId      Int
+  policyRoleId Int
+
+  PolicyRole SquadPolicyRole @relation(fields: [policyRoleId], references: [id])
+  Squad      Squad           @relation(fields: [squadId], references: [id])
+}
+
+model SquadPolicyRole {
+  id             Int             @id @default(autoincrement())
+  type           SquadPolicyType
+  req            Int
+  gift           Int
+  factor         Float
+  max            Int
+  resourceTypeId Int?
+  SquadPolicy    SquadPolicy[]
+}
+
+enum SquadRoles {
+  leader //full access
+  officer //can chat and accept requests
+  member //can send message in chats
+  observer //just view
+}
+
+enum SquadRequestStatus {
+  pending
+  rejected
+}
+
+enum SquadPolicyType {
+  attack
+  defence
+  resource
 }
 
 ///////////////////////////////////
