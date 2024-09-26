@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { AuthService, RefreshTokenDto } from './auth.service';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { TelegramWebAppDataValidationPipe } from 'src/shared/pipes/telegram-web-app-data-validation/telegram-web-app-data-validation.pipe';
+import { TelegramWebAppDataValidationPipe } from 'src/shared/telegram-web-app-data-validation/telegram-web-app-data-validation.pipe';
 import { TelegramWebAppDataDto } from '../users/dtos/telegramUser.dto';
 import { UsersService } from '../users/user.service';
 import { CreateUserDto } from '../users/dtos/user.dto';

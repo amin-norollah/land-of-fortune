@@ -14,6 +14,7 @@ import { UsersConfigService } from '../users/userConfig.service';
 import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
 import { VillageService } from '../village/village.service';
 import { BattleNewsService } from './battleNews.service';
+import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 
 @ApiTags('attacks')
 @Controller('attacks')
@@ -190,7 +191,10 @@ export class AttackController {
     summary: 'Claim battle report reward',
   })
   @Put('claim/:reportId')
-  async claimVillageAttack(@UserPayload() user: IUserPayload, @Param('reportId') reportId: number): Promise<void> {
+  async claimVillageAttack(
+    @UserPayload() user: IUserPayload,
+    @Param('reportId', new IsIntPipe()) reportId: number
+  ): Promise<void> {
     const report: BattleReports = await this.battleReportService.findOne(user.configId, +reportId);
 
     //guard

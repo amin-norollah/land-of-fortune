@@ -367,6 +367,50 @@ export class PeopleService {
   }
 
   /**
+   * Applies famine effects to eligible people in the village, reducing their population.
+   * The number of people affected is capped by the available people of eligible types.
+   *
+   * @param {number} villageId - The ID of the village where famine is applied.
+   * @param {number} count - The total number of people to be reduced due to famine.
+   * @returns {Promise<number>} - The number of people successfully reduced from the population.
+   *
+   */
+  async applyFamineToPeople(villageId: number, count: number): Promise<number> {
+    //fetch people types eligible for reassignment
+    const eligiblePeopleTypes = (await this.peopleTypesService.findAll()).filter((type) => type.type);
+    //fetch people in the village who match the eligible types
+    const villagePeople = (await this.findAll(villageId)).data.filter((person) =>
+      eligiblePeopleTypes.some((type) => type.id === person.peopleTypesId)
+    );
+
+    let wasModified = false;
+    let remainingCount = count;
+    //reduce the amount of people based on famine and available numbers
+    for (const person of villagePeople) {
+      const availableAmount = person.amount - person.block;
+      if (remainingCount > 0 && availableAmount > 0) {
+        const reductionAmount = Math.min(remainingCount, availableAmount);
+        remainingCount -= reductionAmount;
+
+        await this.prisma.people.update({
+          where: { id: person.id },
+          data: { amount: { decrement: reductionAmount } },
+        });
+
+        wasModified = true;
+      }
+    }
+
+    //clear cache if any changes were made
+    if (wasModified) {
+      await this.cacheManager.del(`people-${villageId}`);
+    }
+
+    //return the number of people affected by famine
+    return count - remainingCount;
+  }
+
+  /**
    * Calculates the new amount for a given people based on its type.
    * For coin-type people, the function also considers the user's
    * friend rewards as an additional reward.

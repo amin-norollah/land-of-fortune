@@ -134,6 +134,10 @@ export class PeopleController {
 
     const barracksBuilding = await this.buildingService.findOne(body.villageId, { buildingTypeId: barrackType.id });
 
+    /////////////////////////
+    /////////////////////////
+    //guards
+
     //check if user has enough coin, resources, unemployed people and building requirement
     //coin
     const coinReq = peopleReqs.find((x) => x.type === 'coin');
@@ -143,10 +147,18 @@ export class PeopleController {
 
     //resources
     resources.data.forEach((res) => {
-      if (res.amount < body.num) {
+      const resReq = peopleReqs.find((x) => x.resourceTypesId === res.resourceTypesId);
+      if (res.amount < resReq.value * body.num) {
         throw new BadRequestException('Not enough resources!');
       }
     });
+
+    //food rate
+    const foodReq = peopleReqs.find((x) => x.type === 'food');
+    const foodRes = resources.data.find((x) => x.resourceTypesId === foodReq.resourceTypesId);
+    if (foodRes.rate - foodRes.consume < body.num) {
+      throw new BadRequestException('Not enough food rate!');
+    }
 
     //building
     const barracksNeeds = peopleReqs.find((x) => x.buildingTypesId === barrackType.id);
@@ -161,8 +173,10 @@ export class PeopleController {
       throw new BadRequestException('Not enough unemployed people!');
     }
 
+    /////////////////////////
+    /////////////////////////
     //burn coins
-    await this.coinService.updateAmount(user.configId, 'sub', coinReq.value);
+    await this.coinService.updateAmount(user.configId, 'sub', coinReq.value * body.num);
 
     //burn required resources
     await this.resourceService.useForBuildingOrPeople(
@@ -172,7 +186,9 @@ export class PeopleController {
         .map((x) => {
           return {
             resourceTypesId: x.resourceTypesId,
-            value: x.value,
+            value: x.value * body.num,
+            consume: x.type === 'food' ? body.num : 0,
+            //add food consumption
           };
         })
     );

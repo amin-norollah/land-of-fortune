@@ -13,6 +13,7 @@ import { PeopleService } from '../people/people.service';
 import { BuildingUpdate } from '@prisma/client';
 import { CoinService } from '../resource/coin.service';
 import { UsersConfigService } from '../users/userConfig.service';
+import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 
 @ApiTags('buildings')
 @Controller('buildings')
@@ -154,7 +155,7 @@ export class BuildingsController {
   @Put('/:id')
   async claimBuildingUpdate(
     @UserPayload() user: IUserPayload,
-    @Param('id') _buildingId: string,
+    @Param('id', new IsIntPipe()) _buildingId: number,
     @Query() query
   ): Promise<void> {
     const vilId = +query.villageId;
