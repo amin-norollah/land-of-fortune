@@ -4,6 +4,7 @@ import { IsNotEmpty, IsNumber, Min } from 'class-validator';
 export class CreateResourceDto {
   amount: number;
   rate: number;
+  consume: number | null;
   maximum: number;
   updatedAt: Date;
   usersConfigId: number;

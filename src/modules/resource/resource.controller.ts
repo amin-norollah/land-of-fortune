@@ -10,6 +10,7 @@ import { GeneralService } from 'src/shared/services/general.service';
 import { CreateTradeDto } from './dtos/resource.dto';
 import { ConfigService } from 'src/shared/services/config.service';
 import { CoinService } from './coin.service';
+import { VillageService } from '../village/village.service';
 
 @ApiTags('resource')
 @Controller('resource')
@@ -25,6 +26,7 @@ export class ResourceController {
     private readonly coinService: CoinService,
     private readonly resourceService: ResourceService,
     private readonly resourceTypesService: ResourceTypesService,
+    private readonly villageService: VillageService,
     private readonly generalService: GeneralService
   ) {
     this.bucketSize = +this.configService.get<string>('TRADE_BUCKET_SIZE');
@@ -81,6 +83,34 @@ export class ResourceController {
       //calculate new amounts
       foundData.data = await this.resourceService.updateAmountsRegularly(user.configId, foundData.data);
       foundData.type = 'db';
+
+      //check if resources empty and need to reduce consumption
+      foundData.data.forEach(async (resource) => {
+        if (resource.amount === 0) {
+          const deficit = resource.consume ? resource.consume - resource.rate : 0;
+          if (deficit > 0) {
+            const type = await this.resourceTypesService.findOne({ resourceTypeId: resource.resourceTypesId });
+            switch (type.name) {
+              case 'food':
+                //remove extra army and reduce consumption
+                const applied = await this.villageService.applyFamineToVillages(user.configId, deficit);
+                if (applied > 0) {
+                  await this.resourceService.updateConsumptions(
+                    user.configId,
+                    resource.resourceTypesId,
+                    'sub',
+                    applied
+                  );
+                }
+                break;
+
+              //TODO: for other resources if they are being consumed
+              default:
+                break;
+            }
+          }
+        }
+      });
     }
 
     //cache data for when we get ata from db
