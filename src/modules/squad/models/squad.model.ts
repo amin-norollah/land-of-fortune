@@ -29,3 +29,9 @@ export class SquadWithPolicies {
   memberCount: number;
   SquadPolicy: SquadPolicy[];
 }
+
+export class CreateSquadMessage {
+  @IsString()
+  @MaxLength(200)
+  message: string;
+}

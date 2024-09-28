@@ -8,23 +8,28 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { SquadService } from './squad.service';
-import { GetSquadListDto, SquadList, SquadWithPolicies } from './models/squad.model';
+import { CreateSquadMessage, GetSquadListDto, SquadList, SquadWithPolicies } from './models/squad.model';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { Pagination } from 'src/shared/models/pagination.model';
 import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
-import { Squad, SquadMember, SquadRequest } from '@prisma/client';
+import { Squad, SquadMember, SquadRequest, SquadRoles } from '@prisma/client';
+import { UsersConfigService } from '../users/userConfig.service';
 
 @ApiTags('resource')
 @Controller('resource')
 @UseGuards(JwtGuard)
 @ApiBearerAuth()
 export class SquadController {
-  constructor(private readonly squadService: SquadService) {}
+  constructor(
+    private readonly usersConfigService: UsersConfigService,
+    private readonly squadService: SquadService
+  ) {}
 
   /**
    *
@@ -76,7 +81,7 @@ export class SquadController {
     @Param('squadId', new IsIntPipe()) squadId: number
   ): Promise<void> {
     //check if the user is an admin of the squad
-    const admin = this.squadService.findSquadMember(+squadId, user.configId, ['leader']);
+    const admin = await this.squadService.findSquadMember(+squadId, user.configId, ['leader']);
 
     if (!admin) {
       throw new BadRequestException('Only squad leader can delete the squad');
@@ -96,7 +101,7 @@ export class SquadController {
    *
    */
   @ApiOperation({
-    summary: 'Get user squad requests',
+    summary: 'User: Get user squad requests',
   })
   @Get('/requests/user')
   async getUserSquadRequests(@UserPayload() user: IUserPayload): Promise<SquadRequest[]> {
@@ -107,7 +112,7 @@ export class SquadController {
    *
    */
   @ApiOperation({
-    summary: 'Send request to join squad',
+    summary: 'User: Send request to join squad',
   })
   @Post('/requests/user/:squadId')
   async sendRequestSquad(
@@ -135,7 +140,7 @@ export class SquadController {
     @Param('squadId', new IsIntPipe()) squadId: number
   ): Promise<SquadRequest[]> {
     //check if the user is an admin of the squad
-    const admin = this.squadService.findSquadMember(+squadId, user.configId, ['leader', 'officer']);
+    const admin = await this.squadService.findSquadMember(+squadId, user.configId, ['leader', 'officer']);
     if (!admin) {
       throw new BadRequestException('Only squad admins can delete the squad');
     }
@@ -156,28 +161,86 @@ export class SquadController {
    *
    */
   @ApiOperation({
-    summary: 'Admin: Squad requests',
+    summary: 'Admin: Update squad requests',
   })
   @Put('/requests/admin/:squadId')
   async updateSquadRequests(
     @UserPayload() user: IUserPayload,
-    @Param('squadId', new IsIntPipe()) squadId: number
-  ): Promise<SquadRequest[]> {
+    @Param('squadId', new IsIntPipe()) squadId: number,
+    @Query('status') status: 'approved' | 'rejected',
+    @Query('role') role: SquadRoles
+  ): Promise<void> {
     //check if the user is an admin of the squad
-    const admin = this.squadService.findSquadMember(+squadId, user.configId, ['leader', 'officer']);
+    const admin = await this.squadService.findSquadMember(+squadId, user.configId, ['leader', 'officer']);
     if (!admin) {
-      throw new BadRequestException('Only squad admins can delete the squad');
+      throw new BadRequestException('Only squad admins can manage the squad requests');
     }
 
-    //check if the squad has members other than the admin
-    const squad = await this.squadService.find(+squadId);
-    if (!squad) {
-      throw new NotFoundException('Squad request not found');
-    }
-    if (!squad.private) {
-      throw new BadRequestException('Squad is not private');
+    await this.squadService.updateSquadRequest(+squadId, status, role);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Admin: Kike member',
+  })
+  @Delete('/requests/admin/:squadId')
+  async kickMemberFromSquad(
+    @UserPayload() user: IUserPayload,
+    @Param('squadId', new IsIntPipe()) squadId: number,
+    @Query('memberId', new IsIntPipe()) memberId: number
+  ): Promise<void> {
+    //check if the user is an admin of the squad
+    const admin = await this.squadService.findSquadMember(+squadId, user.configId, ['leader', 'officer']);
+    if (!admin) {
+      throw new BadRequestException('Only squad admins can kick the member from the squad');
     }
 
-    return this.squadService.findSquadRequests(+squadId);
+    await this.squadService.kickMemberFromSquad(+squadId, +memberId);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Member: Get squad messages',
+  })
+  @Get('/chat/:squadId')
+  async getSquadMessages(
+    @UserPayload() user: IUserPayload,
+    @Param('squadId', new IsIntPipe()) squadId: number
+  ): Promise<void> {
+    //check if the user is an admin of the squad
+    const member = await this.squadService.findSquadMember(+squadId, user.configId);
+    if (!member) {
+      throw new BadRequestException('User is not a member of the squad');
+    }
+
+    await this.squadService.getSquadMessages(+squadId);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Member: Send message to the squad chat ',
+  })
+  @Post('/chat/:squadId')
+  async sendSquadMessages(
+    @UserPayload() user: IUserPayload,
+    @Param('squadId', new IsIntPipe()) squadId: number,
+    @Body() body: CreateSquadMessage
+  ): Promise<void> {
+    const member = await this.squadService.findSquadMember(+squadId, user.configId, ['leader', 'officer', 'member']);
+    if (!member) {
+      throw new BadRequestException('Only squad member can send a message');
+    }
+
+    //get sender user config
+    const config = await this.usersConfigService.findByUserConfigId(user.configId);
+
+    //add new message
+    await this.squadService.saveMessageToSquad(+squadId, config, body.message);
   }
 }

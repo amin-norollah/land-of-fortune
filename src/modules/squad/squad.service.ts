@@ -1,9 +1,9 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Cron } from '@nestjs/schedule';
-import { Prisma, Squad, SquadMember, SquadRequest, SquadRoles, UsersConfig } from '@prisma/client';
+import { ChatMessage, Prisma, SquadMember, SquadRequest, SquadRoles, UserConfig } from '@prisma/client';
 import { SquadList, SquadWithPolicies } from './models/squad.model';
 import { Pagination } from 'src/shared/models/pagination.model';
 import { GeneralService } from 'src/shared/services/general.service';
@@ -159,8 +159,31 @@ export class SquadService {
   /**
    *
    */
-  async findSquadMember(squadId: number, userConfigId: number, roles: SquadRoles[] = []) {
-    return this.prisma.squadMember.findFirst({
+  // async findSquadMember(squadId: number, userConfigId: number, roles: SquadRoles[] = []) {
+  //   return this.prisma.squadMember.findFirst({
+  //     where: {
+  //       squadId: squadId,
+  //       userConfigId,
+  //       role:
+  //         roles.length === 0
+  //           ? undefined
+  //           : roles.length === 1
+  //             ? roles[0]
+  //             : {
+  //                 in: roles,
+  //               },
+  //     },
+  //   });
+  // }
+  async findSquadMember(squadId: number, userConfigId: number, roles: SquadRoles[] = []): Promise<SquadMember> {
+    const cacheKey = `squad-${squadId}-member-${userConfigId}`;
+    const cachedResult = await this.cacheManager.get<SquadMember>(cacheKey);
+    if (cachedResult) {
+      return cachedResult;
+    }
+
+    //get from db
+    const squadMember = await this.prisma.squadMember.findFirst({
       where: {
         squadId: squadId,
         userConfigId,
@@ -174,6 +197,12 @@ export class SquadService {
                 },
       },
     });
+
+    if (squadMember) {
+      await this.cacheManager.set(cacheKey, squadMember, this.cacheTTL);
+    }
+
+    return squadMember;
   }
 
   ////////////////////////////////////////////////////
@@ -182,7 +211,7 @@ export class SquadService {
    *  get all squad requests without cache (for just admin)
    */
   async findSquadRequests(squadId: number): Promise<SquadRequest[]> {
-    const key = `squad-req-${squadId}`;
+    const key = `squad-${squadId}-reqs`;
     let requests = await this.cacheManager.get<SquadRequest[]>(key);
     if (requests) return requests;
     else {
@@ -254,9 +283,8 @@ export class SquadService {
     const squadRequest = await this.prisma.squadRequest.findUnique({
       where: { id: requestId },
     });
-
     if (!squadRequest) {
-      throw new NotFoundException('Squad request not found');
+      return;
     }
 
     //update the request status
@@ -288,21 +316,10 @@ export class SquadService {
     }
   }
 
-  async kickMemberFromSquad(userConfigId: number, squadId: number, memberId: number) {
-    //check if the user is an admin of the squad
-    const isAdmin = await this.prisma.squadMember.findFirst({
-      where: {
-        squadId,
-        userConfigId: userConfigId,
-        role: {
-          in: ['leader', 'officer'], //check for either leader or officer
-        },
-      },
-    });
-    if (!isAdmin) {
-      throw new BadRequestException('Only squad admins can delete the squad');
-    }
-
+  /**
+   *
+   */
+  async kickMemberFromSquad(squadId: number, memberId: number) {
     //remove member
     await this.prisma.squadMember.delete({
       where: {
@@ -322,81 +339,66 @@ export class SquadService {
   /**
    * Save a message in the squad's chatroom
    */
-  async saveMessageToSquad(squadId: number, senderUserConfig: UsersConfig, message: string) {
-    //check if the user is part of the squad
-    const memberCacheKey = `squad-${squadId}-member-${senderUserConfig.id}`;
-    let isMember = await this.cacheManager.get<boolean>(memberCacheKey);
-
-    if (isMember === undefined) {
-      const squadMember = await this.prisma.squadMember.findFirst({
-        where: { squadId, userConfigId: senderUserConfig.id },
-      });
-      isMember = !!squadMember;
-      await this.cacheManager.set(memberCacheKey, isMember, this.cacheTTL);
-    }
-
-    if (!isMember) {
-      throw new BadRequestException('User is not a member of the squad');
-    }
-
-    // Save the message in the chat room
+  async saveMessageToSquad(squadId: number, senderUserConfig: UserConfig, message: string): Promise<void> {
+    //save the message in the squad chat room
     const newMessage = await this.prisma.chatMessage.create({
       data: {
         squadId,
         profile: `${senderUserConfig.prefix},${senderUserConfig.name},${senderUserConfig.image},${senderUserConfig.color}`,
         senderId: senderUserConfig.id,
-        message,
+        message: this.generalService.escapeSearchPhrase(message),
       },
     });
 
-    // Invalidate the squad messages cache
-    await this.cacheManager.del(`squad-${squadId}-messages`);
+    //manage cache status
+    const messagesCacheKey = `squad-${squadId}-messages`;
+    const messages = await this.cacheManager.get<ChatMessage[]>(messagesCacheKey);
+    if (!messages) {
+      return;
+    }
+    //update if exist
+    messages.push(newMessage);
+    await this.cacheManager.set(messagesCacheKey, messages, this.cacheAdminTTL);
 
-    return newMessage;
+    return;
   }
 
   /**
    * Get squad messages
    */
-  async getSquadMessages(squadId: number, memberId: number) {
-    // Check if the user is part of the squad (cache membership check)
-    const memberCacheKey = `squad-${squadId}-member-${memberId}`;
-    let isMember = await this.cacheManager.get<boolean>(memberCacheKey);
-
-    if (isMember === undefined) {
-      const squadMember = await this.prisma.squadMember.findFirst({
-        where: { squadId, userConfigId: memberId },
-      });
-      isMember = !!squadMember;
-      await this.cacheManager.set(memberCacheKey, isMember, this.cacheTTL);
-    }
-
-    if (!isMember) {
-      throw new BadRequestException('User is not a member of the squad');
-    }
-
+  async getSquadMessages(squadId: number): Promise<ChatMessage[]> {
     // Cache the squad messages
     const messagesCacheKey = `squad-${squadId}-messages`;
-    let messages = await this.cacheManager.get<any[]>(messagesCacheKey);
+    let messages = await this.cacheManager.get<ChatMessage[]>(messagesCacheKey);
 
     if (!messages) {
       messages = await this.prisma.chatMessage.findMany({
         where: { squadId },
         orderBy: { createdAt: 'asc' },
-        take: 100, // Limit to the latest 100 messages
+        take: 100, //limit to the latest 100 messages
       });
-      await this.cacheManager.set(messagesCacheKey, messages, this.cacheTTL);
+      await this.cacheManager.set(messagesCacheKey, messages, this.cacheAdminTTL);
     }
 
     return messages;
   }
 
   /**
+   * TODO:
+   */
+  async getPolicies(squadId: number) {}
+
+  /**
+   * TODO:
+   */
+  async setPolicies(squadId: number) {}
+
+  /**
    * Cron job to delete squad chat messages and requests
    * every midnight for data older than 7 days
    */
-  @Cron('0 0 * * *') // Runs at 00:00 every day
-  async deleteOldSquadData_PeriodicJob() {
+  @Cron('0 0 * * *') //runs at 00:00 every day
+  async periodicJob_deleteOldSquadData() {
     const dateLimit = new Date();
     dateLimit.setDate(dateLimit.getDate() - 7);
 
@@ -412,7 +414,14 @@ export class SquadService {
       },
     });
 
-    // Optional: Invalidate all squad messages and squad member caches
-    await this.cacheManager.reset(); // Clears all cache
+    //clears all cache
+    //TODO: reset can clear all data in cache and it is not expected
+    // await this.cacheManager.reset();
   }
+
+  /**
+   * TODO:
+   */
+  @Cron('0 30 * * *') //runs at 00:30 every day
+  async periodicJob_applySquadsPolicies() {}
 }
