@@ -1,27 +1,54 @@
+# version: '3.9'
+
+# services:
+#   db:
+#     image: docker.arvancloud.ir/postgres:latest
+#     restart: always
+#     environment:
+#       POSTGRES_USER: root
+#       POSTGRES_PASSWORD: password
+#       POSTGRES_DB: lof_main
+#     ports:
+#       - '5432:5432'
+#     volumes:
+#       - postgres-data:/var/lib/postgresql/data
+#     networks:
+#       mynetwork:
+#         ipv4_address: 172.16.238.10
+
+# volumes:
+#   postgres-data:
+
+# networks:
+#   mynetwork:
+#     driver: bridge
+#     ipam:
+#       config:
+#         - subnet: 172.16.238.0/24
+
 version: '3.9'
-
 services:
-  db:
-    image: docker.arvancloud.ir/postgres:latest
-    restart: always
+  app:
+    image: psycho-realm:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
     environment:
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: lof_main
-    ports:
-      - '5432:5432'
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - NODE_ENV=production
+    deploy:
+      replicas: 4
     networks:
-      mynetwork:
-        ipv4_address: 172.16.238.10
+      - app-network
 
-volumes:
-  postgres-data:
+  nginx:
+    image: nginx:latest
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    ports:
+      - '80:80'
+    networks:
+      - app-network
 
 networks:
-  mynetwork:
+  app-network:
     driver: bridge
-    ipam:
-      config:
-        - subnet: 172.16.238.0/24

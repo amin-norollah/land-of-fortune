@@ -7,7 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Users {
+model User {
   id              String   @id @default(uuid())
   status          Boolean
   telegramId      BigInt
@@ -16,12 +16,21 @@ model Users {
   password        String?
   createdAt       DateTime @default(now())
 
-  usersConfig UsersConfig?
+  userConfig UserConfig?
+  secret     UserSecret?
 
   @@index([telegramId])
 }
 
-model UsersConfig {
+model UserSecret {
+  usersId   String   @unique
+  authToken String
+  expiresAt DateTime
+
+  users User @relation(fields: [usersId], references: [id])
+}
+
+model UserConfig {
   id        Int    @id @default(autoincrement())
   prefix    String
   name      String
@@ -33,9 +42,9 @@ model UsersConfig {
   happiness Int    @db.SmallInt
   conquered Int    @db.SmallInt
   usersId   String @unique
-  users     Users  @relation(fields: [usersId], references: [id])
+  users     User   @relation(fields: [usersId], references: [id])
 
-  scores                  Scores?
+  score                   Score?
   attacks_srcUserConfigId Attacks[]       @relation("attacks_srcUserConfigId")
   attacks_desUserConfigId Attacks[]       @relation("attacks_desUserConfigId")
   report_srcUserConfigId  BattleReports[] @relation("report_srcUserConfigId")
@@ -48,36 +57,36 @@ model UsersConfig {
   Royals      Royals[]
   SquadMember SquadMember[]
 
-  userConfigFriends    Friends[] @relation("userConfigFriends")
-  refUserConfigFriends Friends[] @relation("refUserConfigFriends")
+  userConfigFriends    Friend[] @relation("userConfigFriends")
+  refUserConfigFriends Friend[] @relation("refUserConfigFriends")
 
   UserTasksCompleted UserTasksCompleted?
 
   @@index([usersId])
 }
 
-model Scores {
-  id            Int         @id @default(autoincrement())
+model Score {
+  id            Int        @id @default(autoincrement())
   rank          Int
-  attack        Int         @db.SmallInt
-  defense       Int         @db.SmallInt
-  usersConfigId Int         @unique
-  usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
+  attack        Int        @db.SmallInt
+  defense       Int        @db.SmallInt
+  usersConfigId Int        @unique
+  userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
 
   @@index([rank])
   @@index([usersConfigId])
 }
 
 ///////////////////////////////////
-model Friends {
+model Friend {
   id   Int @id @default(autoincrement())
   rate Int
 
-  usersConfigId Int         @unique
-  usersConfig   UsersConfig @relation("userConfigFriends", fields: [usersConfigId], references: [id])
+  usersConfigId Int        @unique
+  userConfig    UserConfig @relation("userConfigFriends", fields: [usersConfigId], references: [id])
 
-  refUsersConfigId Int         @unique
-  refUsersConfig   UsersConfig @relation("refUserConfigFriends", fields: [refUsersConfigId], references: [id])
+  refUsersConfigId Int        @unique
+  refUsersConfig   UserConfig @relation("refUserConfigFriends", fields: [refUsersConfigId], references: [id])
 
   @@index([usersConfigId])
 }
@@ -90,8 +99,8 @@ model Coin {
   extra     Float
   updatedAt DateTime
 
-  usersConfigId Int         @unique
-  usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
+  usersConfigId Int        @unique
+  userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
 
   @@index([usersConfigId])
 }
@@ -108,7 +117,7 @@ model Resource {
   usersConfigId   Int
 
   resourceTypes ResourceTypes @relation(fields: [resourceTypesId], references: [id])
-  usersConfig   UsersConfig   @relation(fields: [usersConfigId], references: [id])
+  userConfig    UserConfig    @relation(fields: [usersConfigId], references: [id])
 
   @@index([usersConfigId])
 }
@@ -137,20 +146,20 @@ model Tasks {
 }
 
 model UserTasks {
-  id            Int         @id @default(autoincrement())
+  id            Int        @id @default(autoincrement())
   finishedAt    DateTime
   tasksId       Int
   usersConfigId Int
-  tasks         Tasks       @relation(fields: [tasksId], references: [id])
-  usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
+  tasks         Tasks      @relation(fields: [tasksId], references: [id])
+  userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
 }
 
 model UserTasksCompleted {
   id    Int    @id @default(autoincrement())
   tasks String
 
-  usersConfigId Int         @unique
-  usersConfig   UsersConfig @relation(fields: [usersConfigId], references: [id])
+  usersConfigId Int        @unique
+  userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
 }
 
 enum TaskCommands {
@@ -175,7 +184,7 @@ model Villages {
   maxPeople             Int
   createdAt             DateTime     @default(now())
   usersConfigId         Int?
-  UsersConfig           UsersConfig? @relation(fields: [usersConfigId], references: [id])
+  UserConfig            UserConfig?  @relation(fields: [usersConfigId], references: [id])
   attacks_srcVillageId  Attacks[]    @relation("attacks_srcVillageId")
   attacks_destVillageId Attacks[]    @relation("attacks_destVillageId")
   people                People[]
@@ -368,8 +377,8 @@ model Attacks {
   villages_src  Villages  @relation("attacks_srcVillageId", fields: [srcVillageId], references: [id])
   villages_dest Villages? @relation("attacks_destVillageId", fields: [destVillageId], references: [id])
 
-  userConfig_src UsersConfig @relation("attacks_srcUserConfigId", fields: [srcUserConfigId], references: [id])
-  userConfig_des UsersConfig @relation("attacks_desUserConfigId", fields: [desUserConfigId], references: [id])
+  userConfig_src UserConfig @relation("attacks_srcUserConfigId", fields: [srcUserConfigId], references: [id])
+  userConfig_des UserConfig @relation("attacks_desUserConfigId", fields: [desUserConfigId], references: [id])
 
   attackPeople AttackPeople[]
 
@@ -397,8 +406,8 @@ model BattleReports {
   desUserConfigId Int
   createAt        DateTime @default(now())
 
-  userConfig_src UsersConfig @relation("report_srcUserConfigId", fields: [srcUserConfigId], references: [id])
-  userConfig_des UsersConfig @relation("report_desUserConfigId", fields: [desUserConfigId], references: [id])
+  userConfig_src UserConfig @relation("report_srcUserConfigId", fields: [srcUserConfigId], references: [id])
+  userConfig_des UserConfig @relation("report_desUserConfigId", fields: [desUserConfigId], references: [id])
 
   @@index([createAt, srcUserConfigId])
 }
@@ -446,8 +455,8 @@ model SquadMember {
   squadId      Int
   userConfigId Int
 
-  Squad       Squad        @relation(fields: [squadId], references: [id], onDelete: Cascade)
-  UsersConfig UsersConfig? @relation(fields: [userConfigId], references: [id])
+  Squad      Squad       @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  UserConfig UserConfig? @relation(fields: [userConfigId], references: [id])
 
   @@unique([squadId, userConfigId], name: "unique_squad_user")
 }
@@ -530,7 +539,7 @@ model Royals {
   honors        Int           @db.SmallInt
   block         Boolean
   usersConfigId Int
-  UsersConfig   UsersConfig?  @relation(fields: [usersConfigId], references: [id])
+  UserConfig    UserConfig?   @relation(fields: [usersConfigId], references: [id])
   RoyalUpdates  RoyalUpdates?
 
   fatherId Int?

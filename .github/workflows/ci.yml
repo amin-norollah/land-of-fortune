@@ -1,0 +1,97 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: lof_main
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ${{ secrets.POSTGRES_USER }} -d lof_main"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Docker image
+        run: |
+          docker build -t psycho-realm:latest .
+
+      - name: Push Docker image to Docker Hub
+        run: |
+          echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+          docker tag psycho-realm:latest "${{ secrets.DOCKER_NAMESPACE }}"/psycho-realm:latest
+          docker push "${{ secrets.DOCKER_NAMESPACE }}"/psycho-realm:latest
+
+      - name: Build the application
+        run: npm run build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Deploy to server
+        run: |
+          echo "Deploying application to server..."
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+            cd /path/to/your/app
+            git pull origin main
+
+            echo "⚠️ Updating Docker environment variables ⚠️"
+            export POSTGRES_HOST=${{ env.POSTGRES_HOST }}
+            export POSTGRES_PORT=${{ env.POSTGRES_PORT }}
+            export POSTGRES_DB=${{ env.POSTGRES_DB }}
+            export POSTGRES_USER=${{ secrets.POSTGRES_USER }}
+            export POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
+            export JWT_SECRET=${{ secrets.JWT_SECRET }}
+            export JWT_EXPIRATION_TIME=${{ env.JWT_EXPIRATION_TIME }}
+            export REFRESH_TOKEN_SECRET=${{ secrets.JWT_SECRET }}
+            export REFRESH_TOKEN_EXPIRATION_TIME=${{ env.REFRESH_TOKEN_EXPIRATION_TIME }}
+            export REFRESH_TOKEN_EXPIRATION_SPAN=${{ env.REFRESH_TOKEN_EXPIRATION_SPAN }}
+            export TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}
+
+            echo "⚠️ Restarting Docker ⚠️"
+            docker-compose down
+            docker-compose pull
+            docker-compose up -d --build
+
+            echo "✅ Job completed successfully ✅"
+          EOF
