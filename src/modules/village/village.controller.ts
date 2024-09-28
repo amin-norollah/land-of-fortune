@@ -13,7 +13,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { VillageService } from './village.service';
 import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { Maps, UsersConfig, Villages } from '@prisma/client';
+import { Maps, UserConfig, Villages } from '@prisma/client';
 import { PeopleService } from '../people/people.service';
 import { CreateVillageDto, InputCreateVillageDto, VillageWithBuildingAndPeople } from './dtos/village.dto';
 import { BuildingsService } from '../buildings/buildings.service';
@@ -92,7 +92,7 @@ export class VillageController {
     //create a capital village + people and building for this village
     if (villagesWithBuildingsAndPeople.length === 0) {
       //get userConfig
-      const userConfig: UsersConfig = await this.userConfigService.findByUserId(user);
+      const userConfig: UserConfig = await this.userConfigService.findByUserId(user);
 
       //get active map
       let activeMap = await this.mapService.findActiveMap();
@@ -191,7 +191,7 @@ export class VillageController {
     }
 
     //get userConfig
-    const userConfig: UsersConfig = await this.userConfigService.findByUserId(user);
+    const userConfig: UserConfig = await this.userConfigService.findByUserId(user);
 
     //check if the tile is conquered with user
     const map = await this.mapService.findOne(body.mapId);
@@ -244,7 +244,7 @@ export class VillageController {
     capital: boolean,
     coordinate: string,
     tileId: number,
-    userConfig: UsersConfig
+    userConfig: UserConfig
   ): Promise<VillageWithBuildingAndPeople> {
     //create village
     const createVillageDto: CreateVillageDto = {

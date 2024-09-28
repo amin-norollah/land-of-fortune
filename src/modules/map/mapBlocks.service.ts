@@ -8,7 +8,7 @@ import {
   MapBlocksWithEncodedTiles,
   MapCoordinate,
 } from './models/map.model';
-import { ResourceTypes, UsersConfig, Villages } from '@prisma/client';
+import { ResourceTypes, UserConfig, Villages } from '@prisma/client';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapExtraData, MapExtraVillageData, MapTiles } from './models/mapTileData.model';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
@@ -89,7 +89,7 @@ export class MapBlocksService {
     coordinate: MapCoordinate | string,
     extra?: {
       village: Villages;
-      userConfig: UsersConfig;
+      userConfig: UserConfig;
     }
   ): Promise<MapBlocksWithEncodedTiles> {
     const block: MapBlocksWithEncodedTiles = new MapBlocksWithEncodedTiles(coordinate);
@@ -243,7 +243,7 @@ export class MapBlocksService {
   /**
    *
    */
-  private async generateTiles(vil?: Villages, userConfig?: UsersConfig): Promise<MapTiles[]> {
+  private async generateTiles(vil?: Villages, userConfig?: UserConfig): Promise<MapTiles[]> {
     const resourceTypes: ResourceTypes[] = await this.resourceTypesService.findAll();
 
     //generate tiles

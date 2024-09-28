@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { UsersConfig } from '@prisma/client';
+import { UserConfig } from '@prisma/client';
 import { CreateUserConfigDto, UpdateUserConfigDto } from './dtos/userConfig.dto';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { ConfigService } from 'src/shared/services/config.service';
@@ -21,13 +21,13 @@ export class UsersConfigService {
   /**
    *
    */
-  async findByUserId(user: IUserPayload): Promise<UsersConfig | null> {
+  async findByUserId(user: IUserPayload): Promise<UserConfig | null> {
     //cache section
-    const cache = await this.cacheManager.get<UsersConfig>('uc-' + user.username);
+    const cache = await this.cacheManager.get<UserConfig>('uc-' + user.username);
     if (cache) return cache;
 
     //get user config and cache it
-    const config = await this.prisma.usersConfig.findFirst({ where: { usersId: user.id } });
+    const config = await this.prisma.userConfig.findFirst({ where: { usersId: user.id } });
     await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
     return config;
   }
@@ -35,15 +35,15 @@ export class UsersConfigService {
   /**
    * without cache
    */
-  async findByUserConfigId(id: number): Promise<UsersConfig | null> {
-    return this.prisma.usersConfig.findUnique({ where: { id } });
+  async findByUserConfigId(id: number): Promise<UserConfig | null> {
+    return this.prisma.userConfig.findUnique({ where: { id } });
   }
 
   /**
    *
    */
-  async create(user: IUserPayload, createDto: CreateUserConfigDto): Promise<UsersConfig> {
-    const config = await this.prisma.usersConfig.create({ data: createDto });
+  async create(user: IUserPayload, createDto: CreateUserConfigDto): Promise<UserConfig> {
+    const config = await this.prisma.userConfig.create({ data: createDto });
     await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
     return config;
   }
@@ -51,9 +51,9 @@ export class UsersConfigService {
   /**
    *
    */
-  async update(user: IUserPayload, updateDto: UpdateUserConfigDto): Promise<UsersConfig> {
+  async update(user: IUserPayload, updateDto: UpdateUserConfigDto): Promise<UserConfig> {
     //update new config and add to cache
-    const newConfig = await this.prisma.usersConfig.update({
+    const newConfig = await this.prisma.userConfig.update({
       where: { id: user.configId, usersId: user.id },
       data: updateDto,
     });
@@ -65,11 +65,11 @@ export class UsersConfigService {
   /**
    *
    */
-  async levelProgress(user: IUserPayload, progress: number): Promise<UsersConfig> {
+  async levelProgress(user: IUserPayload, progress: number): Promise<UserConfig> {
     const found = await this.findByUserId(user);
 
     //update new config and add to cache
-    const newConfig = await this.prisma.usersConfig.update({
+    const newConfig = await this.prisma.userConfig.update({
       where: { id: found.id, usersId: user.id },
       data: {
         level: found.progress + progress > 100 ? { increment: 1 } : undefined,
@@ -84,11 +84,11 @@ export class UsersConfigService {
   /**
    *
    */
-  async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UsersConfig> {
+  async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UserConfig> {
     const found = await this.findByUserId(user);
 
     //update new config and add to cache
-    const newConfig = await this.prisma.usersConfig.update({
+    const newConfig = await this.prisma.userConfig.update({
       where: { id: found.id, usersId: user.id },
       data: { conquered: action === 'add' ? { increment: 1 } : { decrement: 1 } },
     });
@@ -100,11 +100,11 @@ export class UsersConfigService {
   /**
    *
    */
-  async updateHappiness(user: IUserPayload, configId: number, happiness: number): Promise<UsersConfig> {
+  async updateHappiness(user: IUserPayload, configId: number, happiness: number): Promise<UserConfig> {
     //remove if it is stored in the cache
     await this.cacheManager.del('uc-' + user.username);
 
-    return this.prisma.usersConfig.update({
+    return this.prisma.userConfig.update({
       where: { id: configId, usersId: user.id },
       data: { happiness: { increment: happiness } },
     });

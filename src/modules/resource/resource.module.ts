@@ -9,6 +9,10 @@ import { JwtService } from '@nestjs/jwt';
 import { CacheModule } from '../cache/cache.module';
 import { FriendsService } from '../friends/friends.service';
 import { CoinService } from './coin.service';
+import { VillageService } from '../village/village.service';
+import { PeopleService } from '../people/people.service';
+import { PeopleTypesService } from '../people/peopleTypes.service';
+import { PeopleQueueService } from '../people/peopleQueue.service';
 
 @Module({
   imports: [CacheModule],
@@ -22,6 +26,10 @@ import { CoinService } from './coin.service';
     JwtService,
     FriendsService,
     CoinService,
+    VillageService,
+    PeopleService,
+    PeopleTypesService,
+    PeopleQueueService,
   ],
 })
 export class ResourceModule {}

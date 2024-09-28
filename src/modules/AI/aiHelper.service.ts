@@ -11,7 +11,7 @@ import { UserPrefix } from 'src/shared/types/userPrefix.type';
 import { MapService } from '../map/map.service';
 import { VillageService } from '../village/village.service';
 import { CreateVillageDto, VillageWithPeople } from '../village/dtos/village.dto';
-import { Scores, Users, UsersConfig } from '@prisma/client';
+import { Score, User, UserConfig } from '@prisma/client';
 import { MapBlocksService } from '../map/mapBlocks.service';
 import { IMapAddress } from '../map/models/mapAddress.model';
 import { BodyAttackPeopleDto, CreateAttackDto } from '../attack/models/attack.dto';
@@ -55,7 +55,7 @@ export class AiHelperService {
    */
   async getAiUserData() {
     //try to get user data from cache
-    let user = await this.cacheManager.get<Users>(AICacheKeys.AI_USER);
+    let user = await this.cacheManager.get<User>(AICacheKeys.AI_USER);
 
     if (!user) {
       //if not in cache, fetch from the database
@@ -67,7 +67,7 @@ export class AiHelperService {
     }
 
     //try to get user config from cache
-    let config = await this.cacheManager.get<UsersConfig>(AICacheKeys.AI_USER_CONFIG);
+    let config = await this.cacheManager.get<UserConfig>(AICacheKeys.AI_USER_CONFIG);
 
     if (!config) {
       config = await this.userConfigService.findByUserId({
@@ -80,7 +80,7 @@ export class AiHelperService {
     }
 
     //try to get user score from cache
-    let score = await this.cacheManager.get<Scores>(AICacheKeys.AI_SCORE);
+    let score = await this.cacheManager.get<Score>(AICacheKeys.AI_SCORE);
 
     if (!score) {
       score = await this.scoreService.findByUsersConfigId(config.id);
@@ -153,7 +153,7 @@ export class AiHelperService {
   /**
    * add new village to the map
    */
-  async addNewBlockVillage(config?: UsersConfig) {
+  async addNewBlockVillage(config?: UserConfig) {
     //get ai data
     if (!config) {
       config = (await this.getAiUserData()).config;
@@ -238,7 +238,7 @@ export class AiHelperService {
   async attack(
     mapId: number,
     powerRange: 'low' | 'medium' | 'high',
-    srcUserConfig: UsersConfig,
+    srcUserConfig: UserConfig,
     des: { villageId: number; address: IMapAddress; userConfigId: number },
     villages: VillageWithPeople[]
   ) {

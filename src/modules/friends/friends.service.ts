@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { Friends } from '@prisma/client';
+import { Friend } from '@prisma/client';
 import { CreateFriendRefDto, GetFriendRefDto } from './dtos/friends.dto';
 
 @Injectable()
@@ -46,9 +46,9 @@ export class FriendsService {
   /**
    *
    */
-  async findOne(userConfigId: number, refConfigId: number): Promise<Friends> {
+  async findOne(userConfigId: number, refConfigId: number): Promise<Friend> {
     //get reference
-    const reference = await this.prisma.friends.findFirst({
+    const reference = await this.prisma.friend.findFirst({
       where: {
         usersConfigId: userConfigId,
         refUsersConfigId: refConfigId,
@@ -66,12 +66,12 @@ export class FriendsService {
     if (cache) {
       return cache.reduce((total, friend) => total + friend.rate, 0);
     } else {
-      const friends = await this.prisma.friends.findMany({
+      const friend = await this.prisma.friend.findMany({
         where: {
           refUsersConfigId: userConfigId,
         },
       });
-      const reward = friends.map((x) => x.rate).reduce((total, rate) => total + rate, 0);
+      const reward = friend.map((x) => x.rate).reduce((total, rate) => total + rate, 0);
       return reward;
     }
   }
@@ -81,25 +81,25 @@ export class FriendsService {
    */
   async findAllReferences(userConfigId: number): Promise<any[]> {
     //get all who ref you
-    const friends = await this.prisma.friends.findMany({
+    const friend = await this.prisma.friend.findMany({
       where: {
         refUsersConfigId: userConfigId,
       },
       include: {
-        usersConfig: true,
+        userConfig: true,
       },
     });
-    return friends;
+    return friend;
   }
 
-  async create(createDto: CreateFriendRefDto): Promise<Friends> {
-    return this.prisma.friends.create({ data: createDto });
+  async create(createDto: CreateFriendRefDto): Promise<Friend> {
+    return this.prisma.friend.create({ data: createDto });
   }
 
   /*
    *
    */
-  async updateOne(friendId: number, rate: number): Promise<Friends> {
-    return this.prisma.friends.update({ where: { id: friendId }, data: { rate } });
+  async updateOne(friendId: number, rate: number): Promise<Friend> {
+    return this.prisma.friend.update({ where: { id: friendId }, data: { rate } });
   }
 }

@@ -14,7 +14,7 @@ import { CreateNewConquerTile, UpdateNewConquerTile } from './models/mapConquer.
 import { UsersConfigService } from '../users/userConfig.service';
 import { CoinService } from '../resource/coin.service';
 import { MapExtraConquerData, MapExtraData } from './models/mapTileData.model';
-import { Coin, MapTileUpgradeQueue, UsersConfig } from '@prisma/client';
+import { Coin, MapTileUpgradeQueue, UserConfig } from '@prisma/client';
 import { MapTileUpgradeQueueService } from './mapTileUpgradeQueue.service';
 import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 import { MapTileUpgradeBenefitsService } from './mapTileUpgradeBenefits.service';
@@ -86,7 +86,7 @@ export class MapController {
   ): Promise<{
     coin: Coin;
     block: MapBlocksWithDecodedTiles;
-    userConfig: UsersConfig;
+    userConfig: UserConfig;
   }> {
     const address: IMapAddress = body;
 

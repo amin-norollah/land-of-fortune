@@ -5,7 +5,7 @@ import { JwtGuard } from '../auth/jwt.guard';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { UsersConfigService } from './userConfig.service';
 import { CreateInputUserConfigDto, CreateUserConfigDto, UpdateUserConfigDto } from './dtos/userConfig.dto';
-import { UsersConfig } from '@prisma/client';
+import { UserConfig } from '@prisma/client';
 import { UsersScoreService } from './userScores.service';
 import { UsersService } from './user.service';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
@@ -108,7 +108,7 @@ export class UserController {
   async updateUserConfig(
     @UserPayload() user: IUserPayload,
     @Body() updateUserConfigDto: UpdateUserConfigDto
-  ): Promise<UsersConfig> {
+  ): Promise<UserConfig> {
     return this.userConfigService.update(user, updateUserConfigDto);
   }
 }

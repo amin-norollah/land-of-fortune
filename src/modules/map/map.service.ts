@@ -4,7 +4,7 @@ import { ConfigService } from 'src/shared/services/config.service';
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
 import { MapBlocksService } from './mapBlocks.service';
 import { IUpdateMap, MapBlocksWithDecodedTiles, MapCoordinate } from './models/map.model';
-import { Maps, UsersConfig, Villages } from '@prisma/client';
+import { Maps, UserConfig, Villages } from '@prisma/client';
 import { MapExtraConquerData } from './models/mapTileData.model';
 import { IMapAddress } from './models/mapAddress.model';
 @Injectable()
@@ -89,7 +89,7 @@ export class MapService {
   /**
    *
    */
-  async addNewBlockWithVillage(mapId: number, village: Villages, userConfig: UsersConfig) {
+  async addNewBlockWithVillage(mapId: number, village: Villages, userConfig: UserConfig) {
     const map = await this.findOne(mapId);
 
     //create block
