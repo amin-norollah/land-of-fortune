@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
-import { CacheModule } from '../cache/cache.module';
 import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
 import { GeneralService } from 'src/shared/services/general.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { CoinService } from '../resource/coin.service';
@@ -23,7 +22,7 @@ import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 
 @Module({
-  imports: [CacheModule, ScheduleModule.forRoot()],
+  imports: [ScheduleModule.forRoot()],
   providers: [
     GeneralService,
     AiService,

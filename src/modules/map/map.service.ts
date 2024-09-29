@@ -1,19 +1,20 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { ConfigService } from '@nestjs/config';
+
 import { MapBlocksService } from './mapBlocks.service';
 import { IUpdateMap, MapBlocksWithDecodedTiles, MapCoordinate } from './models/map.model';
 import { Maps, UserConfig, Villages } from '@prisma/client';
 import { MapExtraConquerData } from './models/mapTileData.model';
 import { IMapAddress } from './models/mapAddress.model';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 @Injectable()
 export class MapService {
   cacheTTL: number = 30000;
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly mapBlocksService: MapBlocksService
   ) {
@@ -27,7 +28,7 @@ export class MapService {
     let map = await this.cacheManager.get<Maps>(`map-${mapId}`);
     if (!map) {
       map = await this.prisma.maps.findUnique({ where: { id: mapId } });
-      await this.cacheManager.set(`map-${mapId}`, map);
+      await this.cacheManager.set(`map-${mapId}`, map, this.cacheTTL);
     }
     return map;
   }
@@ -40,7 +41,7 @@ export class MapService {
     if (!map) {
       const allMaps = await this.prisma.maps.findMany();
       map = allMaps.find((map) => map.active);
-      await this.cacheManager.set('map-active', map);
+      await this.cacheManager.set('map-active', map, this.cacheTTL);
     }
     return map;
   }
@@ -82,7 +83,7 @@ export class MapService {
     });
 
     await this.cacheManager.del('map-active');
-    await this.cacheManager.set(`map-${mapId}`, updatedMap);
+    await this.cacheManager.set(`map-${mapId}`, updatedMap, this.cacheTTL);
     return updatedMap;
   }
 

@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ApiProperty } from '@nestjs/swagger';
 import { User, UserConfig } from '@prisma/client';
 import { IsNotEmpty } from 'class-validator';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
 
 export class RefreshTokenDto {
   @ApiProperty()

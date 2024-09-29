@@ -43,14 +43,14 @@ export class AuthController {
     let refreshToken = '';
 
     //try to find the user by their Telegram ID
-    let user: UserWithAuthToken | null = await this.userService.findByTelegramId(telegramWebAppData.user.id);
+    let user: UserWithAuthToken | null = await this.userService.findByTelegramId(telegramWebAppData.user.id.toString());
 
     //if no user is found, create a new one
     if (!user) {
       isNewUser = true;
       const createUser: CreateUserDto = {
         status: true,
-        telegramId: BigInt(telegramWebAppData.user.id),
+        telegramId: telegramWebAppData.user.id.toString(),
         telegramQueryId: telegramWebAppData.query_id || telegramWebAppData.chat_instance,
         username: telegramWebAppData.user.username,
       };
@@ -63,7 +63,7 @@ export class AuthController {
       //insert refresh token for user
       await this.userService.upsertRefreshToken(
         user.id,
-        accessToken,
+        refreshToken,
         new Date(Date.now() + this.authService.RefreshTokenExpiration)
       );
     }
@@ -87,14 +87,14 @@ export class AuthController {
 
       //generate refresh token
       //if refreshToken exist
-      if (user.secret && user.secret.expiresAt.getTime() > Date.now()) {
+      if (user.secret && new Date(user.secret.expiresAt).getTime() > Date.now()) {
         refreshToken = user.secret.authToken;
       } else {
         refreshToken = await this.authService.generateRefreshTokens(user);
         //update refresh token for user
         await this.userService.upsertRefreshToken(
           user.id,
-          accessToken,
+          refreshToken,
           new Date(Date.now() + this.authService.RefreshTokenExpiration)
         );
       }

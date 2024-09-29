@@ -1,10 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+
 import { GeneralService } from 'src/shared/services/general.service';
 import { BuildingTypes, BuildingUpdate } from '@prisma/client';
 import { BuildingsWithUpdateRequests } from './models/building.model';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class BuildingsService {
@@ -12,7 +13,7 @@ export class BuildingsService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly generalService: GeneralService
   ) {

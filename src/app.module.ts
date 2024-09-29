@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { AuthModule } from './modules/auth/auth.module';
 
 import { AppController } from './app.controller';
@@ -10,18 +10,25 @@ import { TasksModule } from './modules/tasks/tasks.module';
 import { ResourceModule } from './modules/resource/resource.module';
 import { FriendsModule } from './modules/friends/friends.module';
 import { JwtStrategy } from './modules/auth/jwtStrategy';
-import { ConfigService } from './shared/services/config.service';
 import { CacheModule } from './modules/cache/cache.module';
-import { ConfigModule } from './modules/config/config.module';
+import { ConfigurationModule } from './modules/configuration/configuration.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
 import { PeopleModule } from './modules/people/people.module';
 import { RateLimitModule } from './modules/rate-limit/rate-limit.module';
 import { AttackModule } from './modules/attack/attack.module';
 import { AiModule } from './modules/AI/ai.module';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 
+@Global()
 @Module({
   imports: [
     AuthModule,
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: '.env',
+      // envFilePath: '.development.env',
+    }),
+    CacheModule,
     UsersModule,
     AiModule,
     MapModule,
@@ -31,9 +38,8 @@ import { AiModule } from './modules/AI/ai.module';
     ResourceModule,
     FriendsModule,
     TelegramBotModule,
-    CacheModule,
     BuildingsModule,
-    ConfigModule,
+    ConfigurationModule,
     PeopleModule,
     RateLimitModule,
   ],

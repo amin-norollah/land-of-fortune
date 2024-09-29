@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { VillageService } from './village.service';
 import { VillageController } from './village.controller';
-import { CacheModule } from '../cache/cache.module';
+
 import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { BattleReportService } from '../attack/battleReport.service';
 import { UsersService } from '../users/user.service';
@@ -29,7 +29,6 @@ import { AiHelperService } from '../AI/aiHelper.service';
 import { AttackService } from '../attack/attack.service';
 
 @Module({
-  imports: [CacheModule],
   controllers: [VillageController],
   providers: [
     GeneralService,

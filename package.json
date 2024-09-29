@@ -26,8 +26,10 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "run:test": "ts-node test.ts",
+    "redis:cli": "npx redis-cli --auth #########",
     "docker:build": "docker build -t nest-cloud-run .",
-    "docker:run": "docker run -p80:3000 nest-cloud-run"
+    "docker:run": "docker run -p80:3000 nest-cloud-run",
+    "docker-compose:up": "docker-compose -f docker-compose.yml  up -d"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.11.1",

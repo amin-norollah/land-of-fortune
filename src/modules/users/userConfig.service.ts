@@ -1,10 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { UserConfig } from '@prisma/client';
 import { CreateUserConfigDto, UpdateUserConfigDto } from './dtos/userConfig.dto';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
-import { ConfigService } from 'src/shared/services/config.service';
+
+import { ConfigService } from '@nestjs/config';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class UsersConfigService {
@@ -12,7 +13,7 @@ export class UsersConfigService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('USER_CACHE_TTL');

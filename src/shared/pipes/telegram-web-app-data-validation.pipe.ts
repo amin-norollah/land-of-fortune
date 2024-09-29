@@ -1,7 +1,7 @@
 import { Injectable, PipeTransform, UnauthorizedException } from '@nestjs/common';
 import { TelegramWebAppDataDto } from 'src/modules/users/dtos/telegramUser.dto';
 import { createHmac } from 'crypto';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class TelegramWebAppDataValidationPipe implements PipeTransform {
@@ -17,7 +17,7 @@ export class TelegramWebAppDataValidationPipe implements PipeTransform {
 
     //user has 5 mins to login successfully
     const diffTspan = new Date().getTime() - +value.auth_date * 1000;
-    if (diffTspan > 300000 && this.configService.get<string>('NODE_ENV') !== 'development') {
+    if (diffTspan > 300000 && this.configService.get<string>('NODE_ENV') === 'production') {
       throw new UnauthorizedException();
     }
 

@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+
 import { UsersService } from '../users/user.service';
 import { UsersConfigService } from '../users/userConfig.service';
 import { CreateUserDto } from '../users/dtos/user.dto';
@@ -19,6 +19,7 @@ import { AttackService } from '../attack/attack.service';
 import { PeopleService } from '../people/people.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { MapCoordinate } from '../map/models/map.model';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 export enum AICacheKeys {
   AI_USER = 'AI_USER',
@@ -35,7 +36,7 @@ export class AiHelperService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly userService: UsersService,
     private readonly userConfigService: UsersConfigService,
@@ -59,7 +60,7 @@ export class AiHelperService {
 
     if (!user) {
       //if not in cache, fetch from the database
-      user = await this.userService.findByTelegramId(BigInt(0));
+      user = await this.userService.findByTelegramId('0');
       if (!user) {
         user = await this.initialUser();
       }
@@ -112,7 +113,7 @@ export class AiHelperService {
     //create user
     const createUser: CreateUserDto = {
       status: true,
-      telegramId: BigInt(0),
+      telegramId: '0',
       telegramQueryId: '',
       username: 'ai',
     };

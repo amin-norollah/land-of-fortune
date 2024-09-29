@@ -3,7 +3,7 @@ import { UserSecret } from '@prisma/client';
 export class UserWithAuthToken {
   id: string;
   status: boolean;
-  telegramId: bigint;
+  telegramId: string;
   telegramQueryId: string;
   username: string;
   password: string;
@@ -13,7 +13,7 @@ export class UserWithAuthToken {
 
 export class CreateUserDto {
   status: boolean;
-  telegramId: bigint;
+  telegramId: string;
   telegramQueryId: string;
   username: string;
 }

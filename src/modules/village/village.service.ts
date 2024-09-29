@@ -1,10 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Villages } from '@prisma/client';
 import { CreateVillageDto, VillageWithPeople } from './dtos/village.dto';
 import { PeopleService } from '../people/people.service';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class VillageService {
@@ -12,7 +12,7 @@ export class VillageService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly peopleService: PeopleService
   ) {

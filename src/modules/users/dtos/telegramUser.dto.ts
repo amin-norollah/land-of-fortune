@@ -3,7 +3,7 @@ import { IsNotEmpty, ValidateNested } from 'class-validator';
 
 export class TelegramUSerDto {
   @IsNotEmpty()
-  id: bigint;
+  id: string;
 
   @IsNotEmpty()
   first_name: string;

@@ -8,7 +8,7 @@ import { ResourceTypesService } from './resourceTypes.service';
 import { ResourceTypes } from './dtos/resourceTypes.model';
 import { GeneralService } from 'src/shared/services/general.service';
 import { CreateTradeDto } from './dtos/resource.dto';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
 import { CoinService } from './coin.service';
 import { VillageService } from '../village/village.service';
 

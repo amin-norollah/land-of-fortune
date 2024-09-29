@@ -1,7 +1,7 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { ConfigService } from '@nestjs/config';
+
 import {
   MapBlockCompressed,
   MapBlocksWithDecodedTiles,
@@ -13,6 +13,7 @@ import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapExtraData, MapExtraVillageData, MapTiles } from './models/mapTileData.model';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 import { MapConquerTypes, MapTileCode } from 'src/shared/types/mapTypes.type';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 @Injectable()
 export class MapBlocksService {
   private readonly tileConfigs: { type: string; codes: MapTileCode[] }[] = [
@@ -73,7 +74,7 @@ export class MapBlocksService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly resourceTypesService: ResourceTypesService,
     private readonly protobufService: MapProtobufService
@@ -108,7 +109,7 @@ export class MapBlocksService {
     });
 
     //set to cache
-    await this.cacheManager.set(`m${mapId}-${block.coordinate}`, block);
+    await this.cacheManager.set(`m${mapId}-${block.coordinate}`, block, this.cacheTTL);
 
     return block;
   }
@@ -140,7 +141,7 @@ export class MapBlocksService {
         coordinate: rowData.coordinate,
         tiles: new Uint8Array(rowData.tiles),
       };
-      await this.cacheManager.set(`m${mapId}-${coordinate}`, block);
+      await this.cacheManager.set(`m${mapId}-${coordinate}`, block, this.cacheTTL);
     }
 
     //
@@ -173,7 +174,7 @@ export class MapBlocksService {
         data: { tiles: Buffer.from(_tiles) },
       });
 
-      await this.cacheManager.set(`m${mapId}-${coordinate}`, block);
+      await this.cacheManager.set(`m${mapId}-${coordinate}`, block, this.cacheTTL);
     } catch {
       this.logger.error(`500 - mapBlock(${coordinate}) in map(${mapId}) is not found to upgrade`);
     }
@@ -206,7 +207,7 @@ export class MapBlocksService {
             coordinate: rowData.coordinate,
             tiles: rowData.tiles,
           };
-          await this.cacheManager.set(`m${mapId}-${coordinate}`, block);
+          await this.cacheManager.set(`m${mapId}-${coordinate}`, block, this.cacheTTL);
         }
       }
       blocks.push(block);

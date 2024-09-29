@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Friend } from '@prisma/client';
 import { CreateFriendRefDto, GetFriendRefDto } from './dtos/friends.dto';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class FriendsService {
@@ -12,7 +13,7 @@ export class FriendsService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('FRIENDS_CACHE_TTL');

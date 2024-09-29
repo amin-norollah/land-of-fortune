@@ -1,12 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { AttackWithPeople, BodyAttackPeopleDto, CreateAttackDto } from './models/attack.dto';
 import { Attacks } from '@prisma/client';
 import { IMapAddress } from '../map/models/mapAddress.model';
 import { MapCoordinate } from '../map/models/map.model';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class AttackService {
@@ -14,7 +15,7 @@ export class AttackService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('ATTACK_CACHE_TTL');

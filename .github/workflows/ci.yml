@@ -91,11 +91,13 @@ jobs:
             export REFRESH_TOKEN_EXPIRATION_TIME=${{ env.REFRESH_TOKEN_EXPIRATION_TIME }}
             export REFRESH_TOKEN_EXPIRATION_SPAN=${{ env.REFRESH_TOKEN_EXPIRATION_SPAN }}
             export TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}
+            export REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
 
             echo "⚠️ Restarting Docker ⚠️"
             docker-compose down
             docker-compose pull
-            docker-compose up -d --build
+            # docker-compose up -d --build
+            npm run docker-compose:up
 
             echo "✅ Job completed successfully ✅"
           EOF

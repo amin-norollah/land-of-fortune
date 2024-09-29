@@ -1,15 +1,15 @@
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class VillageNameService {
   private cacheTTL: number;
 
   constructor(
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('STATIC_CACHE_TTL');

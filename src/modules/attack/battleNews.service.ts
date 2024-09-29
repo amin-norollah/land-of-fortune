@@ -1,11 +1,12 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
-import { ConfigService } from 'src/shared/services/config.service';
+import { Injectable } from '@nestjs/common';
+
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { BattleNewsProtobufService } from 'src/shared/services/protobuf/battleNewsProtobuf.service';
 import { MapCoordinate } from 'test';
 import { BattleNews } from '@prisma/client';
 import { BattleNewsDetails } from './models/battleNews';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class BattleNewsService {
@@ -13,7 +14,7 @@ export class BattleNewsService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly protobufService: BattleNewsProtobufService
   ) {

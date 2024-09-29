@@ -1,12 +1,14 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { CacheStore as NestCacheStore, CacheModule as NestCacheModule } from '@nestjs/cache-manager';
 import { redisStore } from 'cache-manager-redis-store';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
+import { CustomCacheManagerService } from './cachManager.service';
 
+@Global()
 @Module({
   imports: [
     NestCacheModule.registerAsync({
-      imports: [ConfigModule],
+      isGlobal: true,
       useFactory: async (config: ConfigService) => {
         const store = await redisStore({
           socket: {
@@ -14,7 +16,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
             port: config.get<number>('REDIS_PORT'),
           },
           password: config.get<string>('REDIS_PASSWORD'),
-          ttl: 60, // 60 seconds
+          ttl: +config.get<string>('DEFAULT_CACHE_TTL'),
         });
 
         return {
@@ -24,6 +26,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
       inject: [ConfigService],
     }),
   ],
-  exports: [NestCacheModule],
+  providers: [CustomCacheManagerService],
+  exports: [NestCacheModule, CustomCacheManagerService],
 })
 export class CacheModule {}

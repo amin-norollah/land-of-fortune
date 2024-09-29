@@ -1,6 +1,6 @@
-import { Controller, Get, Inject, UseGuards } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { JwtGuard } from '../auth/jwt.guard';
@@ -19,15 +19,16 @@ import {
   ResponseMapTileUpgradeBenefitsDto,
 } from './models/config.dto';
 import { MapTileUpgradeBenefitsService } from '../map/mapTileUpgradeBenefits.service';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @ApiTags('configs')
 @Controller('configs')
 @UseGuards(JwtGuard)
 @ApiBearerAuth()
-export class ConfigController {
+export class ConfigurationController {
   cacheTTL: number = 30000;
   constructor(
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly resourceTypesService: ResourceTypesService,
     private readonly peopleTypesService: PeopleTypesService,

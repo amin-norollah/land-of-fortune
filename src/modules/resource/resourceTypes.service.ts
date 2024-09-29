@@ -1,8 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+
 import { ResourceTypes } from './dtos/resourceTypes.model';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class ResourceTypesService {
@@ -10,7 +11,7 @@ export class ResourceTypesService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('RESOURCE_TYPES_CACHE_TTL');

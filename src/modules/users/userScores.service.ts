@@ -1,10 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Score } from '@prisma/client';
 import { CreateUserScoresDto, UpdateUserScoresDto } from './dtos/userScores.dto';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
-import { ConfigService } from 'src/shared/services/config.service';
+
+import { ConfigService } from '@nestjs/config';
 import { GeneralService } from 'src/shared/services/general.service';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class UsersScoreService {
@@ -12,7 +13,7 @@ export class UsersScoreService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly generalService: GeneralService,
     private readonly configService: ConfigService
   ) {

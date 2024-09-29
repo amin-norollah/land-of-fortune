@@ -16,7 +16,7 @@ async function bootstrap() {
   app.enableCors();
 
   //swagger only in dev mode
-  if (process.env.NODE_ENV === 'development') {
+  if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder().setTitle('Land of Fortune').setVersion('1.0').addBearerAuth().build();
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('swagger', app, document, {

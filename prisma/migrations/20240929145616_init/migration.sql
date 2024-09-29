@@ -20,7 +20,7 @@ CREATE TYPE "SquadPolicyType" AS ENUM ('attack', 'defence', 'resource');
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
     "status" BOOLEAN NOT NULL,
-    "telegramId" BIGINT NOT NULL,
+    "telegramId" TEXT NOT NULL,
     "telegramQueryId" TEXT NOT NULL,
     "username" TEXT NOT NULL,
     "password" TEXT,

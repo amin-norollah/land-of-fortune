@@ -1,12 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Cron } from '@nestjs/schedule';
 import { ChatMessage, Prisma, SquadMember, SquadRequest, SquadRoles, UserConfig } from '@prisma/client';
 import { SquadList, SquadWithPolicies } from './models/squad.model';
 import { Pagination } from 'src/shared/models/pagination.model';
 import { GeneralService } from 'src/shared/services/general.service';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class SquadService {
@@ -15,7 +16,7 @@ export class SquadService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly generalService: GeneralService
   ) {

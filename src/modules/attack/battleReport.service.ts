@@ -1,11 +1,12 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
-import { ConfigService } from 'src/shared/services/config.service';
+import { Injectable } from '@nestjs/common';
+
+import { ConfigService } from '@nestjs/config';
 import { BattleReportDetails, CapturedPerson, DeadPerson, LootItem } from './models/battleReport';
 import { AttackPeopleWithPeople } from './models/attack.dto';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { BattleReports, Coin, People, PeopleTypes, Resource } from '@prisma/client';
 import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class BattleReportService {
@@ -13,7 +14,7 @@ export class BattleReportService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly protobufService: BattleReportsProtobufService
   ) {

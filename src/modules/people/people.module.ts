@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { PeopleController } from './People.controller';
 import { PeopleService } from './people.service';
-import { CacheModule } from '../cache/cache.module';
+
 import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { PeopleTypesService } from './peopleTypes.service';
 import { GeneralService } from 'src/shared/services/general.service';
@@ -20,7 +20,6 @@ import { UsersService } from '../users/user.service';
 import { VillageService } from '../village/village.service';
 
 @Module({
-  imports: [CacheModule],
   controllers: [PeopleController],
   providers: [
     UsersService,

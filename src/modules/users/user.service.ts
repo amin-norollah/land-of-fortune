@@ -1,9 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { CreateUserDto, UserWithAuthToken } from './dtos/user.dto';
 import { UserSecret, User } from '@prisma/client';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class UsersService {
@@ -11,7 +11,7 @@ export class UsersService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +this.configService.get<string>('USER_CACHE_TTL');
@@ -27,13 +27,14 @@ export class UsersService {
   /**
    * Find a user by their Telegram ID, utilizing caching
    */
-  async findByTelegramId(telegramId: bigint): Promise<UserWithAuthToken | null> {
+  async findByTelegramId(telegramId: string): Promise<UserWithAuthToken | null> {
     //cache section
     const cacheKey = `tid-${telegramId}`;
     const cache = await this.cacheManager.get<UserWithAuthToken>(cacheKey);
     if (cache) return cache;
 
     const user = await this.prisma.user.findFirst({ where: { telegramId }, include: { secret: true } });
+
     await this.cacheManager.set(cacheKey, user, this.cacheTTL);
     return user;
   }

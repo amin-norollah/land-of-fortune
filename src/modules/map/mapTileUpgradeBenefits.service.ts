@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { MapTileUpgradeBenefits } from './models/mapTileUpgradeBenefits.model';
 import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class MapTileUpgradeBenefitsService {
@@ -11,7 +12,7 @@ export class MapTileUpgradeBenefitsService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('STATIC_CACHE_TTL');

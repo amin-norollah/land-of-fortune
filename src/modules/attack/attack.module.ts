@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AttackController } from './attack.controller';
 import { AttackService } from './attack.service';
-import { CacheModule } from '../cache/cache.module';
+
 import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from 'src/shared/services/config.service';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { TileReportService } from './tileReport.service';
 import { VillageReportService } from './villageReport.service';
@@ -29,7 +29,6 @@ import { BattleNewsService } from './battleNews.service';
 import { BattleNewsProtobufService } from 'src/shared/services/protobuf/battleNewsProtobuf.service';
 
 @Module({
-  imports: [CacheModule],
   controllers: [AttackController],
   providers: [
     JwtService,

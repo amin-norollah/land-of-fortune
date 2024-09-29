@@ -1,16 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { UserTasks, UserTasksCompleted } from '@prisma/client';
 import { CreateUserTasksDto } from './models/tasks.dto';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 @Injectable()
 export class UserTasksService {
   cacheTTL: number = 30000;
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('TASKS_CACHE_TTL');

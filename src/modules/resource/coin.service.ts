@@ -1,11 +1,12 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+
 import { Coin } from '@prisma/client';
 import { GeneralService } from 'src/shared/services/general.service';
 import { FriendsService } from '../friends/friends.service';
 import { CreateCoinDto } from './dtos/coin.dto';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class CoinService {
@@ -15,7 +16,7 @@ export class CoinService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
     private readonly generalService: GeneralService,
     private readonly friendsService: FriendsService

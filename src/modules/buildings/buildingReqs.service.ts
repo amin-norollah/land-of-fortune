@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from 'src/shared/services/config.service';
-import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { ConfigFixTypes } from 'src/shared/types/configTypes.type';
 import { IBuildingReqs } from './models/buildingReqs.model';
+import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class BuildingReqsService {
@@ -11,7 +12,7 @@ export class BuildingReqsService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('BUILDING_TYPES_CACHE_TTL');
