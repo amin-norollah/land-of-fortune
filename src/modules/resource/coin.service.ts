@@ -65,7 +65,7 @@ export class CoinService {
    */
   private async create(usersConfigId: number): Promise<Coin> {
     const createDto: CreateCoinDto = {
-      amount: 0,
+      amount: 1000,
       rate: 50,
       extra: 0,
       updatedAt: new Date(),

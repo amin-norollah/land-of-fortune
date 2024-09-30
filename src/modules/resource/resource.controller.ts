@@ -51,7 +51,7 @@ export class ResourceController {
     if (foundData.data.length === 0) {
       const resourcesDto: Prisma.ResourceCreateManyInput[] = resourceTypes.map((type: ResourceTypes) => {
         return {
-          amount: 0,
+          amount: 250,
           rate: type.name === 'iron' ? 10 : 25,
           maximum: 500,
           price: type.name === 'iron' ? 0.8 : 0.5,

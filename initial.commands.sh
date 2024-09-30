@@ -21,3 +21,8 @@ docker logs psycho-realm-web_api-1
 
 # Clean up old images, stopped containers, unused volumes, and networks
 docker system prune -af --volumes
+
+# add new nginx config to site enable
+sudo ln -s /etc/nginx/sites-available/app.fortunehunters.org /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx

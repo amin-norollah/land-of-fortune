@@ -13,9 +13,29 @@ export class TelegramBotService {
   }
 
   private setupBotHandlers() {
-    this.bot.onText(/\/start/, (msg) => {
+    this.bot.onText(/\/start (.+)/, (msg, match) => {
+      const refCode = match[1];
       const chatId = msg.chat.id;
-      console.log('msg.chat', msg.chat);
+
+      console.log('msg.chat', msg.chat, ' , ref: ', refCode);
+
+      //TODO: if not exist, create new user and add referral code for ref
+      // const refUserConfigId = +refCode -18580;
+
+      // msg.chat {
+      //   id: 33175229,
+      //   first_name: 'Faeze',
+      //   username: 'faezeap77',
+      //   type: 'private'
+      // }
+      // msg.chat {
+      //   id: 5614989432,
+      //   first_name: 'Amin',
+      //   username: 'Balrug',
+      //   type: 'private'
+      // }
+
+      // this.saveRefCodeToBackend(refCode, chatId);
       this.sendWelcomeMessage(chatId);
     });
   }
@@ -29,7 +49,7 @@ export class TelegramBotService {
     // Send a message
     await this.bot.sendMessage(
       chatId,
-      '🌟Welcome to @land_of_fortune_bot! 🌟 \n\nLand of Fortune is a browser-based MMOG where you can build and manage your own virtual empire, earning a custom TON blockchain-based cryptocurrency. Seamlessly integrate your in-game activities with real-world financial incentives. Easy to play on Telegram, yet deep and addictive gameplay will keep you coming back.\n\nJoin the Land of Fortune community today and start building your virtual empire!\n\nhttps://t.me/land_of_fortune_bot/land_of_fortune'
+      '🌟Welcome to @fortune_hunters_bot!🌟 \n\nLand of Fortune is a browser-based MMOG where you can build and manage your own virtual empire, earning a custom TON blockchain-based cryptocurrency. Seamlessly integrate your in-game activities with real-world financial incentives.\n\nEasy to play on Telegram, yet deep and addictive gameplay will keep you coming back.\n\nJoin the Land of Fortune community today and start building your virtual empire!\n\nhttps://t.me/fortune_hunters_bot/lof'
     );
   }
 }

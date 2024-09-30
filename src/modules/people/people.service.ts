@@ -157,7 +157,7 @@ export class PeopleService {
   async createPeople(vilId: number, peopleType: PeopleTypes[]): Promise<People[]> {
     const dto = peopleType.map((x) => {
       return {
-        amount: x.name === 'unemployed' ? 5 : 0,
+        amount: x.name === 'unemployed' ? 10 : 0,
         block: 0,
         peopleTypesId: x.id,
         villageId: vilId,

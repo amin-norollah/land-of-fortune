@@ -140,13 +140,13 @@ jobs:
             echo "⚠️ Cleaning up old Docker resources ⚠️"
 
             # Stop and remove all containers, networks, and orphaned containers
-            docker-compose down --remove-orphans
+            sudo docker-compose down --remove-orphans
 
             # Remove images built locally by Docker Compose
-            docker-compose down --rmi local
+            sudo docker-compose down --rmi local
 
             # Prune only dangling resources that are not in use by any containers
-            sudo docker system prune --volumes -f --filter "until=6h"
+            # sudo docker system prune --volumes -f
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
