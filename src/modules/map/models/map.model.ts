@@ -28,10 +28,17 @@ export class MapCoordinate {
   @ApiProperty()
   y: number;
 
-  constructor(value: string) {
-    const split = value.split(',');
-    this.x = +split[0];
-    this.y = +split[1];
+  constructor(value: string);
+  constructor(x: number, y: number);
+  constructor(valueOrX: string | number, y?: number) {
+    if (typeof valueOrX === 'string') {
+      const split = valueOrX.split(',');
+      this.x = +split[0];
+      this.y = +split[1];
+    } else {
+      this.x = valueOrX;
+      this.y = y || 0; // Default y to 0 if not provided
+    }
   }
 
   convertToString() {

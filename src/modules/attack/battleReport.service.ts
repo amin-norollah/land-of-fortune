@@ -34,7 +34,7 @@ export class BattleReportService {
    *
    */
   async findAll(userConfigId: number, limit: number = 15) {
-    let reports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${userConfigId}`);
+    let reports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${userConfigId}`, true);
     if (reports) return reports;
 
     //get user config and cache it
@@ -64,13 +64,13 @@ export class BattleReportService {
     });
 
     //add new report to cache for users has data in cache
-    const srcReports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${createDto.srcUserConfigId}`);
+    const srcReports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${createDto.srcUserConfigId}`, true);
     if (srcReports) {
       srcReports.push(report);
       await this.cacheManager.set(`ba-reports-${createDto.srcUserConfigId}`, srcReports, this.cacheTTL);
     }
 
-    const desReports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${createDto.desUserConfigId}`);
+    const desReports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${createDto.desUserConfigId}`, true);
     if (desReports) {
       desReports.push(report);
       await this.cacheManager.set(`ba-reports-${createDto.desUserConfigId}`, desReports, this.cacheTTL);

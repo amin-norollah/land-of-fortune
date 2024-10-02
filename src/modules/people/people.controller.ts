@@ -31,6 +31,7 @@ import { UsersConfigService } from '../users/userConfig.service';
 import { VillageService } from '../village/village.service';
 import { UsersService } from '../users/user.service';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { ResourceTypesService } from '../resource/resourceTypes.service';
 
 @ApiTags('people')
 @Controller('people')
@@ -48,6 +49,7 @@ export class PeopleController {
     private readonly peopleReqService: PeopleReqsService,
     private readonly coinService: CoinService,
     private readonly resourceService: ResourceService,
+    private readonly resourceTypeService: ResourceTypesService,
     private readonly buildingService: BuildingsService,
     private readonly buildingTypesService: BuildingTypesService
   ) {}
@@ -142,35 +144,37 @@ export class PeopleController {
     //coin
     const coinReq = peopleReqs.find((x) => x.type === 'coin');
     if (coin.amount < coinReq.value * body.num) {
-      throw new BadRequestException('Not enough coins!');
+      throw new BadRequestException('coin');
     }
 
     //resources
-    resources.data.forEach((res) => {
-      const resReq = peopleReqs.find((x) => x.resourceTypesId === res.resourceTypesId);
-      if (res.amount < resReq.value * body.num) {
-        throw new BadRequestException('Not enough resources!');
+    peopleReqs.forEach((resReq) => {
+      if (resReq.resourceTypesId) {
+        const res = resources.data.find((x) => x.resourceTypesId === resReq.resourceTypesId);
+        if (res && res.amount < resReq.value * body.num) {
+          throw new BadRequestException('resource');
+        }
       }
     });
 
     //food rate
-    const foodReq = peopleReqs.find((x) => x.type === 'food');
-    const foodRes = resources.data.find((x) => x.resourceTypesId === foodReq.resourceTypesId);
+    const foodResType = await this.resourceTypeService.findOne({ resourceName: 'food' });
+    const foodRes = resources.data.find((x) => x.resourceTypesId === foodResType.id);
     if (foodRes.rate - foodRes.consume < body.num) {
-      throw new BadRequestException('Not enough food rate!');
+      throw new BadRequestException('food-rate');
     }
 
     //building
     const barracksNeeds = peopleReqs.find((x) => x.buildingTypesId === barrackType.id);
     if (barracksNeeds) {
       if (barracksBuilding.level < barracksNeeds.value) {
-        throw new BadRequestException('Not enough barracks level!');
+        throw new BadRequestException('barracks-level');
       }
     }
 
     //unemployed
     if (unemployed.amount < body.num) {
-      throw new BadRequestException('Not enough unemployed people!');
+      throw new BadRequestException('unemployed-people');
     }
 
     /////////////////////////

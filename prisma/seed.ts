@@ -1178,7 +1178,7 @@ async function main() {
         peopleTypesId: 1,
       },
       {
-        value: 25,
+        value: 35,
         type: 'maxPeople',
         buildingTypesId: 1,
       },

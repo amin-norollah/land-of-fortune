@@ -3,10 +3,10 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { BattleNewsProtobufService } from 'src/shared/services/protobuf/battleNewsProtobuf.service';
-import { MapCoordinate } from 'test';
 import { BattleNews } from '@prisma/client';
 import { BattleNewsDetails } from './models/battleNews';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
+import { MapCoordinate } from '../map/models/map.model';
 
 @Injectable()
 export class BattleNewsService {
@@ -33,7 +33,7 @@ export class BattleNewsService {
       await Promise.all(
         coordinates.map(async (co) => {
           const newsKey = `news${mapId}-` + co.convertToString();
-          const news = await this.cacheManager.get<BattleNews[]>(newsKey);
+          const news = await this.cacheManager.get<BattleNews[]>(newsKey, true);
           if (news) {
             output.push(...news);
             return co.convertToString();

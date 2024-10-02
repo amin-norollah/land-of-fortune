@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PeopleController } from './People.controller';
+import { PeopleController } from './people.controller';
 import { PeopleService } from './people.service';
 
 import { JwtService } from '@nestjs/jwt';

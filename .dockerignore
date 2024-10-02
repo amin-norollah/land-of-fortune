@@ -3,3 +3,14 @@ Dockerfile
 node_modules
 npm-debug.log
 dist
+.vscode
+.prettierignore
+.prettierrc
+.gitignore
+.github
+.eslintrc.js
+README.md
+
+test.json
+test2.json
+test.ts

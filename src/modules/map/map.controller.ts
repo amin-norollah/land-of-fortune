@@ -66,6 +66,7 @@ export class MapController {
 
     // const data = await this.mapBlockService.getBlock(+body.mapId, '0,1', 'decoded');
     // console.log(data.tiles);
+    // console.log(blocks.map((x) => x.tiles));
 
     return this.mapBlockService.compressed(blocks);
   }

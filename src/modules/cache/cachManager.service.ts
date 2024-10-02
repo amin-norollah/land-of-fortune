@@ -7,15 +7,20 @@ export class CustomCacheManagerService {
 
   /**
    * Get the cached data by key. If data is "__NULL__", return null.
+   * If data contains 'Buffer' objects in { type: 'Buffer', data: [] } format, convert them back to Buffer.
    * @param key Cache key
    * @returns Cached value or null
    */
-  async get<T>(key: string): Promise<T | null> {
+  async get<T>(key: string, hasBufferData: boolean = false): Promise<T | null> {
     const cache = await this.cacheManager.get<string | T>(key);
     if (cache === '__NULL__') {
       return null;
     }
-    return cache as T;
+    if (hasBufferData) {
+      return this.convertBuffers(cache) as T;
+    } else {
+      return cache as T;
+    }
   }
 
   /**
@@ -65,5 +70,24 @@ export class CustomCacheManagerService {
     } else {
       throw new Error('Cache store does not support pattern-based key deletion');
     }
+  }
+
+  /**
+   * Recursively converts objects containing { type: 'Buffer', data: [] } back to Buffer.
+   * @param obj The object to convert
+   * @returns The object with Buffers restored
+   */
+  private convertBuffers(obj: any): any {
+    if (obj && typeof obj === 'object') {
+      if (obj.type === 'Buffer' && Array.isArray(obj.data)) {
+        return Buffer.from(obj.data);
+      }
+      for (const key in obj) {
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+          obj[key] = this.convertBuffers(obj[key]);
+        }
+      }
+    }
+    return obj;
   }
 }

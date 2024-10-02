@@ -1,29 +1,27 @@
 FROM node:20.11-alpine3.18
 
 # Create app directory
-WORKDIR /usr/src/app
+WORKDIR /usr/pr_backend
 
 #
-COPY --chown=node:node package*.json ./
+COPY package*.json ./
 
 # Install dependencies
+RUN npm install -g @nestjs/cli
 RUN npm ci
 
 # Copy
-COPY --chown=node:node . .
+COPY . .
+
+# Build
+RUN npm run prisma:generate
+RUN npm run build
 
 # Use the node user from the image (instead of the root user)
 USER node
 
-# Build
-RUN npm run build
-
-# Expose the port the app runs on
 EXPOSE 3000
 
-# Define environment variable
 ENV NODE_ENV=production
 
-# Start the server using the production build
-CMD [ "node", "dist/main.js" ]
-# ENTRYPOINT ["/bin/sh", "-c", "npm run start:dev"]
+CMD [ "node", "dist/src/main.js" ]

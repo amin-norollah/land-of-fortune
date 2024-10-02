@@ -278,7 +278,7 @@ export class VillageController {
             village
           ))
         ) {
-          throw new BadRequestException('The village can not be created');
+          throw new BadRequestException('The village cannot be created');
         }
       }
 

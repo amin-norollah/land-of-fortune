@@ -123,7 +123,8 @@ export class MapBlocksService {
     mode: 'encoded' | 'decoded' = 'encoded'
   ): Promise<MapBlocksWithDecodedTiles | MapBlocksWithEncodedTiles | null> {
     let block: MapBlocksWithEncodedTiles = await this.cacheManager.get<MapBlocksWithEncodedTiles>(
-      `m${mapId}-${coordinate}`
+      `m${mapId}-${coordinate}`,
+      true
     );
 
     if (!block) {
@@ -186,7 +187,7 @@ export class MapBlocksService {
   async getBlocks(mapId: number, coordinates: string[]): Promise<MapBlocksWithEncodedTiles[]> {
     const blocks: MapBlocksWithEncodedTiles[] = [];
     for (const coordinate of coordinates) {
-      let block = await this.cacheManager.get<MapBlocksWithEncodedTiles>(`m${mapId}-${coordinate}`);
+      let block = await this.cacheManager.get<MapBlocksWithEncodedTiles>(`m${mapId}-${coordinate}`, true);
 
       if (!block) {
         const rowData = await this.prisma.mapBlocks.findUnique({
@@ -207,6 +208,7 @@ export class MapBlocksService {
             coordinate: rowData.coordinate,
             tiles: rowData.tiles,
           };
+
           await this.cacheManager.set(`m${mapId}-${coordinate}`, block, this.cacheTTL);
         }
       }
