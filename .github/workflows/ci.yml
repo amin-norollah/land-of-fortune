@@ -87,18 +87,17 @@ jobs:
             sudo cp /etc/environment /etc/environment.bak
 
             # Function to add or update an environment variable
+            env_file=".env.production"
             add_or_update_env_var() {
                 var_name="$1"
                 var_value="$2"
-                env_file="/etc/environment"  # Define the file path
 
-                # Check if the variable exists in the file
-                if sudo grep -q "^$var_name=" "$env_file"; then
-                    # If it exists, update the variable
-                    sudo sed -i "s/^$var_name=.*/$var_name=$var_value/" "$env_file"
+                if grep -q "^$var_name=" "$env_file"; then
+                    # Update the existing variable
+                    sed -i "s/^$var_name=.*/$var_name=$var_value/" "$env_file"
                 else
-                    # If it doesn't exist, add the variable
-                    echo "$var_name=$var_value" | sudo tee -a "$env_file" > /dev/null
+                    # Add the variable if it doesn't exist
+                    echo "$var_name=$var_value" >> "$env_file"
                 fi
             }
 
@@ -116,8 +115,8 @@ jobs:
             add_or_update_env_var "TELEGRAM_TOKEN" "${{ secrets.JWT_SECRET }}"
             add_or_update_env_var "REDIS_PASSWORD" "${{ secrets.REDIS_PASSWORD }}"
 
-            # Reload the environment to apply changes
-            source /etc/environment
+            # Reload the environment by sourcing the .env file
+            source "$env_file"
 
             # Secure the .env.production file with restricted permissions
             sudo chmod 600 .env.production
