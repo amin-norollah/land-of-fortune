@@ -86,40 +86,26 @@ jobs:
             # Backup the existing /etc/environment file
             sudo cp /etc/environment /etc/environment.bak
 
-            # Function to add or update an environment variable
+            # Append environment variables directly to the .env.production file
             env_file=".env.production"
-            add_or_update_env_var() {
-                var_name="$1"
-                var_value="$2"
+            echo "POSTGRES_HOST=${{ vars.POSTGRES_HOST }}" >> "$env_file"
+            echo "POSTGRES_PORT=${{ vars.POSTGRES_PORT }}" >> "$env_file"
+            echo "POSTGRES_DB=${{ vars.POSTGRES_DB }}" >> "$env_file"
+            echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}" >> "$env_file"
+            echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> "$env_file"
+            echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> "$env_file"
+            echo "JWT_EXPIRATION_TIME=${{ vars.JWT_EXPIRATION_TIME }}" >> "$env_file"
+            echo "REFRESH_TOKEN_SECRET=${{ secrets.JWT_SECRET }}" >> "$env_file"
+            echo "REFRESH_TOKEN_EXPIRATION_TIME=${{ vars.REFRESH_TOKEN_EXPIRATION_TIME }}" >> "$env_file"
+            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${{ vars.REFRESH_TOKEN_EXPIRATION_SPAN }}" >> "$env_file"
+            echo "TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}" >> "$env_file"
+            echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}" >> "$env_file"
 
-                if grep -q "^$var_name=" "$env_file"; then
-                    # Update the existing variable
-                    sed -i "s/^$var_name=.*/$var_name=$var_value/" "$env_file"
-                else
-                    # Add the variable if it doesn't exist
-                    echo "$var_name=$var_value" >> "$env_file"
-                fi
-            }
-
-            # Add or update environment variables
-            add_or_update_env_var "POSTGRES_HOST" "${{ vars.POSTGRES_HOST }}"
-            add_or_update_env_var "POSTGRES_PORT" "${{ vars.POSTGRES_PORT }}"
-            add_or_update_env_var "POSTGRES_DB" "${{ vars.POSTGRES_DB }}"
-            add_or_update_env_var "POSTGRES_USER" "${{ secrets.POSTGRES_USER }}"
-            add_or_update_env_var "POSTGRES_PASSWORD" "${{ secrets.POSTGRES_PASSWORD }}"
-            add_or_update_env_var "JWT_SECRET" "${{ secrets.JWT_SECRET }}"
-            add_or_update_env_var "JWT_EXPIRATION_TIME" "${{ vars.JWT_EXPIRATION_TIME }}"
-            add_or_update_env_var "REFRESH_TOKEN_SECRET" "${{ secrets.JWT_SECRET }}"
-            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_TIME" "${{ vars.REFRESH_TOKEN_EXPIRATION_TIME }}"
-            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_SPAN" "${{ vars.REFRESH_TOKEN_EXPIRATION_SPAN }}"
-            add_or_update_env_var "TELEGRAM_TOKEN" "${{ secrets.JWT_SECRET }}"
-            add_or_update_env_var "REDIS_PASSWORD" "${{ secrets.REDIS_PASSWORD }}"
-
-            # Reload the environment by sourcing the .env file
+            # Optionally, reload the environment if needed
             source "$env_file"
 
             # Secure the .env.production file with restricted permissions
-            sudo chmod 600 .env.production
+            sudo chmod 600 "$env_file"
 
             echo "Environment variables written and secured."
 
