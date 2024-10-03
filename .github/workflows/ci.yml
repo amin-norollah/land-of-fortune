@@ -87,25 +87,24 @@ jobs:
             sudo cp /etc/environment /etc/environment.bak
 
             # Append environment variables directly to the .env.production file
-            env_file=".env.production"
-            echo "POSTGRES_HOST=${{ vars.POSTGRES_HOST }}" >> "$env_file"
-            echo "POSTGRES_PORT=${{ vars.POSTGRES_PORT }}" >> "$env_file"
-            echo "POSTGRES_DB=${{ vars.POSTGRES_DB }}" >> "$env_file"
-            echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}" >> "$env_file"
-            echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> "$env_file"
-            echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> "$env_file"
-            echo "JWT_EXPIRATION_TIME=${{ vars.JWT_EXPIRATION_TIME }}" >> "$env_file"
-            echo "REFRESH_TOKEN_SECRET=${{ secrets.JWT_SECRET }}" >> "$env_file"
-            echo "REFRESH_TOKEN_EXPIRATION_TIME=${{ vars.REFRESH_TOKEN_EXPIRATION_TIME }}" >> "$env_file"
-            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${{ vars.REFRESH_TOKEN_EXPIRATION_SPAN }}" >> "$env_file"
-            echo "TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}" >> "$env_file"
-            echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}" >> "$env_file"
+            echo "POSTGRES_HOST=${{ vars.POSTGRES_HOST }}" >> .env.production
+            echo "POSTGRES_PORT=${{ vars.POSTGRES_PORT }}" >> .env.production
+            echo "POSTGRES_DB=${{ vars.POSTGRES_DB }}" >> .env.production
+            echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}" >> .env.production
+            echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> .env.production
+            echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env.production
+            echo "JWT_EXPIRATION_TIME=${{ vars.JWT_EXPIRATION_TIME }}" >> .env.production
+            echo "REFRESH_TOKEN_SECRET=${{ secrets.JWT_SECRET }}" >> .env.production
+            echo "REFRESH_TOKEN_EXPIRATION_TIME=${{ vars.REFRESH_TOKEN_EXPIRATION_TIME }}" >> .env.production
+            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${{ vars.REFRESH_TOKEN_EXPIRATION_SPAN }}" >> .env.production
+            echo "TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}" >> .env.production
+            echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}" >> .env.production
 
             # Optionally, reload the environment if needed
-            source "$env_file"
+            source .env.production
 
             # Secure the .env.production file with restricted permissions
-            sudo chmod 600 "$env_file"
+            sudo chmod 600 .env.production
 
             echo "Environment variables written and secured."
 
