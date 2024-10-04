@@ -95,10 +95,23 @@ jobs:
             export TELEGRAM_TOKEN="${{ secrets.JWT_SECRET }}"
             export REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}"
 
-            # test setting envs
-            echo "Testing environment variables:"
-            echo "POSTGRES_HOST: \$POSTGRES_HOST"
-            echo "POSTGRES_USER: \$POSTGRES_USER"
+            echo "POSTGRES_HOST=${POSTGRES_HOST}" >> .env
+            echo "POSTGRES_PORT=${POSTGRES_PORT}" >> .env
+            echo "POSTGRES_DB=${POSTGRES_DB}" >> .env
+            echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}" >> .env
+            echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> .env
+            echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
+            echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .env
+            echo "REFRESH_TOKEN_SECRET=${{ secrets.JWT_SECRET }}" >> .env
+            echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .env
+            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .env
+            echo "TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}" >> .env
+            echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}" >> .env
+
+            # Secure the .env file with restricted permissions
+            chmod 600 .env
+
+            echo "Environment variables written and secured."
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
