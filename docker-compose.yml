@@ -1,4 +1,3 @@
-version: '3.9'
 services:
   web_api:
     image: psycho-realm:latest
@@ -14,7 +13,7 @@ services:
       - NODE_ENV=production
       - REDIS_PASSWORD=${REDIS_PASSWORD}
     deploy:
-      replicas: 1
+      replicas: 2
     networks:
       - app-network
     restart: unless-stopped #restart automatically

@@ -94,6 +94,10 @@ jobs:
             export REFRESH_TOKEN_EXPIRATION_SPAN=${{ env.REFRESH_TOKEN_EXPIRATION_SPAN }}
             export TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}
             export REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
+            export testtest=11111
+
+            # test setting envs
+            printenv POSTGRES_HOST
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
@@ -103,14 +107,14 @@ jobs:
 
             echo "--------------------------------------------"
             echo "⚠️ Checking Docker service status... ⚠️"
-             # Wait for 5 seconds to give the containers time to start
-            sleep 5
+            # Wait for 10 seconds to give the containers time to start
+            sleep 10
             
             running_containers=$(npm run docker-compose:check:running | wc -l)
             total_containers=$(npm run docker-compose:check:all | wc -l)
 
             if [ "$running_containers" -ne "$total_containers" ]; then
-              echo "❌ Not all containers are up and running. Failing the pipeline."
+              echo "❌ Not all containers are up and running. ❌"
               docker-compose ps
               exit 1
             else

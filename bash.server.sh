@@ -52,8 +52,56 @@ ssh-keygen -t rsa -b 4096 -C "<your-email@example.com>"
 # Append the public key to the authorized_keys file
 cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
 
-#MANUAL - Add the Public Key as a Deploy Key in GitHub in its setting section
+# MANUAL - Add the Public Key as a Deploy Key in GitHub in its setting section
 cat ~/.ssh/id_rsa.pub
 
-#MANUAL - copy ssh private key to Github secret variable
+# MANUAL - copy ssh private key to Github secret variable
 cat ~/.ssh/id_rsa
+
+# Install Docker Compose
+sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
+sudo ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose
+docker-compose --version
+
+# Install nginix
+sudo apt install nginx -y
+sudo systemctl start nginx
+sudo systemctl enable nginx
+sudo ufw allow 'Nginx Full'
+# creating reserve proxy for subdomains
+sudo nano /etc/nginx/sites-available/api.fortunehunters.org
+#copy following and press ctrl+o
+# server {
+#     listen 80;
+#     server_name api.fortunehunters.org;
+
+#     location / {
+#         proxy_pass http://localhost:3000;
+#         proxy_set_header Host $host;
+#         proxy_set_header X-Real-IP $remote_addr;
+#         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#         proxy_set_header X-Forwarded-Proto $scheme;
+
+#         # Timeout and buffering settings (optional)
+#         proxy_connect_timeout 60s;
+#         proxy_read_timeout 60s;
+#         proxy_send_timeout 60s;
+#         proxy_buffer_size 128k;
+#         proxy_buffers 4 256k;
+#         proxy_busy_buffers_size 256k;
+#         proxy_temp_file_write_size 256k;
+#     }
+
+#     # Error handling (optional)
+#     error_page 502 503 504 /50x.html;
+#     location = /50x.html {
+#         root /usr/share/nginx/html;
+#     }
+# }
+
+sudo ln -s /etc/nginx/sites-available/api.fortunehunters.org /etc/nginx/sites-enabled/
+
+# Secure the Subdomain with SSL
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d api.fortunehunters.org
