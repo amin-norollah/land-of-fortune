@@ -26,7 +26,7 @@ jobs:
 
       - name: Copy files to server
         run: |
-          scp -r -o StrictHostKeyChecking=no ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
+          scp -r -o StrictHostKeyChecking=no * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
 
       - name: SSH into server and run the build process
         run: |
@@ -35,15 +35,19 @@ jobs:
 
             cd /var/www/psycho-realm
             
+            echo "--------------------------------------------"
             echo "⚠️ Installing dependencies... ⚠️"
             npm install
             
+            echo "--------------------------------------------"
             echo "⚠️ Building Docker image... ⚠️"
             docker build -t psycho-realm:latest .
 
+            echo "--------------------------------------------"
             echo "⚠️ Building the application... ⚠️"
             npm run build
 
+            echo "--------------------------------------------"
             echo "✅ Build process completed successfully! ✅"
           EOF
 
@@ -65,7 +69,7 @@ jobs:
 
       - name: Copy files to server
         run: |
-          scp -r -o StrictHostKeyChecking=no ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
+          scp -r -o StrictHostKeyChecking=no * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
 
       - name: Install dependencies
         run: npm install
@@ -76,6 +80,7 @@ jobs:
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
             cd /var/www/psycho-realm
 
+            echo "--------------------------------------------"
             echo "⚠️ Updating Docker environment variables ⚠️"
             export POSTGRES_HOST=${{ env.POSTGRES_HOST }}
             export POSTGRES_PORT=${{ env.POSTGRES_PORT }}
@@ -90,10 +95,12 @@ jobs:
             export TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}
             export REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
 
+            echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
             npm docker-compose:down
             npm docker-compose:build
             npm docker-compose:up
 
+            echo "--------------------------------------------"
             echo "✅ Job completed successfully ✅"
           EOF
