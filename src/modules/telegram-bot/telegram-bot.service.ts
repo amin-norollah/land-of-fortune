@@ -20,6 +20,7 @@ export class TelegramBotService {
 
   private async sendWelcomeMessage(chatId: number) {
     // Send an image //TODO:
+    // address: https://t.me/fortune_hunters_bot/lof
     // const imageUrl = 'https://example.com/image.jpg';
     // await this.bot.sendPhoto(chatId, imageUrl);
 
