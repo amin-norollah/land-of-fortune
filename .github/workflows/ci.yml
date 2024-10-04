@@ -97,9 +97,17 @@ jobs:
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
-            npm docker-compose:down
-            npm docker-compose:build
-            npm docker-compose:up
+            npm run docker-compose:down
+            npm run docker-compose:build
+            npm run docker-compose:up
+
+            echo "--------------------------------------------"
+            echo "⚠️ Checking Docker service status... ⚠️"
+            docker-compose ps
+             if [ $? -ne 0 ]; then
+               echo "❌ docker-compose ps command failed. Failing the pipeline. ❌"
+               exit 1
+             fi
 
             echo "--------------------------------------------"
             echo "✅ Job completed successfully ✅"
