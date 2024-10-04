@@ -12,21 +12,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          POSTGRES_DB: lof_main
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ${{ secrets.POSTGRES_USER }} -d lof_main"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -39,22 +24,29 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build Docker image
-        run: |
-          docker build -t psycho-realm:latest .
+      - name: Set-up SSH
+        uses: webfactory/ssh-agent@v0.5.4
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Run Docker Compose
+      - name: SSH into server and run the build process
         run: |
-          docker-compose up -d
+          echo "Connecting to the server and running build process..."
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+            cd /path/to/your/app
+            git pull origin main
+            
+            echo "⚠️ Installing dependencies... ⚠️"
+            npm install
+            
+            echo "⚠️ Building Docker image... ⚠️"
+            docker build -t psycho-realm:latest .
 
-      - name: Push Docker image to Docker Hub
-        run: |
-          echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
-          docker tag psycho-realm:latest "${{ secrets.DOCKER_NAMESPACE }}"/psycho-realm:latest
-          docker push "${{ secrets.DOCKER_NAMESPACE }}"/psycho-realm:latest
+            echo "⚠️ Building the application... ⚠️"
+            npm run build
 
-      - name: Build the application
-        run: npm run build
+            echo "✅ Build process completed successfully! ✅"
+          EOF
 
   deploy:
     needs: build
