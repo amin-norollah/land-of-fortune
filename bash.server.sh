@@ -52,5 +52,8 @@ ssh-keygen -t rsa -b 4096 -C "<your-email@example.com>"
 # Append the public key to the authorized_keys file
 cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
 
+#MANUAL - Add the Public Key as a Deploy Key in GitHub in its setting section
+cat ~/.ssh/id_rsa.pub
+
 #MANUAL - copy ssh private key to Github secret variable
 cat ~/.ssh/id_rsa
