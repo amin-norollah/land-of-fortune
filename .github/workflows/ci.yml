@@ -103,12 +103,18 @@ jobs:
 
             echo "--------------------------------------------"
             echo "⚠️ Checking Docker service status... ⚠️"
-            docker-compose ps
-             if [ $? -ne 0 ]; then
-               echo "❌ docker-compose ps command failed. Failing the pipeline. ❌"
-               exit 1
-             fi
+             # Wait for 5 seconds to give the containers time to start
+            sleep 5
+            
+            running_containers=$(npm run docker-compose:check:running | wc -l)
+            total_containers=$(npm run docker-compose:check:all | wc -l)
 
-            echo "--------------------------------------------"
+            if [ "$running_containers" -ne "$total_containers" ]; then
+              echo "❌ Not all containers are up and running. Failing the pipeline."
+              docker-compose ps
+              exit 1
+            else
+              echo "✅ All containers are up and running."
+            fi
             echo "✅ Job completed successfully ✅"
           EOF
