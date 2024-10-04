@@ -70,6 +70,7 @@ jobs:
       - name: Copy files to server
         run: |
           scp -r -o StrictHostKeyChecking=no * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
+          scp -o StrictHostKeyChecking=no env.production ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm/env.production
 
       - name: Install dependencies
         run: npm install
@@ -81,7 +82,7 @@ jobs:
             cd /var/www/psycho-realm
 
             echo "--------------------------------------------"
-            echo "⚠️ Updating Docker environment variables ⚠️"
+            echo "⚠️ Updating server environment variables ⚠️"
             # Backup the existing /etc/environment file
             sudo cp /etc/environment /etc/environment.bak
 
