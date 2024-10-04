@@ -84,10 +84,9 @@ jobs:
             export REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
 
             echo "⚠️ Restarting Docker ⚠️"
-            docker-compose down
-            docker-compose pull
-            # docker-compose up -d --build
-            npm run docker-compose:up
+            npm docker-compose:down
+            npm docker-compose:build
+            npm docker-compose:up
 
             echo "✅ Job completed successfully ✅"
           EOF
