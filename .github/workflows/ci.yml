@@ -82,34 +82,46 @@ jobs:
 
             echo "--------------------------------------------"
             echo "⚠️ Updating Docker environment variables ⚠️"
-            export POSTGRES_HOST="${POSTGRES_HOST}"
-            export POSTGRES_PORT="${POSTGRES_PORT}"
-            export POSTGRES_DB="${POSTGRES_DB}"
-            export POSTGRES_USER="${{ secrets.POSTGRES_USER }}"
-            export POSTGRES_PASSWORD="${{ secrets.POSTGRES_PASSWORD }}"
-            export JWT_SECRET="${{ secrets.JWT_SECRET }}"
-            export JWT_EXPIRATION_TIME="${JWT_EXPIRATION_TIME}"
-            export REFRESH_TOKEN_SECRET="${{ secrets.JWT_SECRET }}"
-            export REFRESH_TOKEN_EXPIRATION_TIME="${REFRESH_TOKEN_EXPIRATION_TIME}"
-            export REFRESH_TOKEN_EXPIRATION_SPAN="${REFRESH_TOKEN_EXPIRATION_SPAN}"
-            export TELEGRAM_TOKEN="${{ secrets.JWT_SECRET }}"
-            export REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}"
+            # Backup the existing /etc/environment file
+            sudo cp /etc/environment /etc/environment.bak
 
-            echo "POSTGRES_HOST=${POSTGRES_HOST}" >> .env
-            echo "POSTGRES_PORT=${POSTGRES_PORT}" >> .env
-            echo "POSTGRES_DB=${POSTGRES_DB}" >> .env
-            echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}" >> .env
-            echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> .env
-            echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
-            echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .env
-            echo "REFRESH_TOKEN_SECRET=${{ secrets.JWT_SECRET }}" >> .env
-            echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .env
-            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .env
-            echo "TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}" >> .env
-            echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}" >> .env
+            # Function to add or update an environment variable
+            add_or_update_env_var() {
+              var_name="\$1"
+              var_value="\$2"
+              env_file="/etc/environment"
+              
+              # Check if the variable exists in the file
+              if grep -q "^\\\$var_name=" "\$env_file"; then
+                # If it exists, update the variable
+                sudo sed -i "s/^\\\$var_name=.*/\\\$var_name=\\\$var_value/" "\$env_file"
+                echo "Updated: \$var_name=\$var_value"
+              else
+                # If it doesn't exist, add the variable
+                echo "\$var_name=\$var_value" | sudo tee -a "\$env_file" > /dev/null
+                echo "Added: \$var_name=\$var_value"
+              fi
+            }
 
-            # Secure the .env file with restricted permissions
-            chmod 600 .env
+            # Add or update environment variables
+            add_or_update_env_var "POSTGRES_HOST" "${{ env.POSTGRES_HOST }}"
+            add_or_update_env_var "POSTGRES_PORT" "${{ env.POSTGRES_PORT }}"
+            add_or_update_env_var "POSTGRES_DB" "${{ env.POSTGRES_DB }}"
+            add_or_update_env_var "POSTGRES_USER" "${{ secrets.POSTGRES_USER }}"
+            add_or_update_env_var "POSTGRES_PASSWORD" "${{ secrets.POSTGRES_PASSWORD }}"
+            add_or_update_env_var "JWT_SECRET" "${{ secrets.JWT_SECRET }}"
+            add_or_update_env_var "JWT_EXPIRATION_TIME" "${{ env.JWT_EXPIRATION_TIME }}"
+            add_or_update_env_var "REFRESH_TOKEN_SECRET" "${{ secrets.JWT_SECRET }}"
+            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_TIME" "${{ env.REFRESH_TOKEN_EXPIRATION_TIME }}"
+            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_SPAN" "${{ env.REFRESH_TOKEN_EXPIRATION_SPAN }}"
+            add_or_update_env_var "TELEGRAM_TOKEN" "${{ secrets.JWT_SECRET }}"
+            add_or_update_env_var "REDIS_PASSWORD" "${{ secrets.REDIS_PASSWORD }}"
+
+            # Reload the environment to apply changes
+            source /etc/environment
+
+            # Secure the .env.production file with restricted permissions
+            chmod 600 .env.production
 
             echo "Environment variables written and secured."
 
