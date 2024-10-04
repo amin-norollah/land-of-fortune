@@ -31,22 +31,9 @@ jobs:
       - name: SSH into server and run the build process
         run: |
           echo "Connecting to the server and running build process..."
-          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
-            # Navigate to deployment directory
-            if [ ! -d "/var/www/psycho-realm/.git" ]; then
-              echo "Cloning repository..."
-              sudo mkdir -p /var/www/psycho-realm
-              sudo chown $USER:$USER /var/www/psycho-realm
-              cd /var/www/psycho-realm
-              git clone https://github.com/your-username/your-repo.git .
-            else
-              echo "Pulling latest changes..."
-              cd /var/www/psycho-realm
-              git pull origin main
-            fi
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'          
 
             cd /var/www/psycho-realm
-            git pull origin main
             
             echo "⚠️ Installing dependencies... ⚠️"
             npm install
@@ -71,9 +58,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Install dependencies
-        run: npm install
-
       - name: Set-up SSH
         uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -83,12 +67,14 @@ jobs:
         run: |
           scp -r -o StrictHostKeyChecking=no ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
 
+      - name: Install dependencies
+        run: npm install
+
       - name: Deploy to server
         run: |
           echo "Deploying application to server..."
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
             cd /var/www/psycho-realm
-            git pull origin main
 
             echo "⚠️ Updating Docker environment variables ⚠️"
             export POSTGRES_HOST=${{ env.POSTGRES_HOST }}
