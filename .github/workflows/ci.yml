@@ -24,10 +24,27 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
+      - name: Copy files to server
+        run: |
+          scp -r -o StrictHostKeyChecking=no ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
+
       - name: SSH into server and run the build process
         run: |
           echo "Connecting to the server and running build process..."
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+            # Navigate to deployment directory
+            if [ ! -d "/var/www/psycho-realm/.git" ]; then
+              echo "Cloning repository..."
+              sudo mkdir -p /var/www/psycho-realm
+              sudo chown $USER:$USER /var/www/psycho-realm
+              cd /var/www/psycho-realm
+              git clone https://github.com/your-username/your-repo.git .
+            else
+              echo "Pulling latest changes..."
+              cd /var/www/psycho-realm
+              git pull origin main
+            fi
+
             cd /var/www/psycho-realm
             git pull origin main
             
@@ -61,6 +78,10 @@ jobs:
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Copy files to server
+        run: |
+          scp -r -o StrictHostKeyChecking=no ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
 
       - name: Deploy to server
         run: |
