@@ -64,6 +64,9 @@ sudo chmod +x /usr/local/bin/docker-compose
 sudo ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose
 docker-compose --version
 
+# Install grep for cicd copy env
+sudo apt install grep
+
 # Install nginix
 sudo apt install nginx -y
 sudo systemctl start nginx
