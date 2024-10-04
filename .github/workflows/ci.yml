@@ -77,41 +77,51 @@ jobs:
       - name: Deploy to server
         run: |
           echo "Deploying application to server..."
-          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             cd /var/www/psycho-realm
 
             echo "--------------------------------------------"
             echo "⚠️ Updating Docker environment variables ⚠️"
-            export POSTGRES_HOST=${{ env.POSTGRES_HOST }}
-            export POSTGRES_PORT=${{ env.POSTGRES_PORT }}
-            export POSTGRES_DB=${{ env.POSTGRES_DB }}
-            export POSTGRES_USER=${{ secrets.POSTGRES_USER }}
-            export POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
-            export JWT_SECRET=${{ secrets.JWT_SECRET }}
-            export JWT_EXPIRATION_TIME=${{ env.JWT_EXPIRATION_TIME }}
-            export REFRESH_TOKEN_SECRET=${{ secrets.JWT_SECRET }}
-            export REFRESH_TOKEN_EXPIRATION_TIME=${{ env.REFRESH_TOKEN_EXPIRATION_TIME }}
-            export REFRESH_TOKEN_EXPIRATION_SPAN=${{ env.REFRESH_TOKEN_EXPIRATION_SPAN }}
-            export TELEGRAM_TOKEN=${{ secrets.JWT_SECRET }}
-            export REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
-            export testtest=11111
+            export POSTGRES_HOST="${POSTGRES_HOST}"
+            export POSTGRES_PORT="${POSTGRES_PORT}"
+            export POSTGRES_DB="${POSTGRES_DB}"
+            export POSTGRES_USER="${{ secrets.POSTGRES_USER }}"
+            export POSTGRES_PASSWORD="${{ secrets.POSTGRES_PASSWORD }}"
+            export JWT_SECRET="${{ secrets.JWT_SECRET }}"
+            export JWT_EXPIRATION_TIME="${JWT_EXPIRATION_TIME}"
+            export REFRESH_TOKEN_SECRET="${{ secrets.JWT_SECRET }}"
+            export REFRESH_TOKEN_EXPIRATION_TIME="${REFRESH_TOKEN_EXPIRATION_TIME}"
+            export REFRESH_TOKEN_EXPIRATION_SPAN="${REFRESH_TOKEN_EXPIRATION_SPAN}"
+            export TELEGRAM_TOKEN="${{ secrets.JWT_SECRET }}"
+            export REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}"
 
             # test setting envs
-            printenv POSTGRES_HOST
+            echo "Testing environment variables:"
+            echo "POSTGRES_HOST: \$POSTGRES_HOST"
+            echo "POSTGRES_USER: \$POSTGRES_USER"
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
-            npm run docker-compose:down
-            npm run docker-compose:build
-            npm run docker-compose:up
+            docker-compose down
+            if ! npm run docker-compose:build; then
+              echo "❌ Error during Docker build. Exiting. ❌"
+              exit 1
+            fi
+
+            # Run docker-compose up, exit if it fails
+            echo "⚠️ Starting Docker containers... ⚠️"
+            if ! npm run docker-compose:up; then
+              echo "❌ Error during Docker startup. Exiting. ❌"
+              exit 1
+            fi
 
             echo "--------------------------------------------"
             echo "⚠️ Checking Docker service status... ⚠️"
             # Wait for 10 seconds to give the containers time to start
             sleep 10
             
-            running_containers=$(npm run docker-compose:check:running | wc -l)
-            total_containers=$(npm run docker-compose:check:all | wc -l)
+            running_containers=$(docker-compose ps --services --filter "status=running" | wc -l)
+            total_containers=$(docker-compose ps --services | wc -l)
 
             if [ "$running_containers" -ne "$total_containers" ]; then
               echo "❌ Not all containers are up and running. ❌"
