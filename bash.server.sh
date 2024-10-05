@@ -108,3 +108,7 @@ sudo ln -s /etc/nginx/sites-available/api.fortunehunters.org /etc/nginx/sites-en
 # Secure the Subdomain with SSL
 sudo apt install certbot python3-certbot-nginx
 sudo certbot --nginx -d api.fortunehunters.org
+
+# ncdu is a lightweight, command-line disk usage analyzer.
+sudo apt install ncdu
+sudo ncdu /

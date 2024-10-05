@@ -72,14 +72,15 @@ jobs:
           scp -r -o StrictHostKeyChecking=no * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
           scp -o StrictHostKeyChecking=no .env.production ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm/.env.production
 
-      - name: Install dependencies
-        run: npm install
-
       - name: Deploy to server
         run: |
           echo "Deploying application to server..."
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             cd /var/www/psycho-realm
+
+            echo "--------------------------------------------"
+            echo "⚠️ Installing dependencies... ⚠️"
+            npm install
 
             echo "--------------------------------------------"
             echo "⚠️ Updating server environment variables ⚠️"
@@ -90,13 +91,19 @@ jobs:
                 var_name="$1"
                 var_value="$2"
 
+                # Check if the variable name or value is empty
+                if [ -z "$var_name" ] || [ -z "$var_value" ]; then
+                    echo "Error: Missing variable name or value for $var_name"
+                    return 1
+                fi
+
                 if grep -q "^$var_name=" /etc/environment; then
                     # Update the existing variable
-                    sed -i "s/^$var_name=.*/$var_name=$var_value/" /etc/environment
+                    sudo sed -i "s/^$var_name=.*/$var_name=$var_value/" /etc/environment
                     echo "Updated: $var_name=$var_value"
                 else
                     # Add the variable if it doesn't exist
-                    echo "$var_name=$var_value" >> /etc/environment
+                    echo "$var_name=$var_value" | sudo tee -a /etc/environment > /dev/null
                     echo "Added: $var_name=$var_value"
                 fi
             }
@@ -136,8 +143,15 @@ jobs:
             echo "Environment variables written and secured."
 
             echo "--------------------------------------------"
+            echo "⚠️ Cleaning up old Docker resources ⚠️"
+
+            # Clean up old images, stopped containers, unused volumes, and networks
+            docker system prune -af --volumes
+
+            echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
             docker-compose down
+
             if ! npm run docker-compose:build; then
               echo "❌ Error during Docker build. Exiting. ❌"
               exit 1
