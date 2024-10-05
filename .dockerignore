@@ -15,3 +15,5 @@ test.json
 test2.json
 test.ts
 bash.server.sh
+
+.nofoz.env
