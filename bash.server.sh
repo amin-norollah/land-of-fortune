@@ -112,3 +112,84 @@ sudo certbot --nginx -d api.fortunehunters.org
 # ncdu is a lightweight, command-line disk usage analyzer.
 sudo apt install ncdu
 sudo ncdu /
+
+# Fail2Ban protects your server from brute-force login
+sudo apt install fail2ban -y
+sudo nano /etc/fail2ban/jail.local
+# add following
+# [sshd]
+# enabled = true
+# maxretry = 3
+# bantime  = 3600
+sudo systemctl restart fail2ban
+
+# Changing the default SSH port
+# Open the file in a text editor:
+
+# bash
+# Copy code
+# sudo nano /etc/ssh/sshd_config
+# 2. Find and Modify the Port Directive
+# Look for the line that defines the SSH port. It will look like this:
+
+# plaintext
+# Copy code
+# #Port 22
+# Uncomment this line (remove the #) and change 22 to your desired port number. For example, to change the SSH port to 2222:
+
+# plaintext
+# Copy code
+# Port 2222
+# You can use any unused port above 1024 (as ports below this are reserved for system use). Commonly used alternatives include 2222, 2200, or 2022.
+
+# 3. Update the Firewall Rules
+# After changing the SSH port, you need to allow traffic on the new port in your firewall.
+
+# If you are using UFW (Uncomplicated Firewall):
+
+# Allow the new port (e.g., 2222):
+
+# bash
+# Copy code
+# sudo ufw allow 2222/tcp
+# After that, remove the rule for port 22:
+
+# bash
+# Copy code
+# sudo ufw delete allow 22/tcp
+# Then reload the firewall rules:
+
+# bash
+# Copy code
+# sudo ufw reload
+# If you are using iptables:
+
+# You can add a rule to allow the new SSH port (replace 2222 with your chosen port):
+
+# bash
+# Copy code
+# sudo iptables -A INPUT -p tcp --dport 2222 -j ACCEPT
+# To make the change permanent, you need to save the rules:
+
+# bash
+# Copy code
+# sudo apt-get install iptables-persistent
+# sudo service iptables save
+# 4. Restart the SSH Service
+# After editing the sshd_config file and updating the firewall, restart the SSH service to apply the changes:
+
+# bash
+# Copy code
+# sudo systemctl restart sshd
+# For CentOS or RHEL systems, the service might be called sshd:
+
+# bash
+# Copy code
+# sudo systemctl restart sshd
+# 5. Test the New SSH Port
+# Before you log out of your current SSH session, open a new terminal window and attempt to connect to the server using the new SSH port:
+
+# bash
+# Copy code
+# ssh -p 2222 your_user@your_server_ip
+# This ensures that you can still access the server using the new port.

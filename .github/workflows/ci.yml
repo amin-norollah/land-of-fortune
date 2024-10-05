@@ -37,15 +37,15 @@ jobs:
             
             echo "--------------------------------------------"
             echo "⚠️ Installing dependencies... ⚠️"
-            npm install
+            sudo npm install
             
             echo "--------------------------------------------"
             echo "⚠️ Building Docker image... ⚠️"
-            docker build -t psycho-realm:latest .
+            sudo docker build -t psycho-realm:latest .
 
             echo "--------------------------------------------"
             echo "⚠️ Building the application... ⚠️"
-            npm run build
+            sudo npm run build
 
             echo "--------------------------------------------"
             echo "✅ Build process completed successfully! ✅"
@@ -93,26 +93,26 @@ jobs:
 
             echo "--------------------------------------------"
             echo "⚠️ Installing dependencies... ⚠️"
-            npm install
+            sudo npm install
 
             echo "--------------------------------------------"
             echo "⚠️ Updating server environment variables ⚠️"
 
             # Append environment variables directly to the .production.env file
             echo "DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/lof_main" >> .production.env
-            echo "JWT_SECRET=${JWT_SECRET}" >> .production.env
-            echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .production.env
-            echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> .production.env
-            echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .production.env
-            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .production.env
-            echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}" >> .production.env
-            echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> .production.env
+            sudo echo "JWT_SECRET=${JWT_SECRET}" >> .production.env
+            sudo echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .production.env
+            sudo echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> .production.env
+            sudo echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .production.env
+            sudo echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .production.env
+            sudo echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}" >> .production.env
+            sudo echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> .production.env
 
             # rename main .nofoz.env file
-            mv .production.env .nofoz.env
+            sudo mv .production.env .nofoz.env
 
             # Reload the environment to apply changes
-            source .nofoz.env
+            sudo source .nofoz.env
 
             # Set ownership of the file
             sudo chown -R www-data:www-data /var/www/psycho-realm
@@ -134,27 +134,27 @@ jobs:
             # docker system prune -f --volumes
 
             # Prune images older than 6 hours (6 hours)
-            docker image prune -af --filter "until=6h"
+            sudo docker image prune -af --filter "until=6h"
 
             # Optionally, remove containers older than 6 hours (stopped containers)
-            docker container prune -f --filter "until=6h"
+            sudo docker container prune -f --filter "until=6h"
 
             # Optionally, remove networks older than 6 hours
-            docker network prune -f --filter "until=6h"
+            sudo docker network prune -f --filter "until=6h"
 
             echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
-            docker-compose down
+            sudo docker-compose down
 
             # Run docker-compose build, exit if it fails
-            if ! npm run docker-compose:build; then
+            if ! sudo npm run docker-compose:build; then
               echo "❌ Error during Docker build. Exiting. ❌"
               exit 1
             fi
 
             # Run docker-compose up, exit if it fails
             echo "⚠️ Starting Docker containers... ⚠️"
-            if ! npm run docker-compose:up; then
+            if ! sudo npm run docker-compose:up; then
               echo "❌ Error during Docker startup. Exiting. ❌"
               exit 1
             fi
@@ -163,16 +163,6 @@ jobs:
             echo "⚠️ Checking Docker service status... ⚠️"
             # Wait for 10 seconds to give the containers time to start
             sleep 10
-            
-            # running_containers=$(docker-compose ps --services --filter "status=running" | wc -l)
-            # total_containers=$(docker-compose ps --services | wc -l)
 
-            # if [ "$running_containers" -ne "$total_containers" ]; then
-            #   echo "❌ Not all containers are up and running. ❌"
-            #   docker-compose ps
-            #   exit 1
-            # else
-            #   echo "✅ All containers are up and running."
-            # fi
             echo "✅ Job completed successfully ✅"
           EOF
