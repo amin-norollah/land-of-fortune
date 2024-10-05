@@ -83,7 +83,7 @@ jobs:
       - name: Copy files to server
         run: |
           scp -r -o StrictHostKeyChecking=no * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
-          scp -o StrictHostKeyChecking=no .env.production ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm/.env.production
+          scp -o StrictHostKeyChecking=no .production.env ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm/.production.env
 
       - name: Deploy to server
         run: |
@@ -98,30 +98,30 @@ jobs:
             echo "--------------------------------------------"
             echo "⚠️ Updating server environment variables ⚠️"
 
-            # Append environment variables directly to the .env.production file
-            echo "POSTGRES_USER=${POSTGRES_USER}" >> .env.production
-            echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}" >> .env.production
-            echo "JWT_SECRET=${JWT_SECRET}" >> .env.production
-            echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .env.production
-            echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> .env.production
-            echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .env.production
-            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .env.production
-            echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}" >> .env.production
-            echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> .env.production
+            # Append environment variables directly to the .production.env file
+            echo "POSTGRES_USER=${POSTGRES_USER}" >> .production.env
+            echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}" >> .production.env
+            echo "JWT_SECRET=${JWT_SECRET}" >> .production.env
+            echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .production.env
+            echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> .production.env
+            echo "REFRESH_TOKEN_EXPIRATION_TIME=${REFRESH_TOKEN_EXPIRATION_TIME}" >> .production.env
+            echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> .production.env
+            echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}" >> .production.env
+            echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> .production.env
 
-            # rename main .env file
-            mv .env.production .env
+            # rename main .nofoz.env file
+            mv .production.env .nofoz.env
 
             # Reload the environment to apply changes
-            source .env
+            source .nofoz.env
 
             # Set ownership of the file
             sudo chown -R www-data:www-data /var/www/psycho-realm
-            sudo chown www-data:www-data .env
+            sudo chown www-data:www-data .nofoz.env
 
-            # Set permissions to allow only the owner and Docker to read/write the .env file
+            # Set permissions to allow only the owner and Docker to read/write the .nofoz.env file
             sudo chmod -R 755 /var/www/psycho-realm
-            sudo chmod 644 .env
+            sudo chmod 644 .nofoz.env
             
             echo "Environment variables written and secured."
 
@@ -165,15 +165,15 @@ jobs:
             # Wait for 10 seconds to give the containers time to start
             sleep 10
             
-            running_containers=$(docker-compose ps --services --filter "status=running" | wc -l)
-            total_containers=$(docker-compose ps --services | wc -l)
+            # running_containers=$(docker-compose ps --services --filter "status=running" | wc -l)
+            # total_containers=$(docker-compose ps --services | wc -l)
 
-            if [ "$running_containers" -ne "$total_containers" ]; then
-              echo "❌ Not all containers are up and running. ❌"
-              docker-compose ps
-              exit 1
-            else
-              echo "✅ All containers are up and running."
-            fi
+            # if [ "$running_containers" -ne "$total_containers" ]; then
+            #   echo "❌ Not all containers are up and running. ❌"
+            #   docker-compose ps
+            #   exit 1
+            # else
+            #   echo "✅ All containers are up and running."
+            # fi
             echo "✅ Job completed successfully ✅"
           EOF

@@ -6,8 +6,10 @@ export class TelegramBotService {
   private bot: TelegramBot;
 
   constructor() {
-    this.bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true });
-    this.setupBotHandlers();
+    if (process.env.NODE_ENV !== 'development') {
+      this.bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true });
+      this.setupBotHandlers();
+    }
   }
 
   private setupBotHandlers() {

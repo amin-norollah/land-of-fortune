@@ -8,6 +8,7 @@ import * as compression from 'compression';
 import * as dotenv from 'dotenv';
 import helmet from 'helmet';
 import { ValidationPipe } from '@nestjs/common';
+import { WhitelistMiddleware } from './shared/middlewares/whitelist.middleware';
 dotenv.config();
 
 async function bootstrap() {
@@ -28,6 +29,9 @@ async function bootstrap() {
   app.useGlobalInterceptors(new ResponseInterceptor());
   app.use(compression());
   app.use(helmet());
+
+  //WhitelistMiddleware globally
+  app.use(new WhitelistMiddleware().use);
 
   //protecting from receiving incorrect data
   app.useGlobalPipes(new ValidationPipe());
