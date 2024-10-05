@@ -93,9 +93,11 @@ jobs:
                 if grep -q "^$var_name=" /etc/environment; then
                     # Update the existing variable
                     sed -i "s/^$var_name=.*/$var_name=$var_value/" /etc/environment
+                    echo "Updated: $var_name=$var_value"
                 else
                     # Add the variable if it doesn't exist
                     echo "$var_name=$var_value" >> /etc/environment
+                    echo "Added: $var_name=$var_value"
                 fi
             }
 
