@@ -72,6 +72,23 @@ jobs:
           scp -r -o StrictHostKeyChecking=no * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
           scp -o StrictHostKeyChecking=no .env.production ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm/.env.production
 
+      - name: Deploy application
+        run: |
+          # Pass variables directly to the script via parameters
+          bash deploy-script.sh \
+            ${{ vars.POSTGRES_HOST }} \
+            ${{ vars.POSTGRES_PORT }} \
+            ${{ vars.POSTGRES_DB }} \
+            ${{ secrets.POSTGRES_USER }} \
+            ${{ secrets.POSTGRES_PASSWORD }} \
+            ${{ secrets.JWT_SECRET }} \
+            ${{ vars.JWT_EXPIRATION_TIME }} \
+            ${{ secrets.JWT_SECRET }} \
+            ${{ vars.REFRESH_TOKEN_EXPIRATION_TIME }} \
+            ${{ vars.REFRESH_TOKEN_EXPIRATION_SPAN }} \
+            ${{ secrets.JWT_SECRET }} \
+            ${{ secrets.REDIS_PASSWORD }}
+
       - name: Deploy to server
         run: |
           echo "Deploying application to server..."
@@ -109,19 +126,18 @@ jobs:
             }
 
             # Add or update environment variables
-            add_or_update_env_var "POSTGRES_HOST" "${{ vars.POSTGRES_HOST }}"
-            add_or_update_env_var "POSTGRES_PORT" "${{ vars.POSTGRES_PORT }}"
-            add_or_update_env_var "POSTGRES_DB" "${{ vars.POSTGRES_DB }}"
-            add_or_update_env_var "POSTGRES_USER" "${{ secrets.POSTGRES_USER }}"
-            add_or_update_env_var "POSTGRES_PASSWORD" "${{ secrets.POSTGRES_PASSWORD }}"
-            add_or_update_env_var "JWT_SECRET" "${{ secrets.JWT_SECRET }}"
-            add_or_update_env_var "JWT_EXPIRATION_TIME" "${{ vars.JWT_EXPIRATION_TIME }}"
-            add_or_update_env_var "REFRESH_TOKEN_SECRET" "${{ secrets.JWT_SECRET }}"
-            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_TIME" "${{ vars.REFRESH_TOKEN_EXPIRATION_TIME }}"
-            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_SPAN" "${{ vars.REFRESH_TOKEN_EXPIRATION_SPAN }}"
-            add_or_update_env_var "TELEGRAM_TOKEN" "${{ secrets.JWT_SECRET }}"
-            add_or_update_env_var "REDIS_PASSWORD" "${{ secrets.REDIS_PASSWORD }}"
-
+            add_or_update_env_var "POSTGRES_HOST" "$1"
+            add_or_update_env_var "POSTGRES_PORT" "$2"
+            add_or_update_env_var "POSTGRES_DB" "$3"
+            add_or_update_env_var "POSTGRES_USER" "$4"
+            add_or_update_env_var "POSTGRES_PASSWORD" "$5"
+            add_or_update_env_var "JWT_SECRET" "$6"
+            add_or_update_env_var "JWT_EXPIRATION_TIME" "$7"
+            add_or_update_env_var "REFRESH_TOKEN_SECRET" "$8"
+            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_TIME" "$9"
+            add_or_update_env_var "REFRESH_TOKEN_EXPIRATION_SPAN" "$10"
+            add_or_update_env_var "TELEGRAM_TOKEN" "${11}"
+            add_or_update_env_var "REDIS_PASSWORD" "${12}"
 
             # # Append environment variables directly to the .env.production file
             # echo "POSTGRES_HOST=${{ vars.POSTGRES_HOST }}" >> .env.production
