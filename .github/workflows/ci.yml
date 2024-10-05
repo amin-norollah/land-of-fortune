@@ -99,8 +99,7 @@ jobs:
             echo "⚠️ Updating server environment variables ⚠️"
 
             # Append environment variables directly to the .production.env file
-            echo "POSTGRES_USER=${POSTGRES_USER}" >> .production.env
-            echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}" >> .production.env
+            echo "DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/lof_main" >> .production.env
             echo "JWT_SECRET=${JWT_SECRET}" >> .production.env
             echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> .production.env
             echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> .production.env

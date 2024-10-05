@@ -3,24 +3,22 @@ import { Request, Response, NextFunction } from 'express';
 
 @Injectable()
 export class WhitelistMiddleware implements NestMiddleware {
-  // Define the allowed route prefixes here
-  private readonly whitelist = [
-    '/api/v1/health',
-    '/api/v1/auth',
-    '/api/v1/users/config',
-    '/api/v1/maps',
-    '/api/v1/attacks',
-    '/api/v1/villages',
-    '/api/v1/tasks',
-    '/api/v1/resource',
-    '/api/v1/friends',
-    '/api/v1/buildings',
-    '/api/v1/configs/statics',
-    '/api/v1/people',
-  ];
-
   use(req: Request, res: Response, next: NextFunction) {
-    const isWhitelisted = this.whitelist.some((routePrefix) => req.path.startsWith(routePrefix));
+    // Define the allowed route prefixes
+    const isWhitelisted = [
+      '/api/v1.2/health',
+      '/api/v1.2/auth',
+      '/api/v1.2/users/config',
+      '/api/v1.2/maps',
+      '/api/v1.2/attacks',
+      '/api/v1.2/villages',
+      '/api/v1.2/tasks',
+      '/api/v1.2/resource',
+      '/api/v1.2/friends',
+      '/api/v1.2/buildings',
+      '/api/v1.2/configs/statics',
+      '/api/v1.2/people',
+    ].some((routePrefix) => req.path.startsWith(routePrefix));
 
     if (!isWhitelisted) {
       throw new HttpException('Forbidden', HttpStatus.FORBIDDEN);

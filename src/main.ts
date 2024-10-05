@@ -9,16 +9,18 @@ import * as dotenv from 'dotenv';
 import helmet from 'helmet';
 import { ValidationPipe } from '@nestjs/common';
 import { WhitelistMiddleware } from './shared/middlewares/whitelist.middleware';
-dotenv.config();
+
+//load environment variables from another env
+dotenv.config({ path: '.nofoz.env' });
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1.2');
   app.enableCors();
 
   //swagger only in dev mode
   if (process.env.NODE_ENV !== 'production') {
-    const config = new DocumentBuilder().setTitle('Land of Fortune').setVersion('1.0').addBearerAuth().build();
+    const config = new DocumentBuilder().setTitle('Land of Fortune').setVersion('1.2').addBearerAuth().build();
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('swagger', app, document, {
       jsonDocumentUrl: 'swagger/json',
@@ -37,7 +39,11 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe());
 
   await app.listen(process.env.SERVER_PORT, () => {
-    console.log(`\n✅ Server run on port: \n✅ http://localhost:${process.env.SERVER_PORT}/swagger\n`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`\n✅ Server run on port: \n✅ http://localhost:${process.env.SERVER_PORT}/swagger\n`);
+    } else {
+      console.log('\n✅ Server has started successfully ✅\n');
+    }
   });
 }
 bootstrap();
