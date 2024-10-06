@@ -85,7 +85,7 @@ jobs:
 
       - name: Copy files to server
         run: |
-          scp -r -o StrictHostKeyChecking=no * -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
+          scp -v -r -o StrictHostKeyChecking=no * -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
 
       - name: Deploy to server
         run: |
