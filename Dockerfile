@@ -14,8 +14,8 @@ RUN npm ci
 COPY . .
 
 # Copy the .env file and set permissions
-COPY .env /usr/pr_backend/.env
-RUN chown node:node /usr/pr_backend/.env
+COPY .nofoz.env /usr/pr_backend/.nofoz.env
+RUN chown node:node /usr/pr_backend/.nofoz.env
 RUN chown node:node /usr/pr_backend/prisma
 RUN chown node:node /usr/pr_backend/src
 
