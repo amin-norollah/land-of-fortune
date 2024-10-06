@@ -33,11 +33,11 @@ jobs:
           ssh -o StrictHostKeyChecking=no -p 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             echo "--------------------------------------------"
             echo "⚠️ Removing old files from /var/www/psycho-realm... ⚠️"
-            rm -rf /var/www/psycho-realm/*
+            sudo rm -rf /var/www/psycho-realm/*
             
             echo "--------------------------------------------"
             echo "⚠️ Moving new files to /var/www/psycho-realm... ⚠️"
-            mv /tmp/* /var/www/psycho-realm/
+            sudo mv /tmp/* /var/www/psycho-realm/
 
             echo "--------------------------------------------"
             echo "⚠️ building application... ⚠️"        
