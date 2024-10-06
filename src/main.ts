@@ -27,6 +27,8 @@ async function bootstrap() {
     });
   }
 
+  console.log('dd', process.env.DATABASE_URL);
+
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalInterceptors(new ResponseInterceptor());
   app.use(compression());
