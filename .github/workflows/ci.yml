@@ -80,12 +80,13 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: List loaded SSH keys
-        run: ssh-add -l
+      - name: Remove old files from the server
+        run: |
+          ssh -o StrictHostKeyChecking=no -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} 'rm -rf /var/www/psycho-realm/*'
 
       - name: Copy files to server
         run: |
-          scp -v -r -o StrictHostKeyChecking=no * -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
+          scp -r -o StrictHostKeyChecking=no * -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
 
       - name: Deploy to server
         run: |
