@@ -24,15 +24,23 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Copy files to server
-        run: |
-          scp -r -o StrictHostKeyChecking=no -P 1045 * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
-
       - name: SSH into server and run the build process
         run: |
-          echo "Connecting to the server and running build process..."
-          ssh -o StrictHostKeyChecking=no -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'          
+          echo "❗ Copying new files to the server... ❗"
+          scp -r -o StrictHostKeyChecking=no -P 1045 * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/
 
+          echo "❗ Removing old files and building application... ❗"
+          ssh -o StrictHostKeyChecking=no -p 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
+            echo "--------------------------------------------"
+            echo "⚠️ Removing old files from /var/www/psycho-realm... ⚠️"
+            rm -rf /var/www/psycho-realm/*
+            
+            echo "--------------------------------------------"
+            echo "⚠️ Moving new files to /var/www/psycho-realm... ⚠️"
+            mv /tmp/* /var/www/psycho-realm/
+
+            echo "--------------------------------------------"
+            echo "⚠️ building application... ⚠️"        
             cd /var/www/psycho-realm
             
             echo "--------------------------------------------"
@@ -80,18 +88,10 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Remove old files from the server
-        run: |
-          ssh -o StrictHostKeyChecking=no -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} 'rm -rf /var/www/psycho-realm/*'
-
-      - name: Copy files to server
-        run: |
-          scp -r -o StrictHostKeyChecking=no * -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/psycho-realm
-
       - name: Deploy to server
         run: |
-          echo "Deploying application to server..."
-          ssh -o StrictHostKeyChecking=no -P 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
+          echo "❗ Deploying application to server... ❗"
+          ssh -o StrictHostKeyChecking=no -p 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             cd /var/www/psycho-realm
 
             echo "--------------------------------------------"
