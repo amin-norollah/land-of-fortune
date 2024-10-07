@@ -8,6 +8,7 @@ import { UsersConfigService } from './userConfig.service';
 import { UsersScoreService } from './userScores.service';
 import { GeneralService } from 'src/shared/services/general.service';
 import { ColorService } from 'src/shared/services/color.service';
+import { FriendsService } from '../friends/friends.service';
 
 @Module({
   controllers: [UserController],
@@ -20,6 +21,7 @@ import { ColorService } from 'src/shared/services/color.service';
     PrismaService,
     JwtService,
     ConfigService,
+    FriendsService,
   ],
 })
 export class UsersModule {}

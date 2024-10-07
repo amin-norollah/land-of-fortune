@@ -11,6 +11,7 @@ import { UsersService } from './user.service';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { ColorService } from 'src/shared/services/color.service';
+import { FriendsService } from '../friends/friends.service';
 
 @ApiTags('users')
 @Controller('users')
@@ -22,7 +23,8 @@ export class UserController {
     private readonly colorService: ColorService,
     private readonly usersService: UsersService,
     private readonly userConfigService: UsersConfigService,
-    private readonly scoreService: UsersScoreService
+    private readonly scoreService: UsersScoreService,
+    private readonly friendsService: FriendsService
   ) {}
 
   /**
@@ -67,6 +69,12 @@ export class UserController {
     let config = await this.userConfigService.findByUserId(user);
 
     if (!config) {
+      const found_user = await this.usersService.findById(user.id);
+
+      if (!found_user) {
+        throw new BadRequestException('There is no user with this id!');
+      }
+
       const createUserConfig: CreateUserConfigDto = {
         prefix: body.prefix as UserPrefix,
         name: body.name.trim().substring(0, 20),
@@ -77,9 +85,21 @@ export class UserController {
         color: this.colorService.generateRandomColorHex(),
         happiness: 0,
         conquered: 1,
-        usersId: user.id,
+        usersId: found_user.id,
       };
       config = await this.userConfigService.create(user, createUserConfig);
+
+      //create new friend connection based on ref config id,
+      //if exist
+      const refConfigId = await this.userConfigService.cacheManager.get<number>(`tel-signup-${found_user.telegramId}`);
+      console.log('refConfigId', refConfigId);
+      if (refConfigId && refConfigId > 0) {
+        await this.friendsService.create({
+          rate: 5,
+          usersConfigId: config.id,
+          refUsersConfigId: refConfigId,
+        });
+      }
     }
 
     //get user

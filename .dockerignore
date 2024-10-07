@@ -10,6 +10,7 @@ dist
 .github
 .eslintrc.js
 README.md
+.git
 
 test.json
 test2.json
@@ -17,3 +18,5 @@ test.ts
 bash.server.sh
 
 .nofoz.env
+bash.server.sh
+initial.commands.sh

@@ -42,9 +42,18 @@ SELECT * FROM User LIMIT 10;
 
 ## redis
 #TODO: reset each time db changes
+# in redis container
+redis-cli -h localhost -p 6379 -a REDACTED_REDIS_PASSWORD
+# flush data
+FLUSHALL
+# or
+sudo npx redis-cli --auth REDACTED_REDIS_PASSWORD FLUSHALL
+#reset container
 sudo docker restart redis-db
-
 
 TODO: for access to pgadmin
 sudo ufw allow 5432/tcp
 sudo ufw deny 5432/tcp
+
+sudo ufw allow from <YOUR_VPS_IP>:80 to any port 5432 proto tcp
+

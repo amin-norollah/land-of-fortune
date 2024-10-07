@@ -13,7 +13,7 @@ export class UsersConfigService {
 
   constructor(
     private prisma: PrismaService,
-    private readonly cacheManager: CustomCacheManagerService,
+    public readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
     this.cacheTTL = +configService.get<string>('USER_CACHE_TTL');
