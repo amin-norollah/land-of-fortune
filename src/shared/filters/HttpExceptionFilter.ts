@@ -30,7 +30,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
       response.setHeader('Server', 'Apache/2.4.41 (RHEL 6.5)');
       response.setHeader('X-PHP-Response-Code', status);
       response.removeHeader('ETag');
-      response.removeHeader('Keep-Alive');
     };
 
     if (status === HttpStatus.UNAUTHORIZED) {
