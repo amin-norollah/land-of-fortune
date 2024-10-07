@@ -1,28 +1,50 @@
 #!/bin/bash
 
 # initial db
-docker exec -it psycho-realm-web_api-1 /bin/sh
+sudo docker exec -it psycho-realm-web_api-1 /bin/sh
 npm run prisma:migrate
 npm run prisma:seed
 
 # backup db
-docker exec -t postgresql pg_dumpall -c -U old_user > db_backup.sql
+sudo docker exec -t postgresql pg_dumpall -c -U old_user > db_backup.sql
 # remove all data in db (remove volume of postgredb and others)
-docker-compose down -v
+sudo docker-compose down -v
 
 # find env of containers
-docker exec -it postgresql env
-
-# connect to db
-psql -h postgresql -p 5432 -U REDACTED_DB_USER -d lof_main
+sudo docker exec -it postgresql env
+sudo docker exec -it postgresql bash
+sudo docker exec -it postgresql /bin/sh
 
 # docker logs for container
-docker logs psycho-realm-web_api-1
+sudo docker logs psycho-realm-web_api-1
 
 # Clean up old images, stopped containers, unused volumes, and networks
-docker system prune -af --volumes
+sudo docker system prune -af --volumes
 
 # add new nginx config to site enable
 sudo ln -s /etc/nginx/sites-available/app.fortunehunters.org /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
+
+## DB
+# connect to db (pass: REDACTED_DB_PASSWORD)
+psql -h postgresql -p 5432 -U REDACTED_DB_USER -d lof_main
+#db list
+\l
+#db connect
+\c lof_main
+# table list
+\dt
+# table select
+SELECT * FROM User LIMIT 10;
+# exit psql
+\q
+
+## redis
+#TODO: reset each time db changes
+sudo docker restart redis-db
+
+
+TODO: for access to pgadmin
+sudo ufw allow 5432/tcp
+sudo ufw deny 5432/tcp

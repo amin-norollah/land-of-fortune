@@ -16,14 +16,21 @@ dotenv.config({ path: '.nofoz.env' });
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api/v1.2');
-  app.enableCors();
 
   //swagger only in dev mode
   if (process.env.NODE_ENV !== 'production') {
+    app.enableCors();
+
     const config = new DocumentBuilder().setTitle('Land of Fortune').setVersion('1.2').addBearerAuth().build();
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('swagger', app, document, {
       jsonDocumentUrl: 'swagger/json',
+    });
+  } else {
+    app.enableCors({
+      origin: ['https://api.fortunehunters.org', 'https://app.fortunehunters.org'],
+      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+      credentials: true,
     });
   }
 
