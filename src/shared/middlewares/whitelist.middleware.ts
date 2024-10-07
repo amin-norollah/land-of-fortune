@@ -1,4 +1,4 @@
-import { Injectable, NestMiddleware, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, NestMiddleware, UnauthorizedException } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 
 @Injectable()
@@ -18,10 +18,14 @@ export class WhitelistMiddleware implements NestMiddleware {
       '/api/v1.2/buildings',
       '/api/v1.2/configs/statics',
       '/api/v1.2/people',
-    ].some((routePrefix) => req.path.startsWith(routePrefix));
+    ].some((routePrefix) => req.originalUrl.startsWith(routePrefix));
 
     if (!isWhitelisted) {
-      throw new HttpException('Forbidden', HttpStatus.FORBIDDEN);
+      console.warn(`Unauthorized access: 
+      Route: ${req.originalUrl}
+      Method: ${req.method}
+      IP: ${req.ip}`);
+      throw new UnauthorizedException();
     }
     next();
   }
