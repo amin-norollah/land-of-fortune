@@ -3,6 +3,7 @@ import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logge
 interface IErrorResponse<T> {
   status: number;
   message: string;
+  detail?: string[];
   data?: T;
 }
 
@@ -15,10 +16,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request: any = ctx.getRequest<Request>();
     const response = ctx.getResponse();
     const status = exception.getStatus();
+    const exceptionMessage = exception.getResponse();
 
     const customResponse: IErrorResponse<any> = {
       status,
       message: exception.message,
+      detail: typeof exceptionMessage === 'string' ? exceptionMessage : (exceptionMessage as any)?.message,
     };
 
     // Extract sender's IP address

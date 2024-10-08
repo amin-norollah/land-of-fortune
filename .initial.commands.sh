@@ -39,6 +39,8 @@ psql -h postgresql -p 5432 -U REDACTED_DB_USER -d lof_main
 SELECT * FROM User LIMIT 10;
 # exit psql
 \q
+# drop the db
+psql -h postgresql -p 5432 -U REDACTED_DB_USER -d postgres -c "DROP DATABASE lof_main WITH (FORCE);"
 
 ## redis
 #TODO: reset each time db changes
