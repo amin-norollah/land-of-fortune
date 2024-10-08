@@ -154,10 +154,11 @@ jobs:
             fi
 
             echo "--------------------------------------------"
-            echo "⚠️ Cleaning up old Docker resources ⚠️"
+            echo "⚠️ Cleaning up old Docker resources and flush redis ⚠️"
 
             # To remove all unused Docker resources (including stopped containers, networks, dangling images, and volumes not used by any container)
             sudo docker system prune --all --volumes --force
+            sudo npx redis-cli --auth REDACTED_REDIS_PASSWORD FLUSHALL
 
             echo "✅ Job completed successfully ✅"
           EOF

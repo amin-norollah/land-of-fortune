@@ -91,14 +91,21 @@ export class UserController {
       config = await this.userConfigService.create(user, createUserConfig);
 
       //create new friend connection based on ref config id,
-      //if exist
-      const refConfigId = +body.refCode - 18580;
-      if (refConfigId && refConfigId > 0) {
-        await this.friendsService.create({
-          rate: 5,
-          usersConfigId: config.id,
-          refUsersConfigId: refConfigId,
-        });
+      //if exist and not compromised
+      if (body.refCode) {
+        const refConfigId = Number.parseInt(body.refCode) - 18580;
+
+        if (refConfigId > 0) {
+          const refConfig = await this.userConfigService.findByUserConfigId(refConfigId);
+
+          if (refConfig) {
+            await this.friendsService.create({
+              rate: 5,
+              usersConfigId: config.id,
+              refUsersConfigId: refConfig.id,
+            });
+          }
+        }
       }
     }
 
