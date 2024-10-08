@@ -1,6 +1,5 @@
-import { Optional } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Length } from 'class-validator';
+import { IsNotEmpty, IsString, Length, IsOptional } from 'class-validator';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
 
 export class CreateInputUserConfigDto {
@@ -29,9 +28,8 @@ export class CreateInputUserConfigDto {
   prefix: string;
 
   @ApiProperty()
-  @Optional()
+  @IsOptional()
   @IsString()
-  @Length(1, 20)
   refCode?: string;
 }
 

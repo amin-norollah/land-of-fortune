@@ -17,7 +17,6 @@ export class GetSquadListDto {
 
   @IsOptional()
   @IsInt()
-  @Min(1)
   page?: number;
 }
 
