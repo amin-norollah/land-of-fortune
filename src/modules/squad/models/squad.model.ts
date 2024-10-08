@@ -1,5 +1,5 @@
 import { SquadPolicy } from '@prisma/client';
-import { IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, MaxLength, Min, IsNotEmpty } from 'class-validator';
 
 export class SquadList {
   id: number;
@@ -32,6 +32,7 @@ export class SquadWithPolicies {
 
 export class CreateSquadMessage {
   @IsString()
+  @IsNotEmpty()
   @MaxLength(200)
   message: string;
 }

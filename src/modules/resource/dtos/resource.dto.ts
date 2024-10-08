@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsNumber, Min } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, Min, Length } from 'class-validator';
 
 export class CreateResourceDto {
   amount: number;
@@ -13,6 +13,7 @@ export class CreateResourceDto {
 export class CreateTradeDto {
   @ApiProperty()
   @IsNotEmpty()
+  @IsString()
   type: 'buy' | 'sell';
 
   @ApiProperty()
@@ -23,6 +24,8 @@ export class CreateTradeDto {
 
   @ApiProperty()
   @IsNotEmpty()
+  @IsString()
+  @Length(1, 20)
   resourceTypeName: string;
 
   @ApiProperty()

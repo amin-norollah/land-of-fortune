@@ -50,8 +50,8 @@ export class AuthController {
       isNewUser = true;
       const createUser: CreateUserDto = {
         status: true,
-        telegramId: telegramWebAppData.user.id.toString(),
-        telegramQueryId: telegramWebAppData.query_id || telegramWebAppData.chat_instance,
+        telId: telegramWebAppData.user.id.toString(),
+        telPremium: telegramWebAppData.user.is_premium || false,
         username: telegramWebAppData.user.username,
       };
       user = await this.userService.create(createUser);
@@ -72,6 +72,11 @@ export class AuthController {
       //for blocked users
       if (!user.status) {
         throw new BadRequestException(`The user's access privileges have been revoked due to a policy violation.`);
+      }
+
+      //check premium, update it if changed
+      if (user.telPremium !== (telegramWebAppData.user.is_premium || false)) {
+        user = await this.userService.changePremium(user.id, telegramWebAppData.user.is_premium || false);
       }
 
       //get user config

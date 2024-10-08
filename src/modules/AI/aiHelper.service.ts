@@ -113,8 +113,8 @@ export class AiHelperService {
     //create user
     const createUser: CreateUserDto = {
       status: true,
-      telegramId: '0',
-      telegramQueryId: '',
+      telId: '0',
+      telPremium: false,
       username: 'ai',
     };
     const user = await this.userService.create(createUser);

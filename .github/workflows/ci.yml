@@ -137,18 +137,6 @@ jobs:
             echo "Environment variables written and secured."
 
             echo "--------------------------------------------"
-            echo "⚠️ Cleaning up old Docker resources ⚠️"
-
-            # Stop and remove all containers, networks, and orphaned containers
-            sudo docker-compose down --remove-orphans
-
-            # Remove images built locally by Docker Compose
-            sudo docker-compose down --rmi local
-
-            # Prune only dangling resources that are not in use by any containers
-            # sudo docker system prune --volumes -f
-
-            echo "--------------------------------------------"
             echo "⚠️ Restarting Docker ⚠️"
             sudo npm run docker-compose:down
 
@@ -166,9 +154,10 @@ jobs:
             fi
 
             echo "--------------------------------------------"
-            echo "⚠️ Checking Docker service status... ⚠️"
-            # Wait for 10 seconds to give the containers time to start
-            sleep 10
+            echo "⚠️ Cleaning up old Docker resources ⚠️"
+
+            # To remove all unused Docker resources (including stopped containers, networks, dangling images, and volumes not used by any container)
+            sudo docker system prune --all --volumes --force
 
             echo "✅ Job completed successfully ✅"
           EOF

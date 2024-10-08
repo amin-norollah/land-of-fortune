@@ -42,6 +42,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     //using logger to save bug report with its stack
     if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
+      this.logger.error(`Request method: ${request.method}`);
+      this.logger.error(`Request URL: ${request.url}`);
+      this.logger.error(`Request body: ${JSON.stringify(request.body)}`);
       this.logger.error(
         `${status} - ${customResponse.message} | ID: ${request.user?.sub}`,
         exception instanceof Error ? exception.stack : ''

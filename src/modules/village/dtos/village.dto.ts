@@ -1,5 +1,6 @@
 import { People } from '@prisma/client';
-import { IsNotEmpty, IsNumber, Length, Min } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsNumber, Length, Min } from 'class-validator';
 import { BuildingsWithUpdateRequests } from 'src/modules/buildings/models/building.model';
 
 export class CreateVillageDto {
@@ -17,17 +18,26 @@ export class CreateVillageDto {
 }
 
 export class InputCreateVillageDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
   @Length(1, 20)
   title: string;
 
+  @ApiProperty()
+  @IsString()
   @IsNotEmpty()
   @IsNumber()
   @Min(1)
   mapId: number;
 
+  @ApiProperty()
+  @IsString()
   @IsNotEmpty()
+  @Length(1, 20)
   coordinate: string;
 
+  @ApiProperty()
   @IsNotEmpty()
   @IsNumber()
   @Min(1)

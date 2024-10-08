@@ -20,8 +20,8 @@ CREATE TYPE "SquadPolicyType" AS ENUM ('attack', 'defence', 'resource');
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
     "status" BOOLEAN NOT NULL,
-    "telegramId" TEXT NOT NULL,
-    "telegramQueryId" TEXT NOT NULL,
+    "telId" TEXT NOT NULL,
+    "telPremium" BOOLEAN NOT NULL,
     "username" TEXT NOT NULL,
     "password" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -465,7 +465,7 @@ CREATE TABLE "RoyalUpdates" (
 );
 
 -- CreateIndex
-CREATE INDEX "User_telegramId_idx" ON "User"("telegramId");
+CREATE INDEX "User_telId_idx" ON "User"("telId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "UserSecret_usersId_key" ON "UserSecret"("usersId");

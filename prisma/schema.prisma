@@ -8,18 +8,18 @@ datasource db {
 }
 
 model User {
-  id              String   @id @default(uuid())
-  status          Boolean
-  telegramId      String
-  telegramQueryId String
-  username        String
-  password        String?
-  createdAt       DateTime @default(now())
+  id         String   @id @default(uuid())
+  status     Boolean
+  telId      String
+  telPremium Boolean
+  username   String
+  password   String?
+  createdAt  DateTime @default(now())
 
   userConfig UserConfig?
   secret     UserSecret?
 
-  @@index([telegramId])
+  @@index([telId])
 }
 
 model UserSecret {

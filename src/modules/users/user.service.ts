@@ -27,13 +27,13 @@ export class UsersService {
   /**
    * Find a user by their Telegram ID, utilizing caching
    */
-  async findByTelegramId(telegramId: string): Promise<UserWithAuthToken | null> {
+  async findByTelegramId(telId: string): Promise<UserWithAuthToken | null> {
     //cache section
-    const cacheKey = `tid-${telegramId}`;
+    const cacheKey = `tid-${telId}`;
     const cache = await this.cacheManager.get<UserWithAuthToken>(cacheKey);
     if (cache) return cache;
 
-    const user = await this.prisma.user.findFirst({ where: { telegramId }, include: { secret: true } });
+    const user = await this.prisma.user.findFirst({ where: { telId }, include: { secret: true } });
 
     await this.cacheManager.set(cacheKey, user, this.cacheTTL);
     return user;
@@ -44,6 +44,13 @@ export class UsersService {
    */
   async create(createUserDto: CreateUserDto): Promise<User> {
     return this.prisma.user.create({ data: createUserDto });
+  }
+
+  /**
+   * Update premium
+   */
+  async changePremium(userId: string, value: boolean): Promise<User> {
+    return this.prisma.user.update({ where: { id: userId }, data: { telPremium: value } });
   }
 
   /**

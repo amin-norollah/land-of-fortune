@@ -49,6 +49,7 @@ export class UserController {
     return {
       user: {
         username: _user.username,
+        isPremium: _user.telPremium,
       },
       config,
       scores,
@@ -91,8 +92,7 @@ export class UserController {
 
       //create new friend connection based on ref config id,
       //if exist
-      const refConfigId = await this.userConfigService.cacheManager.get<number>(`tel-signup-${found_user.telegramId}`);
-      console.log('refConfigId', refConfigId);
+      const refConfigId = +body.refCode - 18580;
       if (refConfigId && refConfigId > 0) {
         await this.friendsService.create({
           rate: 5,
@@ -112,6 +112,7 @@ export class UserController {
     return {
       user: {
         username: _user.username,
+        isPremium: _user.telPremium,
       },
       config,
       scores,

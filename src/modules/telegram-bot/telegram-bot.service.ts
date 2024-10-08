@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import * as TelegramBot from 'node-telegram-bot-api';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
-import { from } from 'rxjs';
 
 @Injectable()
 export class TelegramBotService {
@@ -15,63 +14,41 @@ export class TelegramBotService {
   }
 
   private setupBotHandlers() {
-    this.bot.onText(/\/start (.+)/, (msg, match) => {
-      const refCode = match[1];
+    this.bot.onText(/\/start/, (msg) => {
       const chatId = msg.chat.id;
 
-      // if user try to open app by ref id, then set the ref id to cache
-      // then when user signup successfully under 1hour, the ref will apply
-      // in the create user config for new user.
-      // otherwise, the ref will be removed.
-      // also if user has user config, this ref id will be no longer valuable
-      if (refCode && Number.parseInt(refCode)) {
-        from(this.cacheManager.set(`tel-signup-${msg.chat.id.toString()}`, +refCode - 18580, 3600000)).subscribe({
-          next: () => {
-            console.log('User with ref code:', msg.chat, ' , ref: ', +refCode - 18580);
-          },
-          error: (err) => {
-            console.error('Error setting cache:', err);
-          },
-        });
-      } else {
-        console.log('User: ', msg.chat);
-      }
+      console.log('user: ', msg.chat);
+      this.sendExistingUserMessage(chatId);
+    });
 
-      this.sendWelcomeMessage(chatId);
+    this.bot.on('new_chat_members', (msg) => {
+      const chatId = msg.chat.id;
+      const newMembers = msg.new_chat_members;
+
+      console.log('new user: ', msg.new_chat_members, msg.chat);
+
+      newMembers.forEach((newMember) => {
+        const newMemberName = newMember.first_name || 'Commander';
+        this.sendWelcomeMessage(chatId, newMemberName);
+      });
     });
   }
 
-  // private setupBotHandlers() {
-  //   this.bot.onText(/\/start (.+)/, (msg, match) => {
-  //     const refCode = match[1];
-  //     const chatId = msg.chat.id;
+  private async sendExistingUserMessage(chatId: number) {
+    // Send a different message to existing users
+    await this.bot.sendMessage(
+      chatId,
+      "👑 Welcome back, Commander! 👑\n\nIt's time to continue your adventure in the Land of Fortune! Strengthen your empire, strategize, and expand your territories.\n\nDon't forget: the real-world rewards are waiting for those who conquer the land!\n\nReturn to the battlefield and make your mark today:\nhttps://t.me/fortune_hunters_bot/lof"
+    );
+  }
 
-  //     // if user try to open app by ref id, then set the ref id to cache
-  //     // then when user signup successfully under 1hour, the ref will apply
-  //     // in the create user config for new user.
-  //     // otherwise, the ref will be removed.
-  //     // also if user has user config, this ref id will be no longer valuable
-  //     if (refCode && Number.parseInt(refCode)) {
-  //       this.cacheManager.set(`tel-signup-${msg.chat.id.toString()}`, +refCode - 18580, 3600000);
-  //       console.log('user with ref code:', msg.chat, ' , ref: ', +refCode - 18580);
-  //     } else {
-  //       console.log('user: ', msg.chat);
-  //     }
-
-  //     this.sendWelcomeMessage(chatId);
-  //   });
-  // }
-
-  private async sendWelcomeMessage(chatId: number) {
-    // Send an image //TODO:
+  private async sendWelcomeMessage(chatId: number, newMemberName: string) {
     // address: https://t.me/fortune_hunters_bot/lof
-    // const imageUrl = 'https://example.com/image.jpg';
-    // await this.bot.sendPhoto(chatId, imageUrl);
 
     // Send a message
     await this.bot.sendMessage(
       chatId,
-      '🌟 Welcome to Land of Fortune! 🌟\n\nLand of Fortune is a browser-based Massively Multiplayer Online Game(MMOG) where you can create and grow your own virtual empire while earning cryptocurrency powered by the TON blockchain. Connect your in-game progress to real-world rewards seamlessly.\n\nPlay easily through Telegram with engaging and addictive gameplay that will keep you hooked!\n\nJoin the Land of Fortune community and start building your empire today!\n\nhttps://t.me/fortune_hunters_bot/lof'
+      `🌟 Welcome, ${newMemberName}, to Land of Fortune! 🌟\n\nLand of Fortune is a browser-based Massively Multiplayer Online Game(MMOG) where you can create and grow your own virtual empire while earning cryptocurrency powered by the TON blockchain. Connect your in-game progress to real-world rewards seamlessly.\n\nPlay easily through Telegram with engaging and addictive gameplay that will keep you hooked!\n\nJoin the Land of Fortune community and start building your empire today!\n\nhttps://t.me/fortune_hunters_bot/lof`
     );
   }
 }
