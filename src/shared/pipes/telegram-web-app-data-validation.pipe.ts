@@ -11,9 +11,11 @@ export class TelegramWebAppDataValidationPipe implements PipeTransform {
     //create the data check string
     //the object is different for clicking on play button
     //or click on chat button in telegram bot
-    const data_check_string = value.query_id
-      ? `auth_date=${value.auth_date}\nquery_id=${value.query_id}\nuser=${JSON.stringify(value.user)}`
-      : `auth_date=${value.auth_date}\nchat_instance=${value.chat_instance}\nchat_type=${value.chat_type}\nuser=${JSON.stringify(value.user)}`;
+    const data_check_string = this.generateDataCheckString(value);
+
+    // value.query_id
+    //   ? `auth_date=${value.auth_date}\nquery_id=${value.query_id}\nstart_param=${value.start_param}\nuser=${JSON.stringify(value.user)}`
+    //   : `auth_date=${value.auth_date}\nchat_instance=${value.chat_instance}\nchat_type=${value.chat_type}\nstart_param=${value.start_param}\nuser=${JSON.stringify(value.user)}`;
 
     //user has 5 mins to login successfully
     const diffTspan = new Date().getTime() - +value.auth_date * 1000;
@@ -29,9 +31,37 @@ export class TelegramWebAppDataValidationPipe implements PipeTransform {
     const calculatedHash = createHmac('sha256', secret_key).update(data_check_string).digest('hex');
 
     //send back result of validation
+
     if (calculatedHash === value.hash) return value;
     else {
       throw new UnauthorizedException();
     }
+  }
+
+  private generateDataCheckString(value: TelegramWebAppDataDto): string {
+    const userSorted = JSON.stringify(value.user);
+
+    const fields = value.query_id
+      ? {
+          auth_date: value.auth_date,
+          query_id: value.query_id,
+          start_param: value.start_param,
+          user: userSorted,
+        }
+      : {
+          auth_date: value.auth_date,
+          chat_instance: value.chat_instance,
+          chat_type: value.chat_type,
+          start_param: value.start_param,
+          user: userSorted,
+        };
+
+    const sortedFields = Object.keys(fields)
+      .sort()
+      .filter((key) => fields[key] !== undefined)
+      .map((key) => `${key}=${fields[key]}`)
+      .join('\n');
+
+    return sortedFields;
   }
 }
