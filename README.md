@@ -1,6 +1,6 @@
 # Backend API - NestJS
 
-This is the backend service for [Your Project Name]. It is built using NestJS to provide a scalable, modular, and maintainable API.
+This is the nest-js backend service. It is built using NestJS to provide a scalable, modular, and maintainable API.
 
 ## Table of Contents
 
