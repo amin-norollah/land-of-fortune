@@ -51,9 +51,10 @@ export class FriendsController {
 
     const newData = friends.map((x) => {
       return {
-        name: x.users.name,
+        name: x.userConfig.name,
+        image: x.userConfig.image,
         rate: x.rate,
-        level: x.users.usersConfig.level,
+        level: x.userConfig.level,
       } as GetFriendRefDto;
     });
 

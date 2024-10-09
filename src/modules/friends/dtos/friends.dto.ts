@@ -6,6 +6,7 @@ export class CreateFriendRefDto {
 
 export class GetFriendRefDto {
   name: string;
+  image: string;
   rate: number;
   level: number;
 }

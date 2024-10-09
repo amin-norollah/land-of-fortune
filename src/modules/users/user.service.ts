@@ -35,8 +35,23 @@ export class UsersService {
 
     const user = await this.prisma.user.findFirst({ where: { telId }, include: { secret: true } });
 
-    await this.cacheManager.set(cacheKey, user, this.cacheTTL);
+    if (user) await this.cacheManager.set(cacheKey, user, this.cacheTTL);
     return user;
+  }
+
+  /**
+   * Check if a user by their Telegram ID exist
+   */
+  async checkExistByTelegramId(telId: string): Promise<boolean> {
+    //cache section
+    const cacheKey = `tid-${telId}`;
+    const cache = await this.cacheManager.get<UserWithAuthToken>(cacheKey);
+    if (cache) return true;
+
+    const user = await this.prisma.user.findFirst({ where: { telId }, include: { secret: true } });
+
+    if (user) await this.cacheManager.set(cacheKey, user, this.cacheTTL);
+    return user !== null;
   }
 
   /**
