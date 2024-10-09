@@ -39,8 +39,8 @@ export class FriendsService {
    *
    */
   async getCache(userConfigId: number): Promise<GetFriendRefDto[] | null> {
-    const cache = await this.cacheManager.get(`friend-${userConfigId}`);
-    if (cache) return cache as GetFriendRefDto[];
+    const cache = await this.cacheManager.get<GetFriendRefDto[]>(`friend-${userConfigId}`);
+    if (cache) return cache;
     else return null;
   }
 
@@ -94,6 +94,7 @@ export class FriendsService {
   }
 
   async create(createDto: CreateFriendRefDto): Promise<Friend> {
+    await this.cacheManager.del(`friend-${createDto.refUsersConfigId}`);
     return this.prisma.friend.create({ data: createDto });
   }
 

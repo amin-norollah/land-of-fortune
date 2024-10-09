@@ -94,13 +94,14 @@ export class UserController {
       //if exist and not compromised
       if (body.refCode) {
         const refConfigId = Number.parseInt(body.refCode) - 18580;
+        console.log(body.refCode, refConfigId);
 
         if (refConfigId > 0) {
           const refConfig = await this.userConfigService.findByUserConfigId(refConfigId);
-
+          console.log(refConfig);
           if (refConfig) {
             await this.friendsService.create({
-              rate: 5,
+              rate: 2.5,
               usersConfigId: config.id,
               refUsersConfigId: refConfig.id,
             });

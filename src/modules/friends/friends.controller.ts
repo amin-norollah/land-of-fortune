@@ -38,7 +38,7 @@ export class FriendsController {
 
     // update their rates
     for (const friend of friends) {
-      const coin = await this.coinService.findOneOrCreate(friend.usersConfig.id);
+      const coin = await this.coinService.findOneOrCreate(friend.userConfig.id);
 
       // calculate reward
       const newRate = this.friendsService.calculateReward(coin.rate);
