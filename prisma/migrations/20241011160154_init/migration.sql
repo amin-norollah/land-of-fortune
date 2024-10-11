@@ -91,12 +91,12 @@ CREATE TABLE "Resource" (
     "id" SERIAL NOT NULL,
     "amount" INTEGER NOT NULL,
     "rate" INTEGER NOT NULL,
-    "consume" INTEGER,
     "maximum" INTEGER NOT NULL,
     "price" DOUBLE PRECISION NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "resourceTypesId" INTEGER NOT NULL,
     "usersConfigId" INTEGER NOT NULL,
+    "consumptionId" INTEGER,
 
     CONSTRAINT "Resource_pkey" PRIMARY KEY ("id")
 );
@@ -107,6 +107,14 @@ CREATE TABLE "ResourceTypes" (
     "name" TEXT NOT NULL,
 
     CONSTRAINT "ResourceTypes_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ResourceConsumption" (
+    "id" SERIAL NOT NULL,
+    "value" INTEGER NOT NULL,
+
+    CONSTRAINT "ResourceConsumption_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -157,7 +165,7 @@ CREATE TABLE "Villages" (
     "peopleRate" INTEGER NOT NULL,
     "maxPeople" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "usersConfigId" INTEGER,
+    "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "Villages_pkey" PRIMARY KEY ("id")
 );
@@ -585,6 +593,9 @@ ALTER TABLE "Resource" ADD CONSTRAINT "Resource_resourceTypesId_fkey" FOREIGN KE
 ALTER TABLE "Resource" ADD CONSTRAINT "Resource_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Resource" ADD CONSTRAINT "Resource_consumptionId_fkey" FOREIGN KEY ("consumptionId") REFERENCES "ResourceConsumption"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "UserTasks" ADD CONSTRAINT "UserTasks_tasksId_fkey" FOREIGN KEY ("tasksId") REFERENCES "Tasks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -594,7 +605,7 @@ ALTER TABLE "UserTasks" ADD CONSTRAINT "UserTasks_usersConfigId_fkey" FOREIGN KE
 ALTER TABLE "UserTasksCompleted" ADD CONSTRAINT "UserTasksCompleted_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Villages" ADD CONSTRAINT "Villages_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Villages" ADD CONSTRAINT "Villages_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "People" ADD CONSTRAINT "People_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
