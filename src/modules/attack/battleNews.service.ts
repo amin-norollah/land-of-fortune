@@ -10,7 +10,7 @@ import { MapCoordinate } from '../map/models/map.model';
 
 @Injectable()
 export class BattleNewsService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
 
   constructor(
     private prisma: PrismaService,
@@ -18,7 +18,7 @@ export class BattleNewsService {
     private readonly configService: ConfigService,
     private readonly protobufService: BattleNewsProtobufService
   ) {
-    this.cacheTTL = +this.configService.get<string>('BATTLE_NEWS_CACHE_TTL');
+    this.cacheTTL = +(this.configService.get<string>('BATTLE_NEWS_CACHE_TTL') ?? 30000);
   }
 
   /**

@@ -21,5 +21,5 @@ export class BuildingsWithUpdateRequests {
   level: number;
   buildingTypeId: number;
   villageId: number;
-  buildingUpdate?: BuildingUpdate;
+  buildingUpdate?: BuildingUpdate | null;
 }

@@ -9,7 +9,7 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class PeopleQueueService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
 
   constructor(
     private prisma: PrismaService,
@@ -17,7 +17,7 @@ export class PeopleQueueService {
     private readonly configService: ConfigService,
     private readonly peopleTypesService: PeopleTypesService
   ) {
-    this.cacheTTL = +configService.get<string>('PEOPLE_QUEUE_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('PEOPLE_QUEUE_CACHE_TTL') ?? 30000);
   }
 
   /**
@@ -35,15 +35,18 @@ export class PeopleQueueService {
   /**
    *
    */
-  async findOne(vilId: number, peopleTypeId: number): Promise<PeopleQueue> {
-    //cache section
-    const queue = (await this.cacheManager.get<PeopleQueue[]>(`peo-q-${vilId}`)).find(
-      (x) => x.peopleTypesId === peopleTypeId
-    );
-    if (queue) return queue;
+  async findOne(vilId: number, peopleTypeId: number): Promise<PeopleQueue | null> {
+    const cachedQueues = await this.cacheManager.get<PeopleQueue[]>(`peo-q-${vilId}`);
 
-    //get people queue and cache it
-    return (await this.findAll(vilId)).find((x) => x.peopleTypesId === peopleTypeId);
+    //safely handle potential null value in cachedQueues
+    if (cachedQueues) {
+      const queue = cachedQueues.find((x) => x.peopleTypesId === peopleTypeId);
+      if (queue) return queue;
+    }
+
+    //get people queue from the database (or another source) and cache it
+    const allQueues = await this.findAll(vilId);
+    return allQueues.find((x) => x.peopleTypesId === peopleTypeId) ?? null;
   }
 
   /**
@@ -95,6 +98,9 @@ export class PeopleQueueService {
     }
 
     const peopleType = await this.peopleTypesService.findOne({ peopleTypeId: targetQueue.peopleTypesId });
+    if (!peopleType) {
+      return 0;
+    }
 
     //calculate the value to add
     const elapsedSeconds = Math.floor(Math.abs(Date.now() - new Date(targetQueue.createdAt).getTime()) / 1000);

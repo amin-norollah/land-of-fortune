@@ -45,7 +45,7 @@ async function bootstrap() {
   //protecting from receiving incorrect data
   app.useGlobalPipes(new ValidationPipe());
 
-  await app.listen(process.env.SERVER_PORT, () => {
+  await app.listen(process.env.SERVER_PORT ?? 3000, () => {
     if (process.env.NODE_ENV !== 'production') {
       console.log(`\n✅ Server run on port: \n✅ http://localhost:${process.env.SERVER_PORT}/swagger\n`);
     } else {

@@ -68,7 +68,7 @@ export class MapBlocksService {
     },
   ];
 
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number = 30000;
 
   private readonly logger = new Logger('MapBlocksService');
 
@@ -79,7 +79,7 @@ export class MapBlocksService {
     private readonly resourceTypesService: ResourceTypesService,
     private readonly protobufService: MapProtobufService
   ) {
-    this.cacheTTL = +configService.get<string>('MAP_BLOCKS_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('MAP_BLOCKS_CACHE_TTL') ?? 30000);
   }
 
   /**
@@ -94,7 +94,7 @@ export class MapBlocksService {
     }
   ): Promise<MapBlocksWithEncodedTiles> {
     const block: MapBlocksWithEncodedTiles = new MapBlocksWithEncodedTiles(coordinate);
-    const generatedTiles = await this.generateTiles(extra.village, extra.userConfig);
+    const generatedTiles = await this.generateTiles(extra);
 
     //serialize data for save in db and send to front-end
     block.tiles = this.protobufService.serializeData({ tiles: generatedTiles });
@@ -122,7 +122,7 @@ export class MapBlocksService {
     coordinate: string,
     mode: 'encoded' | 'decoded' = 'encoded'
   ): Promise<MapBlocksWithDecodedTiles | MapBlocksWithEncodedTiles | null> {
-    let block: MapBlocksWithEncodedTiles = await this.cacheManager.get<MapBlocksWithEncodedTiles>(
+    let block: MapBlocksWithEncodedTiles | null = await this.cacheManager.get<MapBlocksWithEncodedTiles>(
       `m${mapId}-${coordinate}`,
       true
     );
@@ -220,9 +220,10 @@ export class MapBlocksService {
   /**
    *
    */
-  generateVillageTile(vilTile: MapTiles, vil: Villages): MapTiles {
+  generateVillageTile(vilTile: MapTiles, vil: Villages): MapTiles | null {
     //add village to the map and add extra data for it
-    vilTile.code = this.tileConfigs.find((x) => x.type === 'village').codes[Math.floor(Math.random() * 2)];
+    vilTile.code = this.tileConfigs.find((x) => x.type === 'village')!.codes[Math.floor(Math.random() * 2)];
+    if (!vilTile.extra || !vilTile.extra.conquer) return null;
 
     vilTile.extra.village = new MapExtraVillageData(vil.id, false, vil.level, vil.title);
 
@@ -246,7 +247,7 @@ export class MapBlocksService {
   /**
    *
    */
-  private async generateTiles(vil?: Villages, userConfig?: UserConfig): Promise<MapTiles[]> {
+  private async generateTiles(data?: { village: Villages; userConfig: UserConfig }): Promise<MapTiles[]> {
     const resourceTypes: ResourceTypes[] = await this.resourceTypesService.findAll();
 
     //generate tiles
@@ -295,26 +296,28 @@ export class MapBlocksService {
     }
 
     //if this block needs village
-    if (vil) {
+    if (data?.village) {
       //add village to the map and add extra data for it
-      const vilTile = tiles.find((tile) => tile.id === vil.tileId);
-      vilTile.extra = undefined;
-      vilTile.code = this.tileConfigs.find((x) => x.type === 'city').codes[Math.floor(Math.random() * 4)];
+      const vilTile = tiles.find((tile) => tile.id === data.village.tileId);
+      if (vilTile) {
+        vilTile.extra = undefined;
+        vilTile.code = this.tileConfigs.find((x) => x.type === 'city')!.codes[Math.floor(Math.random() * 4)];
 
-      const extraData: MapExtraData = new MapExtraData();
-      extraData.village = {
-        id: vil.id,
-        capital: vil.capital,
-        level: vil.level,
-        title: vil.title,
-      } as MapExtraVillageData;
-      extraData.conquer = {
-        userConfigId: userConfig.id,
-        type: 'village',
-        color: userConfig.color,
-      };
+        const extraData: MapExtraData = new MapExtraData();
+        extraData.village = {
+          id: data.village.id,
+          capital: data.village.capital,
+          level: data.village.level,
+          title: data.village.title,
+        } as MapExtraVillageData;
+        extraData.conquer = {
+          userConfigId: data.userConfig.id,
+          type: 'village',
+          color: data.userConfig.color,
+        };
 
-      vilTile.extra = extraData;
+        vilTile.extra = extraData;
+      }
     }
 
     return tiles;
@@ -332,36 +335,36 @@ export class MapBlocksService {
         return [
           {
             rate: Math.ceil(Math.random() * chance + 5),
-            typeId: resourceTypes.find((x) => x.name === 'food').id,
+            typeId: resourceTypes.find((x) => x.name === 'food')!.id,
           },
         ];
       case 'forest':
         return [
           {
             rate: Math.ceil(Math.random() * 10 + 5),
-            typeId: resourceTypes.find((x) => x.name === 'wood').id,
+            typeId: resourceTypes.find((x) => x.name === 'wood')!.id,
           },
           {
             rate: Math.ceil(Math.random() * 5 + 2),
-            typeId: resourceTypes.find((x) => x.name === 'stone').id,
+            typeId: resourceTypes.find((x) => x.name === 'stone')!.id,
           },
         ];
       case 'mountain':
         return [
           {
             rate: Math.ceil(Math.random() * 10 + 5),
-            typeId: resourceTypes.find((x) => x.name === 'stone').id,
+            typeId: resourceTypes.find((x) => x.name === 'stone')!.id,
           },
           {
             rate: Math.ceil(Math.random() * 5 + 2),
-            typeId: resourceTypes.find((x) => x.name === 'iron').id,
+            typeId: resourceTypes.find((x) => x.name === 'iron')!.id,
           },
         ];
       case 'sea':
         return [
           {
             rate: Math.ceil(Math.random() * 5 + 15),
-            typeId: resourceTypes.find((x) => x.name === 'food').id,
+            typeId: resourceTypes.find((x) => x.name === 'food')!.id,
           },
         ];
     }

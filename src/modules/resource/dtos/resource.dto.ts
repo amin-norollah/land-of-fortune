@@ -1,10 +1,35 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { ResourceConsumption } from '@prisma/client';
 import { IsNotEmpty, IsString, IsNumber, Min, Length } from 'class-validator';
+
+export class ResourceWithConsumption {
+  id: number;
+  amount: number;
+  rate: number;
+  maximum: number;
+  price: number;
+  updatedAt: Date;
+  resourceTypesId: number;
+  usersConfigId: number;
+  consumption?: ResourceConsumption | null;
+  consumptionId?: number | null;
+}
+
+export class ResourceToFrontEnd {
+  id: number;
+  amount: number;
+  rate: number;
+  maximum: number;
+  price: number;
+  updatedAt: Date;
+  resourceTypesId: number;
+  resourceTypesName: string;
+  consumption?: number;
+}
 
 export class CreateResourceDto {
   amount: number;
   rate: number;
-  consume: number | null;
   maximum: number;
   updatedAt: Date;
   usersConfigId: number;

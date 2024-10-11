@@ -36,7 +36,7 @@ export class TileReportService {
   /**
    *
    */
-  async report(attack: AttackWithPeople): Promise<BattleReportDetails> {
+  async report(attack: AttackWithPeople): Promise<BattleReportDetails | null> {
     //get all the people types
     const peopleTypes = await this.peopleTypesService.findAll();
 
@@ -54,6 +54,10 @@ export class TileReportService {
     await this.userScoreService.updateScores(attack.srcUserConfigId, { attack: report.scores.attack });
     await this.userScoreService.updateScores(attack.desUserConfigId, { attack: report.scores.defense });
 
+    if (!tiles.targetTile.extra || !tiles.targetTile.extra.conquer) {
+      return null;
+    }
+
     //tile process
     if (report.result !== 'failed') {
       const conquerType = tiles.targetTile.extra.conquer.type as MapConquerTypes;
@@ -67,7 +71,7 @@ export class TileReportService {
           'develop',
           address,
           conquerType,
-          tiles.targetTile.extra.resource
+          tiles.targetTile.extra.resource || []
         );
         tiles.targetTile.extra.conquer.type = 'none' as MapConquerTypes;
       }
@@ -79,7 +83,7 @@ export class TileReportService {
           tileMode,
           address,
           conquerType,
-          tiles.targetTile.extra.resource
+          tiles.targetTile.extra.resource || []
         );
         await this.mapTileAssigneeService.assign(
           attack.srcUserConfigId,
@@ -87,14 +91,14 @@ export class TileReportService {
           tileMode,
           address,
           conquerType,
-          tiles.targetTile.extra.resource
+          tiles.targetTile.extra.resource || []
         );
         const userConfig = await this.usersConfigService.findByUserConfigId(attack.srcUserConfigId);
-        tiles.targetTile.extra.conquer.userConfigId = userConfig.id;
-        tiles.targetTile.extra.conquer.color = userConfig.color;
+        tiles.targetTile.extra.conquer.userConfigId = userConfig!.id;
+        tiles.targetTile.extra.conquer.color = userConfig!.color;
       }
 
-      //TODO: check if tile updated successfully
+      //tile updated
       await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, rowTiles.targetBlock.tiles);
     }
 
@@ -119,7 +123,7 @@ export class TileReportService {
         const involved = report.peopleInvolved.find((x) => x.peopleId === p.id);
         const dead = report.attacker.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
         return {
-          release: involved.num,
+          release: involved!.num,
           dead: dead,
           captives: 0,
           peopleId: p.id,
@@ -148,9 +152,9 @@ export class TileReportService {
       targetTile.extra?.properties?.find((x) => x.type === 'defense' && x.userConfigId === attack.desUserConfigId)
         ?.value || 0;
 
-    const allAttackStrength = attack.attackPeople.reduce((total, vilAttack) => {
+    const allAttackStrength = attack.attackPeople!.reduce((total, vilAttack) => {
       const type = peopleTypes.find((x) => x.id === vilAttack.people.peopleTypesId);
-      return total + type.attack * vilAttack.num;
+      return total + type!.attack * vilAttack.num;
     }, 0);
 
     //score
@@ -161,7 +165,7 @@ export class TileReportService {
     };
 
     //Attacker dead
-    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, attack.attackPeople, []);
+    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, attack.attackPeople!, []);
 
     return {
       type: attack.type,
@@ -169,7 +173,7 @@ export class TileReportService {
       desVillageId: attack.destVillageId,
       srcAddress: attack.srcAddress,
       desAddress: attack.desAddress,
-      peopleInvolved: attack.attackPeople.map((x) => {
+      peopleInvolved: attack.attackPeople!.map((x) => {
         return {
           num: x.num,
           peopleId: x.peopleId,

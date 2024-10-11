@@ -13,13 +13,13 @@ export class RefreshTokenDto {
 
 @Injectable()
 export class AuthService {
-  public readonly RefreshTokenExpiration: number = 30000;
+  public readonly RefreshTokenExpiration: number;
 
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService
   ) {
-    this.RefreshTokenExpiration = +configService.get<string>('REFRESH_TOKEN_EXPIRATION_SPAN');
+    this.RefreshTokenExpiration = +(configService.get<string>('REFRESH_TOKEN_EXPIRATION_SPAN') ?? 30000);
   }
 
   async generateJwtToken(user: User, userConfig?: UserConfig) {

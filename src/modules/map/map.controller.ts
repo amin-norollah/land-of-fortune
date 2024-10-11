@@ -102,6 +102,9 @@ export class MapController {
 
     //find userConfig
     const userConfig = await this.usersConfigService.findByUserId(user);
+    if (!userConfig) {
+      throw new BadRequestException('User config not found!');
+    }
 
     //check if user has at least conquered one tile in neighbors
     if (!tiles.otherTiles.some((tile) => tile.extra?.conquer?.userConfigId === userConfig.id)) {
@@ -114,12 +117,16 @@ export class MapController {
     //check if user has sufficient coin
     const coin = await this.coinService.findOneOrCreate(user.configId);
 
-    if (coin.amount < tileActualPrice) {
+    if (!coin || coin.amount < tileActualPrice) {
       throw new BadRequestException('Insufficient coin.');
     }
 
     //conquer the tile for user
     const outputTile = blocks.targetBlock.tiles.find((tile) => tile.id === address.tileId);
+    if (!outputTile) {
+      throw new BadRequestException('Something happened in loading map data!');
+    }
+
     if (!outputTile.extra) outputTile.extra = new MapExtraData();
     outputTile.extra.conquer = {
       userConfigId: userConfig.id,
@@ -142,13 +149,13 @@ export class MapController {
       'tile',
       address,
       'none' as MapConquerTypes,
-      outputTile.extra.resource
+      outputTile.extra.resource || []
     );
 
     //level progress in userConfig
     await this.usersConfigService.levelProgress(user, 5);
 
-    return { coin: newCoin, block: blocks.targetBlock, userConfig: newUserConfig };
+    return { coin: newCoin!, block: blocks.targetBlock, userConfig: newUserConfig! };
   }
 
   /**
@@ -196,7 +203,7 @@ export class MapController {
 
       const coin = await this.coinService.findOneOrCreate(user.configId);
 
-      if (coin.amount < mapBenefits.price) {
+      if (!coin || !mapBenefits || coin.amount < mapBenefits.price) {
         throw new BadRequestException('Insufficient coin.');
       }
 
@@ -224,6 +231,10 @@ export class MapController {
       //when user wants to destroy previous developments
       const outputTile = blocks.targetBlock.tiles.find((tile) => tile.id === address.tileId);
 
+      if (!outputTile || !outputTile.extra || !outputTile.extra.conquer) {
+        throw new BadRequestException('Something happened in loading map data');
+      }
+
       //get map tile upgrade benefits
       const mapBenefits = await this.mapTileBenefitsService.findOne({ benefitName: outputTile.extra.conquer.type });
 
@@ -238,7 +249,7 @@ export class MapController {
           tileId: address.tileId,
         },
         outputTile.extra.conquer.type as MapConquerTypes,
-        outputTile.extra.resource
+        outputTile.extra.resource || []
       );
 
       //change tile data
@@ -283,6 +294,10 @@ export class MapController {
 
         //develop the tile for user and upgrade
         const outputTile = block.tiles.find((tile) => tile.id === queue.tileId);
+        if (!outputTile || !outputTile.extra || !outputTile.extra.conquer) {
+          throw new BadRequestException('Something happened in loading map data');
+        }
+
         if (outputTile.extra && outputTile.extra.conquer) {
           outputTile.extra.conquer.type = queue.type;
         }
@@ -301,7 +316,7 @@ export class MapController {
             tileId: queue.tileId,
           },
           queue.type as MapConquerTypes,
-          outputTile.extra.resource
+          outputTile.extra.resource || []
         );
 
         //remove queue

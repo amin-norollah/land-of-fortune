@@ -41,6 +41,9 @@ export class MapTileAssigneeService {
       const blocks = await this.mapNeighborsService.findNeighborsBlocks(address);
       const tiles = this.mapNeighborsService.extractTiles(blocks, address.tileId);
 
+      //guards
+      if (!tiles.targetTile.extra || !mapBenefits) return;
+
       //add defense to target tile
       tiles.targetTile.extra = this.manageTileProperties(
         tiles.targetTile.extra,
@@ -92,6 +95,9 @@ export class MapTileAssigneeService {
       //first get neighbor tiles
       const blocks = await this.mapNeighborsService.findNeighborsBlocks(address);
       const tiles = this.mapNeighborsService.extractTiles(blocks, address.tileId);
+
+      //guards
+      if (!tiles.targetTile.extra || !mapBenefits) return;
 
       //reduce defense to target tile
       tiles.targetTile.extra = this.manageTileProperties(

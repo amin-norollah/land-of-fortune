@@ -8,23 +8,23 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class FriendsService {
-  cacheTTL: number = 30000;
-  rewardPercent = 0.05;
+  readonly cacheTTL: number = 30000;
+  rewardPercent = 0.1;
 
   constructor(
     private prisma: PrismaService,
     private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('FRIENDS_CACHE_TTL');
-    this.rewardPercent = +configService.get<string>('FRIENDS_REWARD');
+    this.cacheTTL = +(configService.get<string>('FRIENDS_CACHE_TTL') ?? 30000);
+    this.rewardPercent = +(configService.get<string>('FRIENDS_REWARD') ?? 0.1);
   }
 
   /**
    *
    */
-  calculateReward(value: number): number {
-    return value * this.rewardPercent;
+  calculateReward(rate: number, extra: number): number {
+    return (rate + 0.5 * extra) * this.rewardPercent;
   }
 
   /**
@@ -47,7 +47,7 @@ export class FriendsService {
   /**
    *
    */
-  async findOne(userConfigId: number, refConfigId: number): Promise<Friend> {
+  async findOne(userConfigId: number, refConfigId: number): Promise<Friend | null> {
     //get reference
     const reference = await this.prisma.friend.findFirst({
       where: {

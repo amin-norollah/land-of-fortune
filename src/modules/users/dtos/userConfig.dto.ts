@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Length, IsOptional } from 'class-validator';
+import { IsNotEmpty, IsString, Length, IsOptional, MaxLength } from 'class-validator';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
 
 export class CreateInputUserConfigDto {
@@ -49,26 +49,31 @@ export class CreateUserConfigDto {
 export class UpdateUserConfigDto {
   @ApiProperty()
   @IsString()
-  @Length(1, 20)
+  @IsOptional()
+  @MaxLength(20)
   prefix?: UserPrefix;
 
   @ApiProperty()
   @IsString()
-  @Length(1, 20)
+  @IsOptional()
+  @MaxLength(20)
   name?: string;
 
   @ApiProperty()
   @IsString()
-  @Length(1, 20)
+  @IsOptional()
+  @MaxLength(20)
   image?: string;
 
   @ApiProperty()
   @IsString()
-  @Length(1, 20)
+  @IsOptional()
+  @MaxLength(20)
   lang?: string;
 
   @ApiProperty()
   @IsString()
-  @Length(1, 20)
+  @IsOptional()
+  @MaxLength(20)
   color?: string;
 }

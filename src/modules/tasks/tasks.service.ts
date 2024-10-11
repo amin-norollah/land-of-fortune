@@ -6,14 +6,14 @@ import { Tasks } from '@prisma/client';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
 @Injectable()
 export class TasksService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
 
   constructor(
     private prisma: PrismaService,
     private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('TASKS_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('TASKS_CACHE_TTL') ?? 30000);
   }
 
   /**
@@ -38,12 +38,4 @@ export class TasksService {
     await this.cacheManager.set('tasks', tasks, this.cacheTTL);
     return tasks;
   }
-
-  /**
-   *
-   */
-  //   async createTask(createDto: CreateTasksDto): Promise<Tasks> {
-  //     await this.cacheManager.del('tasks');
-  //     return this.prisma.tasks.create({ data: createDto });
-  //   }
 }

@@ -30,7 +30,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // Set headers to deceive attackers into thinking your backend is PHP-based
     const setDeceptiveHeaders = (status: number) => {
       response.setHeader('X-Powered-By', 'PHP/7.4.3');
-      response.setHeader('Server', 'Apache/2.4.41 (RHEL 6.5)');
       response.setHeader('X-PHP-Response-Code', status);
       response.removeHeader('ETag');
     };

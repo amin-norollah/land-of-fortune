@@ -7,14 +7,14 @@ import { CreateUserTasksDto } from './models/tasks.dto';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
 @Injectable()
 export class UserTasksService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
 
   constructor(
     private prisma: PrismaService,
     private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('TASKS_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('TASKS_CACHE_TTL') ?? 30000);
   }
 
   /**

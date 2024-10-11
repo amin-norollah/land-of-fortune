@@ -7,22 +7,25 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class PeopleTypesService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
 
   constructor(
     private prisma: PrismaService,
     private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('PEOPLE_TYPES_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('PEOPLE_TYPES_CACHE_TTL') ?? 30000);
   }
 
   /**
    *
    */
-  async findOne(options: { peopleTypeId?: number; peopleName?: string }) {
-    if (options.peopleTypeId) return (await this.findAll()).find((x) => x.id === options.peopleTypeId);
-    else return (await this.findAll()).find((x) => x.name === options.peopleName);
+  async findOne(options: { peopleTypeId?: number; peopleName?: string }): Promise<PeopleTypes | null> {
+    if (options.peopleTypeId) {
+      return (await this.findAll()).find((x) => x.id === options.peopleTypeId) ?? null;
+    } else {
+      return (await this.findAll()).find((x) => x.name === options.peopleName) ?? null;
+    }
   }
 
   /**

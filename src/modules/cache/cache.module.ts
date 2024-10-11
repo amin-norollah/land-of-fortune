@@ -16,7 +16,7 @@ import { CustomCacheManagerService } from './cachManager.service';
             port: config.get<number>('REDIS_PORT'),
           },
           password: config.get<string>('REDIS_PASSWORD'),
-          ttl: +config.get<string>('DEFAULT_CACHE_TTL'),
+          ttl: +(config.get<string>('DEFAULT_CACHE_TTL') ?? 120000),
         });
 
         return {

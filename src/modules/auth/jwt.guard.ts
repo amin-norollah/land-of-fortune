@@ -13,6 +13,9 @@ export class JwtGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean> {
     const request = context.switchToHttp().getRequest();
     const token = this.extractTokenFromRequest(request);
+    if (!token) {
+      return false;
+    }
 
     try {
       const payload = this.jwtService.verify(token, {
@@ -25,8 +28,8 @@ export class JwtGuard implements CanActivate {
     }
   }
 
-  private extractTokenFromRequest(request: any): string {
-    let token = null;
+  private extractTokenFromRequest(request: any): string | null {
+    let token: string | null = null;
 
     if (request.headers.authorization) {
       const [type, credentials] = request.headers.authorization.split(' ');

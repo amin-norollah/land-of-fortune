@@ -13,7 +13,7 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class PeopleService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
 
   constructor(
     private prisma: PrismaService,
@@ -23,41 +23,45 @@ export class PeopleService {
     private readonly generalService: GeneralService,
     private readonly peopleQueueService: PeopleQueueService
   ) {
-    this.cacheTTL = +configService.get<string>('PEOPLE_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('PEOPLE_CACHE_TTL') ?? 30000);
   }
 
   /**
    *
    */
-  async findOneByPeopleTypeId(vilId: number, peopleTypesId: number): Promise<People> {
+  async findOneByPeopleTypeId(vilId: number, peopleTypesId: number): Promise<People | null> {
     const people = await this.findAll(vilId);
-    return people.data.find((x) => x.peopleTypesId === peopleTypesId);
+    return people.data.find((x) => x.peopleTypesId === peopleTypesId) ?? null;
   }
 
   /**
    *
    */
-  async findOneByPeopleId(vilId: number, peopleId: number): Promise<People> {
+  async findOneByPeopleId(vilId: number, peopleId: number): Promise<People | null> {
     const people = await this.findAll(vilId);
-    return people.data.find((x) => x.id === peopleId);
+    return people.data.find((x) => x.id === peopleId) ?? null;
   }
 
   /**
    *
    */
-  async findUnemployed(vilId: number): Promise<People> {
+  async findUnemployed(vilId: number): Promise<People | null> {
     const type = await this.peopleTypesService.findOne({ peopleName: 'unemployed' });
+    if (!type) return null;
+
     const people = await this.findAll(vilId);
-    return people.data.find((x) => x.peopleTypesId === type.id);
+    return people.data.find((x) => x.peopleTypesId === type.id) ?? null;
   }
 
   /**
    *
    */
-  async findSettlers(vilId: number): Promise<People> {
+  async findSettlers(vilId: number): Promise<People | null> {
     const type = await this.peopleTypesService.findOne({ peopleName: 'settler' });
+    if (!type) return null;
+
     const people = await this.findAll(vilId);
-    return people.data.find((x) => x.peopleTypesId === type.id);
+    return people.data.find((x) => x.peopleTypesId === type.id) ?? null;
   }
 
   /**
@@ -71,9 +75,10 @@ export class PeopleService {
   /**
    *
    */
-  async findAll(vilId: number): Promise<{ type: 'cache' | 'db'; data: People[] }> {
+  async findAll(vilId: number): Promise<{ type: 'cache' | 'db' | 'error'; data: People[] }> {
     //worker type
     const workerType = await this.peopleTypesService.findOne({ peopleName: 'worker' });
+    if (!workerType) return { type: 'error', data: [] };
 
     //fetch all people queue related to this village
     const peopleQueue = await this.peopleQueueService.findAll(vilId);
@@ -197,16 +202,20 @@ export class PeopleService {
     peopleBlocks: { release: number; dead: number; captives: number; peopleId: number }[]
   ): Promise<void> {
     const allPeople = await this.findAll(vilId);
-    const updatePromises = peopleBlocks.map(({ peopleId, release, captives, dead }) => {
-      const target = allPeople.data.find((p) => p.id === peopleId);
-      return this.prisma.people.update({
-        where: { id: peopleId, villageId: vilId },
-        data: {
-          block: target.block - release,
-          amount: target.amount - dead - captives,
-        },
-      });
-    });
+    const updatePromises = peopleBlocks
+      .map(({ peopleId, release, captives, dead }) => {
+        const target = allPeople.data.find((p) => p.id === peopleId);
+        if (!target) return undefined;
+
+        return this.prisma.people.update({
+          where: { id: peopleId, villageId: vilId },
+          data: {
+            block: target.block - release,
+            amount: target.amount - dead - captives,
+          },
+        });
+      })
+      .filter((x) => x !== undefined);
 
     await Promise.all(updatePromises);
     await this.cacheManager.del('peo-' + vilId);
@@ -215,12 +224,18 @@ export class PeopleService {
   /*
    * automatic unemployed people increment
    */
-  async updateUnemployed(vilId: number, peopleRate: number, max: number, allPeople: People[]): Promise<People> {
+  async updateUnemployed(vilId: number, peopleRate: number, max: number, allPeople: People[]): Promise<People | null> {
     const now = new Date();
     const unemployedType = await this.peopleTypesService.findOne({ peopleName: 'unemployed' });
+    if (!unemployedType) {
+      return null;
+    }
 
     //find unemployed
     const unemployed = allPeople.find((x) => x.peopleTypesId === unemployedType.id);
+    if (!unemployed) {
+      return null;
+    }
     const numOfVillagePeople = allPeople.reduce(
       (personTotal, person) => (person.peopleTypesId !== unemployedType.id ? personTotal + person.amount : 0),
       0
@@ -237,7 +252,7 @@ export class PeopleService {
       });
 
       return updated;
-    } else return undefined;
+    } else return null;
   }
 
   /*
@@ -246,14 +261,21 @@ export class PeopleService {
   async useForBuildingOrPeople(
     vilId: number,
     requiredPeople: { peopleTypesId: number; value: number }[]
-  ): Promise<void> {
+  ): Promise<boolean> {
     // const now = new Date();
     const workerType = await this.peopleTypesService.findOne({ peopleName: 'worker' });
+    if (!workerType) return false;
+
     const workers = await this.findOneByPeopleTypeId(vilId, workerType.id);
+    if (!workers) return false;
 
     await Promise.all(
       requiredPeople.map(async (req) => {
         const person = await this.findOneByPeopleTypeId(vilId, req.peopleTypesId);
+        if (!person || person.amount < req.value) {
+          return false;
+        }
+
         const updatedAmount = person.amount - req.value;
         const updatedWorkerAmount = workers.amount + req.value;
 
@@ -273,12 +295,11 @@ export class PeopleService {
             },
           }),
         ]);
-
-        return [person, workers];
       })
     );
 
     await this.cacheManager.del(`peo-${vilId}`);
+    return true;
   }
 
   /*
@@ -291,7 +312,7 @@ export class PeopleService {
       add: CapturedPerson[];
       sub: CapturedPerson[];
     }
-  ): Promise<void> {
+  ): Promise<boolean> {
     const now = new Date();
 
     //create a Map to store the updates
@@ -300,6 +321,8 @@ export class PeopleService {
     //process the 'add' updates
     for (const cap of captured.add) {
       const peo = await this.findOneByPeopleTypeId(vilId, cap.peopleTypeId);
+      if (!peo) return false;
+
       newAmount = peo.amount + cap.num;
 
       updatesMap.set(peo.id, {
@@ -312,10 +335,11 @@ export class PeopleService {
     //process the 'sub' updates
     for (const cap of captured.sub) {
       const peo = await this.findOneByPeopleTypeId(vilId, cap.peopleTypeId);
+      if (!peo) return false;
 
       //if the 'id' already exists in the Map, update the 'amount'
       if (updatesMap.has(peo.id)) {
-        updatesMap.get(peo.id).amount = Math.max(updatesMap.get(peo.id).amount - cap.num, 0);
+        updatesMap.get(peo.id)!.amount = Math.max(updatesMap.get(peo.id)!.amount - cap.num, 0);
       } else {
         newAmount = Math.max(peo.amount - cap.num, 0);
 
@@ -344,13 +368,17 @@ export class PeopleService {
 
     //remove from cache
     await this.cacheManager.del('peo-' + vilId);
+    return true;
   }
 
   /*
    * dismiss warriors to let them change to some other types of people
    */
-  async dismissUnits(vilId: number, peopleId: number, num: number): Promise<void> {
+  async dismissUnits(vilId: number, peopleId: number, num: number): Promise<boolean> {
     const unemployed = await this.findUnemployed(vilId);
+    if (!unemployed) {
+      return false;
+    }
 
     await Promise.all([
       this.prisma.people.update({
@@ -365,6 +393,7 @@ export class PeopleService {
 
     //remove from cache
     await this.cacheManager.del('peo-' + vilId);
+    return true;
   }
 
   /**
@@ -419,15 +448,11 @@ export class PeopleService {
    * @param {object} peo - The people object for which the new amount
    *  needs to be calculated.
    * @param {Date} now - The current date and time.
-   * @returns {Promise<number|undefined>} - The calculated new amount
-   * for the people, or `undefined` if the calculation fails.
+   * @returns {Promise<number>} - The calculated new amount
+   * for the people.
    */
-  private calculateUnemployedAmount(peo: People, rate: number, now: Date): number | undefined {
-    let newAmount: number | undefined = undefined;
-
+  private calculateUnemployedAmount(peo: People, rate: number, now: Date): number {
     const hours = this.generalService.getDifferenceInHours(peo.updatedAt, now);
-    newAmount = Math.round(peo.amount + hours * rate);
-
-    return newAmount;
+    return Math.round(peo.amount + hours * rate);
   }
 }

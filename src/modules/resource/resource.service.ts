@@ -2,16 +2,17 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/shared/services/prisma.service';
 
-import { Prisma, Resource } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { GeneralService } from 'src/shared/services/general.service';
 import { ResourceTypesService } from './resourceTypes.service';
 import { ResourceFixTypes } from 'src/shared/types/resourceTypes.type';
 import { LootItem } from '../attack/models/battleReport';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
+import { ResourceWithConsumption } from './dtos/resource.dto';
 
 @Injectable()
 export class ResourceService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number = 30000;
   amountUpdateTime: number = 1;
 
   constructor(
@@ -21,14 +22,14 @@ export class ResourceService {
     private readonly generalService: GeneralService,
     private readonly resourceTypesService: ResourceTypesService
   ) {
-    this.cacheTTL = +configService.get<string>('RESOURCE_CACHE_TTL');
-    this.amountUpdateTime = +configService.get<string>('RESOURCE_AUTOMATIC_UPDATE_TIME');
+    this.cacheTTL = +(configService.get<string>('RESOURCE_CACHE_TTL') ?? 3000);
+    this.amountUpdateTime = +(configService.get<string>('RESOURCE_AUTOMATIC_UPDATE_TIME') ?? 1);
   }
 
   /**
    *
    */
-  async setCache(usersConfigId: number, resources: Resource[]): Promise<void> {
+  async setCache(usersConfigId: number, resources: ResourceWithConsumption[]): Promise<void> {
     await this.cacheManager.set(`res-${usersConfigId}`, resources, this.cacheTTL);
   }
 
@@ -45,18 +46,19 @@ export class ResourceService {
   async findOneByResourceId(
     usersConfigId: number,
     resourceId: number
-  ): Promise<{ type: 'cache' | 'db'; data: Resource }> {
-    const cache = await this.cacheManager.get(`res-${usersConfigId}`);
+  ): Promise<{ type: 'cache' | 'db'; data: ResourceWithConsumption | null }> {
+    const cache = await this.cacheManager.get<ResourceWithConsumption[]>(`res-${usersConfigId}`);
 
-    let resource: Resource;
+    let resource: ResourceWithConsumption | null | undefined;
     if (!cache) {
       resource = await this.prisma.resource.findFirst({
         where: { id: resourceId, usersConfigId },
+        include: { consumption: true },
       });
       return { type: 'db', data: resource };
     } else {
-      resource = (cache as Resource[]).find((x) => x.id === resourceId);
-      return { type: 'cache', data: resource };
+      resource = cache.find((x) => x.id === resourceId);
+      return { type: 'cache', data: resource ?? null };
     }
   }
 
@@ -66,18 +68,19 @@ export class ResourceService {
   async findOneByResourceTypeId(
     usersConfigId: number,
     resourceTypeId: number
-  ): Promise<{ type: 'cache' | 'db'; data: Resource }> {
-    const cache = await this.cacheManager.get(`res-${usersConfigId}`);
+  ): Promise<{ type: 'cache' | 'db'; data: ResourceWithConsumption | null }> {
+    const cache = await this.cacheManager.get<ResourceWithConsumption[]>(`res-${usersConfigId}`);
 
-    let resource: Resource;
+    let resource: ResourceWithConsumption | null | undefined;
     if (!cache) {
       resource = await this.prisma.resource.findFirst({
         where: { usersConfigId, resourceTypesId: resourceTypeId },
+        include: { consumption: true },
       });
       return { type: 'db', data: resource };
     } else {
-      resource = (cache as Resource[]).find((x) => x.resourceTypesId === resourceTypeId);
-      return { type: 'cache', data: resource };
+      resource = cache.find((x) => x.resourceTypesId === resourceTypeId);
+      return { type: 'cache', data: resource ?? null };
     }
   }
 
@@ -87,43 +90,52 @@ export class ResourceService {
   async findOneByResourceTypeName(
     usersConfigId: number,
     resourceTypeName: ResourceFixTypes
-  ): Promise<{ type: 'cache' | 'db'; data: Resource }> {
-    const cache = await this.cacheManager.get(`res-${usersConfigId}`);
+  ): Promise<{ type: 'cache' | 'db' | 'error'; data: ResourceWithConsumption | null }> {
+    const cache = await this.cacheManager.get<ResourceWithConsumption[]>(`res-${usersConfigId}`);
 
     const resourceType = (await this.resourceTypesService.findAll()).find((x) => x.name === resourceTypeName);
 
-    let resource: Resource;
+    if (!resourceType) return { type: 'error', data: null };
+
+    let resource: ResourceWithConsumption | null | undefined;
     if (!cache) {
       resource = await this.prisma.resource.findFirst({
         where: { usersConfigId, resourceTypesId: resourceType.id },
+        include: { consumption: true },
       });
       return { type: 'db', data: resource };
     } else {
-      resource = (cache as Resource[]).find((x) => x.resourceTypesId === resourceType.id);
-      return { type: 'cache', data: resource };
+      resource = cache.find((x) => x.resourceTypesId === resourceType.id);
+      return { type: 'cache', data: resource ?? null };
     }
   }
 
   /**
    *
    */
-  async findOneAndUpdate(usersConfigId: number, resourceTypeId: number): Promise<Resource> {
+  async findOneAndUpdate(usersConfigId: number, resourceTypeId: number): Promise<ResourceWithConsumption | null> {
     const resource = await this.findOneByResourceTypeId(usersConfigId, resourceTypeId);
 
     //update resource until now
-    return this.updateOne(usersConfigId, resource.data);
+    if (resource.data) {
+      return this.updateOne(usersConfigId, resource.data);
+    } else return null;
   }
 
   /**
    *
    */
-  async findAll(usersConfigId: number): Promise<{ type: 'cache' | 'db'; data: Resource[] }> {
+  async findAll(
+    usersConfigId: number,
+    forceDb: boolean = false
+  ): Promise<{ type: 'cache' | 'db'; data: ResourceWithConsumption[] }> {
     //cache section
-    const cache = await this.cacheManager.get(`res-${usersConfigId}`);
-    if (cache) return { type: 'cache', data: cache as Resource[] };
+    if (!forceDb) {
+      const cache = await this.cacheManager.get<ResourceWithConsumption[]>(`res-${usersConfigId}`);
+      if (cache) return { type: 'cache', data: cache };
+    }
 
-    const resource = await this.prisma.resource.findMany({ where: { usersConfigId } });
-
+    const resource = await this.prisma.resource.findMany({ where: { usersConfigId }, include: { consumption: true } });
     return { type: 'db', data: resource.sort((a, b) => a.resourceTypesId - b.resourceTypesId) };
   }
 
@@ -175,7 +187,10 @@ export class ResourceService {
   /**
    *
    */
-  async updateAmountsRegularly(usersConfigId: number, resources: Resource[]): Promise<Resource[]> {
+  async updateAmountsRegularly(
+    usersConfigId: number,
+    resources: ResourceWithConsumption[]
+  ): Promise<ResourceWithConsumption[]> {
     const updates = resources
       .map((res) => {
         const newAmount = this.calculateNewAmount(res);
@@ -193,7 +208,7 @@ export class ResourceService {
     // update parallel
     const updatedResources = await Promise.all(
       updates.map(async (update) => {
-        const { id, usersConfigId, amount } = update;
+        const { id, usersConfigId, amount } = update!;
         const updatedResource = await this.prisma.resource.update({
           where: { id, usersConfigId },
           data: { amount: amount },
@@ -210,17 +225,17 @@ export class ResourceService {
    */
   async updateOne(
     usersConfigId: number,
-    resource: Resource,
+    resource: ResourceWithConsumption,
     action?: 'add' | 'sub',
     values?: { amount?: number; price?: number; rate?: number; maximum?: number; consume?: number }
-  ): Promise<Resource> {
+  ): Promise<ResourceWithConsumption> {
     // calculate new amount
     const newAmount = this.calculateNewAmount(
       resource,
-      action
+      action && values
         ? {
             action,
-            amount: values.amount,
+            amount: values.amount!,
           }
         : undefined
     );
@@ -232,11 +247,25 @@ export class ResourceService {
       where: { id: resource.id },
       data: {
         amount: newAmount,
-        price: values.price,
-        rate: values.rate,
-        maximum: values.maximum,
-        consume: values.consume,
-      } as Prisma.ResourceUpdateManyMutationInput,
+        price: values?.price,
+        rate: values?.rate,
+        maximum: values?.maximum,
+        consumption: values?.consume
+          ? {
+              upsert: {
+                create: {
+                  value: values.consume,
+                },
+                update: {
+                  value: action === 'add' ? { increment: values.consume } : { decrement: values.consume },
+                },
+              },
+            }
+          : undefined,
+      },
+      include: {
+        consumption: true,
+      },
     });
   }
 
@@ -247,6 +276,10 @@ export class ResourceService {
     const updates = await Promise.all(
       loots.map(async (loot) => {
         const res = await this.findOneByResourceTypeId(usersConfigId, loot.resourceTypesId);
+        if (!res.data) {
+          return undefined;
+        }
+
         const newAmount = this.calculateNewAmount(res.data, {
           action,
           amount: loot.amount,
@@ -262,14 +295,16 @@ export class ResourceService {
 
     //update parallel
     await Promise.all(
-      updates.map(async (update) => {
-        const { id, usersConfigId, amount } = update;
-        const updatedResource = await this.prisma.resource.update({
-          where: { id, usersConfigId },
-          data: { amount: amount },
-        });
-        return updatedResource;
-      })
+      updates
+        .filter((x) => x !== undefined)
+        .map(async (update) => {
+          const { id, usersConfigId, amount } = update!;
+          const updatedResource = await this.prisma.resource.update({
+            where: { id, usersConfigId },
+            data: { amount: amount },
+          });
+          return updatedResource;
+        })
     );
 
     //clear from cache
@@ -279,8 +314,14 @@ export class ResourceService {
   /*
    *
    */
-  async updateRates(usersConfigId: number, resourceTypeId: number, action: 'add' | 'sub', rate: number): Promise<void> {
+  async updateRates(
+    usersConfigId: number,
+    resourceTypeId: number,
+    action: 'add' | 'sub',
+    rate: number
+  ): Promise<boolean> {
     const resource = (await this.findOneByResourceTypeId(usersConfigId, resourceTypeId)).data;
+    if (!resource) return false;
 
     // calculate new amount
     const newAmount = this.calculateNewAmount(resource);
@@ -296,6 +337,8 @@ export class ResourceService {
         rate: action === 'add' ? { increment: rate } : { decrement: rate },
       } as Prisma.ResourceUpdateManyMutationInput,
     });
+
+    return true;
   }
 
   /*
@@ -306,8 +349,9 @@ export class ResourceService {
     resourceTypeId: number,
     action: 'add' | 'sub',
     consume: number
-  ): Promise<void> {
+  ): Promise<boolean> {
     const resource = (await this.findOneByResourceTypeId(usersConfigId, resourceTypeId)).data;
+    if (!resource) return false;
 
     // calculate new amount
     const newAmount = this.calculateNewAmount(resource);
@@ -320,9 +364,22 @@ export class ResourceService {
       where: { id: resource.id },
       data: {
         amount: newAmount,
-        consume: action === 'add' ? { increment: consume } : { decrement: consume },
-      } as Prisma.ResourceUpdateManyMutationInput,
+        consumption: {
+          upsert: {
+            create: {
+              value: consume,
+            },
+            update: {
+              value: action === 'add' ? { increment: consume } : { decrement: consume },
+            },
+          },
+        },
+      },
+      include: {
+        consumption: true,
+      },
     });
+    return true;
   }
 
   /*
@@ -335,6 +392,7 @@ export class ResourceService {
     const updates = await Promise.all(
       requiredResources.map(async (req) => {
         const res = await this.findOneByResourceTypeId(usersConfigId, req.resourceTypesId);
+        if (!res.data) return undefined;
 
         const newAmount = this.calculateNewAmount(res.data, {
           action: 'sub',
@@ -352,14 +410,37 @@ export class ResourceService {
 
     // update parallel
     await Promise.all(
-      updates.map(async (update) => {
-        const { id, usersConfigId, amount, consume } = update;
-        const updatedResource = await this.prisma.resource.update({
-          where: { id, usersConfigId },
-          data: { amount: amount, consume: consume ? { increment: consume } : undefined },
-        });
-        return updatedResource;
-      })
+      updates
+        .filter((x) => x !== undefined)
+        .map(async (update) => {
+          const { id, usersConfigId, amount, consume } = update!;
+          //with upsert consumption if exist
+          const updatedResource = await this.prisma.resource.update({
+            where: {
+              id,
+              usersConfigId,
+            },
+            data: {
+              amount: amount,
+              consumption: consume
+                ? {
+                    upsert: {
+                      create: {
+                        value: consume,
+                      },
+                      update: {
+                        value: { increment: consume },
+                      },
+                    },
+                  }
+                : undefined,
+            },
+            include: {
+              consumption: true,
+            },
+          });
+          return updatedResource;
+        })
     );
 
     //clear from cache
@@ -378,7 +459,7 @@ export class ResourceService {
    * @returns {Promise<number|undefined>} - The calculated new amount
    * for the resource, or `undefined` if the calculation fails.
    */
-  private calculateNewAmount(res: Resource, loot?: { action: 'add' | 'sub'; amount: number }): number {
+  private calculateNewAmount(res: ResourceWithConsumption, loot?: { action: 'add' | 'sub'; amount: number }): number {
     let newAmount: number = 0;
     const now = new Date();
 
@@ -386,7 +467,7 @@ export class ResourceService {
       newAmount = res.maximum;
     } else {
       const hours = this.generalService.getDifferenceInHours(res.updatedAt, now);
-      const rateAmount = Math.ceil(res.amount + hours * (res.rate - res.consume));
+      const rateAmount = Math.ceil(res.amount + hours * (res.rate - (res.consumption?.value || 0)));
       newAmount = Math.min(rateAmount, res.maximum);
 
       if (loot) {

@@ -26,6 +26,7 @@ export class SquadWithPolicies {
   private: boolean;
   rank: number;
   memberCount: number;
+  createdAt: Date;
   SquadPolicy: SquadPolicy[];
 }
 

@@ -7,20 +7,20 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class ResourceTypesService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number = 30000;
 
   constructor(
     private prisma: PrismaService,
     private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('RESOURCE_TYPES_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('RESOURCE_TYPES_CACHE_TTL') ?? 30000);
   }
 
   /**
    *
    */
-  async findOne(options: { resourceTypeId?: number; resourceName?: string }): Promise<ResourceTypes> {
+  async findOne(options: { resourceTypeId?: number; resourceName?: string }): Promise<ResourceTypes | undefined> {
     if (options.resourceTypeId) return (await this.findAll()).find((x) => x.id === options.resourceTypeId);
     else return (await this.findAll()).find((x) => x.name === options.resourceName);
   }

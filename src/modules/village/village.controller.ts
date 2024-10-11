@@ -76,7 +76,9 @@ export class VillageController {
             'decoded'
           )) as MapBlocksWithDecodedTiles;
           if (village.tileId >= 0 && village.tileId < 36) {
-            block.tiles[village.tileId].extra.village.level++;
+            if (block.tiles[village.tileId].extra && block.tiles[village.tileId].extra?.village) {
+              block.tiles[village.tileId].extra!.village!.level++;
+            }
             await this.mapBlocksService.updateBlockTiles(village.mapId, village.coordinate, block.tiles);
           }
         }
@@ -92,15 +94,24 @@ export class VillageController {
     //create a capital village + people and building for this village
     if (villagesWithBuildingsAndPeople.length === 0) {
       //get userConfig
-      const userConfig: UserConfig = await this.userConfigService.findByUserId(user);
+      const userConfig: UserConfig | null = await this.userConfigService.findByUserId(user);
+      if (!userConfig) {
+        throw new BadRequestException('No valid user config!');
+      }
 
       //get active map
       let activeMap = await this.mapService.findActiveMap();
+      if (!activeMap) {
+        throw new BadRequestException('No active map found(1)!');
+      }
 
       //check if needs to add ai village or not
       if (this.aiHelperService.checkAIBlock(activeMap.nextCoordinate)) {
         await this.aiHelperService.addNewBlockVillage();
         activeMap = await this.mapService.findActiveMap();
+        if (!activeMap) {
+          throw new BadRequestException('No active map found(2)!');
+        }
       }
 
       //create new village with people and buildings
@@ -134,6 +145,10 @@ export class VillageController {
 
     //update map data
     const village = await this.vilService.findOne(user.configId, viId);
+    if (!village) {
+      throw new BadRequestException('No valid village!');
+    }
+
     if (~(await this.mapService.updateVillageData(village, { title: body.name }))) {
       throw new BadRequestException('the operation is failed!');
     }
@@ -191,10 +206,17 @@ export class VillageController {
     }
 
     //get userConfig
-    const userConfig: UserConfig = await this.userConfigService.findByUserId(user);
+    const userConfig: UserConfig | null = await this.userConfigService.findByUserId(user);
+    if (!userConfig) {
+      throw new BadRequestException('No user config found!');
+    }
 
     //check if the tile is conquered with user
     const map = await this.mapService.findOne(body.mapId);
+    if (!map) {
+      throw new BadRequestException('No active map found');
+    }
+
     const block = (await this.mapBlocksService.getBlock(
       map.id,
       body.coordinate,
@@ -211,7 +233,15 @@ export class VillageController {
     }
 
     //add new village
-    const village = await this.createVillage(user, map, body.title, false, block.coordinate, targetTile.id, userConfig);
+    const village = await this.createVillage(
+      user,
+      map,
+      body.title,
+      false,
+      block.coordinate,
+      targetTile!.id!,
+      userConfig
+    );
 
     //use settler
     await this.peopleService.useForBuildingOrPeople(capitalVillage.id, [

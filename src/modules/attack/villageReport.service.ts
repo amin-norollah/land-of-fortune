@@ -7,10 +7,11 @@ import { ResourceService } from '../resource/resource.service';
 import { UsersScoreService } from '../users/userScores.service';
 import { VillageService } from '../village/village.service';
 import { BattleReportService } from './battleReport.service';
-import { Resource, PeopleTypes, Coin } from '@prisma/client';
+import { PeopleTypes, Coin } from '@prisma/client';
 import { VillageWithPeople } from '../village/dtos/village.dto';
 import { AttackWithPeople } from './models/attack.dto';
 import { BattleReportDetails, BattleScores, DeadPerson, CapturedPerson, LootItem } from './models/battleReport';
+import { ResourceWithConsumption } from '../resource/dtos/resource.dto';
 
 @Injectable()
 export class VillageReportService {
@@ -33,17 +34,22 @@ export class VillageReportService {
    * @param {VillageAttackWithPeople} vilAttack - The details of the attack, including the source and destination villages.
    * @returns {Promise<string>} - An object containing the result of the attack (win or lose) and the battle report as a JSON string.
    */
-  async reportFromAttacker(vilAttack: AttackWithPeople): Promise<BattleReportDetails> {
+  async reportFromAttacker(vilAttack: AttackWithPeople): Promise<BattleReportDetails | null> {
     //get all the people types
     const peopleTypes = await this.peopleTypesService.findAll();
 
     //find the defender's user and village
-    const desVillage: VillageWithPeople = await this.villageService.findWithoutCacheWithPeople(vilAttack.destVillageId);
-    // const desUser = await this.getUser(desVillage.usersConfigId);
+    const desVillage = await this.villageService.findWithoutCacheWithPeople(vilAttack.destVillageId!);
+    if (!desVillage) {
+      return null;
+    }
 
     //find the defender's resources
     const desCoin = await this.coinService.findOneOrCreate(vilAttack.desUserConfigId);
     const desResources = await this.resourceService.findAll(vilAttack.desUserConfigId);
+    if (!desCoin) {
+      return null;
+    }
 
     //calculate the battle report
     const report: BattleReportDetails = this.calculateAttack(
@@ -72,16 +78,22 @@ export class VillageReportService {
    * @param {AttackWithPeople} vilAttack - The details of the attack, including the source and destination villages.
    * @returns {Promise<string>} - An object containing the result of the attack (win or lose) and the battle report as a JSON string.
    */
-  async reportFromDefender(vilAttack: AttackWithPeople): Promise<BattleReportDetails> {
+  async reportFromDefender(vilAttack: AttackWithPeople): Promise<BattleReportDetails | null> {
     //get all the people types
     const peopleTypes = await this.peopleTypesService.findAll();
 
     //find the defender's village
-    const desVillage: VillageWithPeople = await this.villageService.findWithoutCacheWithPeople(vilAttack.destVillageId);
+    const desVillage = await this.villageService.findWithoutCacheWithPeople(vilAttack.destVillageId!);
+    if (!desVillage) {
+      return null;
+    }
 
     //find the defender's resources
     const desCoin = await this.coinService.findOneOrCreate(vilAttack.srcUserConfigId);
     const desResources = await this.resourceService.findAll(vilAttack.srcUserConfigId);
+    if (!desCoin) {
+      return null;
+    }
 
     //calculate the battle report
     const report: BattleReportDetails = this.calculateAttack(
@@ -120,19 +132,28 @@ export class VillageReportService {
       await this.resourceService.updateLoots(usersConfigId, 'sub', report.attacker.loots);
     }
 
+    //guard
+    if (!report.defender) {
+      return;
+    }
+
     //reduce the defender's captives
     if (report.attacker.captives.length > 0 || report.defender.captives.length > 0) {
-      await this.peopleService.updateCaptives(village.id, {
+      const _result = await this.peopleService.updateCaptives(village.id, {
         add: report.defender.captives,
         sub: report.attacker.captives,
       });
+      if (!_result) {
+        //TODO: handle it
+        return;
+      }
     }
 
     //reduce the defender's dead
     const peopleDeads: { release: number; dead: number; captives: number; peopleId: number }[] = village.people.map(
       (p) => {
-        const dead = report.defender.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
-        const captives = report.defender.captives.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        const dead = report.defender!.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        const captives = report.defender!.captives.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
         return {
           release: 0,
           dead: dead,
@@ -156,6 +177,11 @@ export class VillageReportService {
       report.peopleInvolved.map((x) => x.peopleId)
     );
 
+    //guard
+    if (!report.defender) {
+      return;
+    }
+
     //release the available blocked people, captives and apply dead
     const peopleBlocks: { release: number; dead: number; captives: number; peopleId: number }[] = peopleInvolved.map(
       (p) => {
@@ -163,7 +189,7 @@ export class VillageReportService {
         const dead = report.attacker.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
         const captives = report.attacker.captives.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
         return {
-          release: involved.num,
+          release: involved!.num,
           dead: dead,
           captives: captives,
           peopleId: p.id,
@@ -174,10 +200,14 @@ export class VillageReportService {
 
     //add the captives to the winner
     if (report.attacker.captives.length > 0) {
-      await this.peopleService.updateCaptives(report.srcVillageId, {
+      const _result = await this.peopleService.updateCaptives(report.srcVillageId, {
         add: report.attacker.captives,
         sub: report.defender.captives,
       });
+      if (!_result) {
+        //TODO: handle it
+        return;
+      }
     }
 
     //add the coins to the winner
@@ -197,7 +227,7 @@ export class VillageReportService {
   private calculateAttack(
     attack: AttackWithPeople,
     desVil: VillageWithPeople,
-    desRes: Resource[],
+    desRes: ResourceWithConsumption[],
     peopleTypes: PeopleTypes[],
     coin: Coin
   ): BattleReportDetails {
@@ -206,12 +236,12 @@ export class VillageReportService {
       desVil.defense +
       desVil.people.reduce((total, people) => {
         const type = peopleTypes.find((x) => x.id === people.peopleTypesId);
-        return total + (type.defense * people.amount - people.block);
+        return total + (type!.defense * people.amount - people.block);
       }, 0);
 
-    const allAttackStrength = attack.attackPeople.reduce((total, vilAttack) => {
+    const allAttackStrength = attack.attackPeople!.reduce((total, vilAttack) => {
       const type = peopleTypes.find((x) => x.id === vilAttack.people.peopleTypesId);
-      return total + type.attack * vilAttack.num;
+      return total + type!.attack * vilAttack.num;
     }, 0);
 
     //score
@@ -236,7 +266,7 @@ export class VillageReportService {
     //dead
     const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(
       result,
-      attack.attackPeople,
+      attack.attackPeople!,
       captivesDefender
     );
     const deadDefender: DeadPerson[] = this.battleReportService.calcDeadDefender(
@@ -257,7 +287,7 @@ export class VillageReportService {
       desVillageId: attack.destVillageId,
       srcAddress: attack.srcAddress,
       desAddress: attack.desAddress,
-      peopleInvolved: attack.attackPeople.map((x) => {
+      peopleInvolved: attack.attackPeople!.map((x) => {
         return {
           num: x.num,
           peopleId: x.peopleId,

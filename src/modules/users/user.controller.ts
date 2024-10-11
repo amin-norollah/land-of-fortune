@@ -36,6 +36,9 @@ export class UserController {
   @Get('config')
   async getConfig(@UserPayload() user: IUserPayload) {
     const _user = await this.usersService.findById(user.id);
+    if (!_user) {
+      throw new BadRequestException('No user found!');
+    }
 
     const config = await this.userConfigService.findByUserId(user);
 
@@ -99,7 +102,7 @@ export class UserController {
           const refConfig = await this.userConfigService.findByUserConfigId(refConfigId);
           if (refConfig) {
             await this.friendsService.create({
-              rate: 2.5,
+              rate: 5,
               usersConfigId: config.id,
               refUsersConfigId: refConfig.id,
             });
@@ -117,8 +120,8 @@ export class UserController {
 
     return {
       user: {
-        username: _user.username,
-        isPremium: _user.telPremium,
+        username: _user?.username || '',
+        isPremium: _user?.telPremium || '',
       },
       config,
       scores,

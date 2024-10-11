@@ -49,8 +49,9 @@ export class AttackController {
     const allPeople = await this.peopleService.findAll(+body.src.villageId);
     for (const agent of body.agents) {
       const peo = allPeople.data.find((x) => x.id === agent.peopleId);
-      if (peo.amount - peo.block < agent.num) {
-        throw new BadRequestException(`Not available units. pId:${peo.id} `);
+
+      if (!peo || peo.amount - peo.block < agent.num) {
+        throw new BadRequestException(`Not available units. pId:${peo?.id} `);
       }
     }
 
@@ -119,6 +120,9 @@ export class AttackController {
           s.type === 'raiding'
             ? await this.villageReportService.reportFromAttacker(s)
             : await this.tileReportService.report(s);
+        if (!report) {
+          throw new BadRequestException('Battle report is not acceptable!');
+        }
         await this.battleReportService.create({
           report,
           members: s.members,
@@ -142,6 +146,9 @@ export class AttackController {
           d.type === 'raiding'
             ? await this.villageReportService.reportFromDefender(attack)
             : await this.tileReportService.report(attack);
+        if (!report) {
+          throw new BadRequestException('Battle report is not acceptable!');
+        }
         await this.battleReportService.create({
           report,
           members: d.members,
@@ -158,7 +165,7 @@ export class AttackController {
     return [
       ...src,
       ...dest.map((x) => {
-        return { ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) };
+        return { ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) } as AttackWithPeople;
       }),
     ];
   }
@@ -195,7 +202,7 @@ export class AttackController {
     @UserPayload() user: IUserPayload,
     @Param('reportId', new IsIntPipe()) reportId: number
   ): Promise<void> {
-    const report: BattleReports = await this.battleReportService.findOne(user.configId, +reportId);
+    const report: BattleReports | null = await this.battleReportService.findOne(user.configId, +reportId);
 
     //guard
     if (!report || report.claim) {
@@ -230,6 +237,9 @@ export class AttackController {
   @Get('news')
   async getNews(@UserPayload() user: IUserPayload): Promise<{ time: Date; coordinate: string; report: number[] }[]> {
     const capital = await this.villageService.findCapital(user.configId);
+    if (!capital) {
+      throw new BadRequestException('User has to capital village!');
+    }
     return (await this.battleNewsService.find(capital.mapId, capital.coordinate)).map((x) => {
       return {
         time: x.createAt,

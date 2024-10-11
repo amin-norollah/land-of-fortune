@@ -9,14 +9,14 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class UsersConfigService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number = 30000;
 
   constructor(
     private prisma: PrismaService,
     public readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('USER_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('USER_CACHE_TTL') ?? 30000);
   }
 
   /**
@@ -66,8 +66,9 @@ export class UsersConfigService {
   /**
    *
    */
-  async levelProgress(user: IUserPayload, progress: number): Promise<UserConfig> {
+  async levelProgress(user: IUserPayload, progress: number): Promise<UserConfig | null> {
     const found = await this.findByUserId(user);
+    if (!found) return null;
 
     //update new config and add to cache
     const newConfig = await this.prisma.userConfig.update({
@@ -85,8 +86,9 @@ export class UsersConfigService {
   /**
    *
    */
-  async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UserConfig> {
+  async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UserConfig | null> {
     const found = await this.findByUserId(user);
+    if (!found) return null;
 
     //update new config and add to cache
     const newConfig = await this.prisma.userConfig.update({

@@ -10,7 +10,7 @@ import { IMapAddress } from './models/mapAddress.model';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
 @Injectable()
 export class MapService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number = 30000;
 
   constructor(
     private prisma: PrismaService,
@@ -18,7 +18,7 @@ export class MapService {
     private readonly configService: ConfigService,
     private readonly mapBlocksService: MapBlocksService
   ) {
-    this.cacheTTL = +configService.get<string>('MAP_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('MAP_CACHE_TTL') ?? 30000);
   }
 
   /**
@@ -36,11 +36,11 @@ export class MapService {
   /**
    *
    */
-  async findActiveMap() {
+  async findActiveMap(): Promise<Maps | null> {
     let map = await this.cacheManager.get<Maps>('map-active');
     if (!map) {
       const allMaps = await this.prisma.maps.findMany();
-      map = allMaps.find((map) => map.active);
+      map = allMaps.find((map) => map.active) ?? null;
       await this.cacheManager.set('map-active', map, this.cacheTTL);
     }
     return map;
@@ -90,8 +90,9 @@ export class MapService {
   /**
    *
    */
-  async addNewBlockWithVillage(mapId: number, village: Villages, userConfig: UserConfig) {
+  async addNewBlockWithVillage(mapId: number, village: Villages, userConfig: UserConfig): Promise<boolean> {
     const map = await this.findOne(mapId);
+    if (!map) return false;
 
     //create block
     await this.mapBlocksService.createNewBlock(mapId, map.nextCoordinate, { village, userConfig });
@@ -107,6 +108,7 @@ export class MapService {
       //remove old active map from cache
       await this.cacheManager.del('map-active');
     }
+    return true;
   }
 
   /**
@@ -165,7 +167,10 @@ export class MapService {
     //add village
     const index = block.tiles.findIndex((x) => x.id === address.tileId);
     if (index >= 0) {
-      block.tiles[index] = this.mapBlocksService.generateVillageTile(block.tiles[index], village);
+      const tileWithVillage = this.mapBlocksService.generateVillageTile(block.tiles[index], village);
+      if (!tileWithVillage) return false;
+
+      block.tiles[index] = tileWithVillage;
 
       //update the tile with village data (and renew cache)
       await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, block.tiles);
@@ -193,8 +198,11 @@ export class MapService {
     //add village
     const index = block.tiles.findIndex((x) => x.id === address.tileId);
     if (index >= 0 && block.tiles[index]) {
-      const previousConquer: MapExtraConquerData = JSON.parse(JSON.stringify(block.tiles[index].extra.conquer));
-      block.tiles[index].extra.conquer = { color: color, userConfigId: userConfigId } as MapExtraConquerData;
+      //guard
+      if (!block.tiles[index].extra) return null;
+
+      const previousConquer: MapExtraConquerData = JSON.parse(JSON.stringify(block.tiles[index].extra!.conquer));
+      block.tiles[index].extra!.conquer = { color: color, userConfigId: userConfigId } as MapExtraConquerData;
 
       //update the tile with village data (and renew cache)
       await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, block.tiles);
@@ -227,12 +235,19 @@ export class MapService {
 
     //add village
     const index = block.tiles.findIndex((x) => x.id === village.tileId);
-    if (index >= 0 && block.tiles[index].extra?.village && block.tiles[index].extra.village.id === village.id) {
+    //guard
+    if (
+      block.tiles[index].extra &&
+      block.tiles[index].extra!.village &&
+      index >= 0 &&
+      block.tiles[index].extra!.village &&
+      block.tiles[index].extra!.village!.id === village.id
+    ) {
       if (data.title) {
-        block.tiles[index].extra.village.title = data.title;
+        block.tiles[index].extra!.village!.title = data.title;
       }
       if (data.level) {
-        block.tiles[index].extra.village.level = data.level;
+        block.tiles[index].extra!.village!.level = data.level;
       }
 
       //update the tile with village data (and renew cache)
@@ -261,6 +276,6 @@ export class MapService {
     const tile = block.tiles.find((x) => x.id === address.tileId);
 
     const notAllowedTileCodes = ['mo', 'se', 'vi', 'ci', 'de', 'no'];
-    return !notAllowedTileCodes.some((code) => tile.code.startsWith(code));
+    return !notAllowedTileCodes.some((code) => tile!.code.startsWith(code));
   }
 }

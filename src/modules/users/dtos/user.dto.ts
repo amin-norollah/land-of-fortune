@@ -6,9 +6,9 @@ export class UserWithAuthToken {
   telId: string;
   telPremium: boolean;
   username: string;
-  password: string;
+  password: string | null;
   createdAt: Date;
-  secret?: UserSecret;
+  secret?: UserSecret | null;
 }
 
 export class CreateUserDto {

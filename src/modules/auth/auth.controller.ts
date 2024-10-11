@@ -52,7 +52,7 @@ export class AuthController {
         status: true,
         telId: telegramWebAppData.user.id.toString(),
         telPremium: telegramWebAppData.user.is_premium || false,
-        username: telegramWebAppData.user.username,
+        username: telegramWebAppData.user.username || '',
       };
       user = await this.userService.create(createUser);
 
@@ -86,6 +86,10 @@ export class AuthController {
         configId: 0, //not used
         lang: 'en', //not used
       });
+
+      if (!userConfig) {
+        throw new BadRequestException('User has no config!');
+      }
 
       //generate access token
       accessToken = await this.authService.generateJwtToken(user, userConfig);
@@ -127,6 +131,9 @@ export class AuthController {
 
       //get user from db
       const user = await this.userService.findById(userId);
+      if (!user) {
+        throw new UnauthorizedException();
+      }
 
       //for compromised token
       if (!user.secret || user.secret.authToken !== refreshTokenDto.refreshToken) {
@@ -148,6 +155,9 @@ export class AuthController {
         configId: 0, //not used
         lang: 'en', //not used
       } as IUserPayload);
+      if (!userConfig) {
+        throw new BadRequestException('User has no config!');
+      }
 
       //generate new access token
       const accessToken = await this.authService.generateJwtToken(user, userConfig);

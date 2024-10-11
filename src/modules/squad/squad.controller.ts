@@ -54,7 +54,7 @@ export class SquadController {
     summary: 'Find specific squad',
   })
   @Get('/:squadId')
-  async getSquadsWithMembers(@Param('squadId', new IsIntPipe()) squadId: number): Promise<SquadWithPolicies> {
+  async getSquadsWithMembers(@Param('squadId', new IsIntPipe()) squadId: number): Promise<SquadWithPolicies | null> {
     return this.squadService.find(+squadId);
   }
 
@@ -89,6 +89,10 @@ export class SquadController {
 
     //check if the squad has members other than the admin
     const squad = await this.squadService.find(+squadId);
+
+    if (!squad) {
+      throw new BadRequestException('No squad found!');
+    }
 
     if (squad.memberCount > 1) {
       throw new BadRequestException('Cannot delete a squad that has members.');
@@ -239,6 +243,9 @@ export class SquadController {
 
     //get sender user config
     const config = await this.usersConfigService.findByUserConfigId(user.configId);
+    if (!config) {
+      throw new BadRequestException('No user config found!');
+    }
 
     //add new message
     await this.squadService.saveMessageToSquad(+squadId, config, body.message);

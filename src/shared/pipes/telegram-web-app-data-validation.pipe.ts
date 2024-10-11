@@ -25,6 +25,10 @@ export class TelegramWebAppDataValidationPipe implements PipeTransform {
 
     //generate the secret key
     const botToken = process.env.TELEGRAM_TOKEN;
+    if (!botToken) {
+      throw new Error('Bot token is not fetch!');
+    }
+
     const secret_key = createHmac('sha256', 'WebAppData').update(botToken).digest();
 
     //generate the HMAC-SHA256 hash and compare it with the provided hash

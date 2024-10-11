@@ -10,7 +10,7 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class CoinService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number = 30000;
   coinMaxTimeConstraint: number = 12;
   coinMinTimeConstraint: number = 0.1;
 
@@ -21,9 +21,9 @@ export class CoinService {
     private readonly generalService: GeneralService,
     private readonly friendsService: FriendsService
   ) {
-    this.cacheTTL = +configService.get<string>('RESOURCE_CACHE_TTL');
-    this.coinMaxTimeConstraint = +configService.get<string>('RESOURCE_COIN_MAX_TIME_CONSTRAINT');
-    this.coinMinTimeConstraint = +configService.get<string>('RESOURCE_COIN_MIN_TIME_CONSTRAINT');
+    this.cacheTTL = +(configService.get<string>('RESOURCE_CACHE_TTL') ?? 30000);
+    this.coinMaxTimeConstraint = +(configService.get<string>('RESOURCE_COIN_MAX_TIME_CONSTRAINT') ?? 12);
+    this.coinMinTimeConstraint = +(configService.get<string>('RESOURCE_COIN_MIN_TIME_CONSTRAINT') ?? 0.1);
   }
 
   /**
@@ -79,10 +79,11 @@ export class CoinService {
   /**
    *
    */
-  async updateRates(usersConfigId: number, extraRate: number): Promise<Coin> {
+  async updateRates(usersConfigId: number, giftRate: number): Promise<Coin | null> {
     const now = new Date();
 
     const coin = await this.findOneOrCreate(usersConfigId);
+    if (!coin) return null;
 
     //calculate coin and friends rate(extra field)
     const newAmount = this.calculateNewAmount(coin, now, undefined, true);
@@ -91,7 +92,7 @@ export class CoinService {
     //update only then new amount changed
     const newCoin = await this.prisma.coin.update({
       where: { usersConfigId },
-      data: { updatedAt: now, amount: newAmount, rate: { increment: extraRate }, extra: newExtra },
+      data: { updatedAt: now, amount: newAmount, rate: { increment: giftRate }, extra: newExtra },
     });
 
     return await this.setCache(usersConfigId, newCoin);
@@ -100,10 +101,11 @@ export class CoinService {
   /*
    *
    */
-  async claimCoins(usersConfigId: number): Promise<Coin> {
+  async claimCoins(usersConfigId: number): Promise<Coin | null> {
     const now = new Date();
 
     const coin = await this.findOneOrCreate(usersConfigId);
+    if (!coin) return null;
 
     //calculate coin and friends rate(extra field)
     const newAmount = this.calculateNewAmount(coin, now, undefined, true);
@@ -121,8 +123,9 @@ export class CoinService {
   /*
    *
    */
-  async updateAmount(usersConfigId: number, action: 'add' | 'sub', amount: number): Promise<Coin> {
+  async updateAmount(usersConfigId: number, action: 'add' | 'sub', amount: number): Promise<Coin | null> {
     const coin = await this.findOneOrCreate(usersConfigId);
+    if (!coin) return null;
 
     //calculate coin and friends rate(extra field)
     const newAmount = this.calculateNewAmount(

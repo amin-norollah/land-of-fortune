@@ -109,15 +109,16 @@ model Resource {
   id              Int      @id @default(autoincrement())
   amount          Int
   rate            Int
-  consume         Int?
   maximum         Int
   price           Float
   updatedAt       DateTime @updatedAt
   resourceTypesId Int
   usersConfigId   Int
+  consumptionId   Int?
 
-  resourceTypes ResourceTypes @relation(fields: [resourceTypesId], references: [id])
-  userConfig    UserConfig    @relation(fields: [usersConfigId], references: [id])
+  resourceTypes ResourceTypes        @relation(fields: [resourceTypesId], references: [id])
+  userConfig    UserConfig           @relation(fields: [usersConfigId], references: [id])
+  consumption   ResourceConsumption? @relation(fields: [consumptionId], references: [id])
 
   @@index([usersConfigId])
 }
@@ -129,6 +130,12 @@ model ResourceTypes {
   peopleReqs    PeopleReqs[]
   buildingReqs  BuildingReqs[]
   buildingGifts BuildingGifts[]
+}
+
+model ResourceConsumption {
+  id       Int        @id @default(autoincrement())
+  value    Int
+  resource Resource[]
 }
 
 ///////////////////////////////////
@@ -183,8 +190,8 @@ model Villages {
   peopleRate            Int
   maxPeople             Int
   createdAt             DateTime     @default(now())
-  usersConfigId         Int?
-  UserConfig            UserConfig?  @relation(fields: [usersConfigId], references: [id])
+  usersConfigId         Int
+  UserConfig            UserConfig   @relation(fields: [usersConfigId], references: [id])
   attacks_srcVillageId  Attacks[]    @relation("attacks_srcVillageId")
   attacks_destVillageId Attacks[]    @relation("attacks_destVillageId")
   people                People[]

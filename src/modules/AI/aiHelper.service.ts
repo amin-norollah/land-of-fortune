@@ -30,7 +30,7 @@ export enum AICacheKeys {
 
 @Injectable()
 export class AiHelperService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
   readonly firstName = 'Jasper';
   readonly lastName = 'Quinn';
 
@@ -48,7 +48,7 @@ export class AiHelperService {
     private readonly mapBlockService: MapBlocksService,
     private readonly attackService: AttackService
   ) {
-    this.cacheTTL = +this.configService.get<string>('AI_CACHE_TTL');
+    this.cacheTTL = +(this.configService.get<string>('AI_CACHE_TTL') ?? 30000);
   }
 
   /**
@@ -84,7 +84,7 @@ export class AiHelperService {
     let score = await this.cacheManager.get<Score>(AICacheKeys.AI_SCORE);
 
     if (!score) {
-      score = await this.scoreService.findByUsersConfigId(config.id);
+      score = await this.scoreService.findByUsersConfigId(config!.id);
       await this.cacheManager.set(AICacheKeys.AI_SCORE, score, this.cacheTTL);
     }
 
@@ -92,7 +92,7 @@ export class AiHelperService {
     let villages = await this.cacheManager.get<VillageWithPeople[]>(AICacheKeys.AI_VILLAGES);
 
     if (!villages) {
-      villages = await this.vilService.findAllWithoutCacheWithPeople(config.id);
+      villages = await this.vilService.findAllWithoutCacheWithPeople(config!.id);
       await this.cacheManager.set(AICacheKeys.AI_VILLAGES, villages, this.cacheTTL);
     }
 
@@ -157,11 +157,15 @@ export class AiHelperService {
   async addNewBlockVillage(config?: UserConfig) {
     //get ai data
     if (!config) {
-      config = (await this.getAiUserData()).config;
+      config = (await this.getAiUserData()).config!;
     }
 
     //create first village and add it to the map
     const map = await this.mapService.findActiveMap();
+    if (!map) {
+      throw new Error('No active map found!');
+    }
+
     const createVillageDto: CreateVillageDto = {
       title: 'SilverMoon',
       mapId: map.id,
@@ -195,7 +199,7 @@ export class AiHelperService {
 
     for (const vil of info.villages) {
       if (vil.defense < 2500) {
-        await this.vilService.updateOne(info.config.id, vil.id, {
+        await this.vilService.updateOne(info.config!.id, vil.id, {
           defense: 50,
           level: vil.defense % 250 === 0 ? 1 : undefined,
           traps: vil.defense <= 1500 ? 1 : undefined,
@@ -267,6 +271,11 @@ export class AiHelperService {
 
     //create attack
     const desUserConfig = await this.userConfigService.findByUserConfigId(des.userConfigId);
+
+    //guard
+    if (!desUserConfig) {
+      return;
+    }
 
     const attack: CreateAttackDto = {
       finishedAt: finishAt,

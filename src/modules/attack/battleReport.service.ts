@@ -4,13 +4,14 @@ import { ConfigService } from '@nestjs/config';
 import { BattleReportDetails, CapturedPerson, DeadPerson, LootItem } from './models/battleReport';
 import { AttackPeopleWithPeople } from './models/attack.dto';
 import { PrismaService } from 'src/shared/services/prisma.service';
-import { BattleReports, Coin, People, PeopleTypes, Resource } from '@prisma/client';
+import { BattleReports, Coin, People, PeopleTypes } from '@prisma/client';
 import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
+import { ResourceWithConsumption } from '../resource/dtos/resource.dto';
 
 @Injectable()
 export class BattleReportService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
 
   constructor(
     private prisma: PrismaService,
@@ -18,13 +19,13 @@ export class BattleReportService {
     private readonly configService: ConfigService,
     private readonly protobufService: BattleReportsProtobufService
   ) {
-    this.cacheTTL = +configService.get<string>('BATTLE_REPORT_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('BATTLE_REPORT_CACHE_TTL') ?? 30000);
   }
 
   /**
    *
    */
-  async findOne(userConfigId: number, reportId: number): Promise<BattleReports> {
+  async findOne(userConfigId: number, reportId: number): Promise<BattleReports | null> {
     const reports = await this.findAll(userConfigId);
 
     return reports.find((x) => x.id === reportId) || null;
@@ -151,7 +152,7 @@ export class BattleReportService {
   /**
    *
    */
-  calcLoots(result: number, resource: Resource[]): LootItem[] {
+  calcLoots(result: number, resource: ResourceWithConsumption[]): LootItem[] {
     const margin = 0.5;
     const percent = result > margin ? (result - 0.5) * 0.5 : 0;
 

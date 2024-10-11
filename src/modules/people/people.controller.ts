@@ -86,9 +86,9 @@ export class PeopleController {
     return people.data
       .filter(
         (x) =>
-          x.peopleTypesId !== unemployedType.id &&
-          x.peopleTypesId !== workerType.id &&
-          x.peopleTypesId !== settlerType.id
+          x.peopleTypesId !== unemployedType!.id &&
+          x.peopleTypesId !== workerType!.id &&
+          x.peopleTypesId !== settlerType!.id
       )
       .map((person) => {
         const queue = peopleQueues.length > 0 ? peopleQueues.find((x) => x.peopleId === person.id) : undefined;
@@ -134,6 +134,10 @@ export class PeopleController {
       this.buildingTypesService.findOne({ buildingName: 'barracks' }),
     ]);
 
+    if (!barrackType) {
+      throw new BadRequestException('barracks-level');
+    }
+
     const barracksBuilding = await this.buildingService.findOne(body.villageId, { buildingTypeId: barrackType.id });
 
     /////////////////////////
@@ -143,7 +147,7 @@ export class PeopleController {
     //check if user has enough coin, resources, unemployed people and building requirement
     //coin
     const coinReq = peopleReqs.find((x) => x.type === 'coin');
-    if (coin.amount < coinReq.value * body.num) {
+    if (!coin || !coinReq || coin.amount < coinReq.value * body.num) {
       throw new BadRequestException('coin');
     }
 
@@ -159,21 +163,21 @@ export class PeopleController {
 
     //food rate
     const foodResType = await this.resourceTypeService.findOne({ resourceName: 'food' });
-    const foodRes = resources.data.find((x) => x.resourceTypesId === foodResType.id);
-    if (foodRes.rate - foodRes.consume < body.num) {
+    const foodRes = resources.data.find((x) => x.resourceTypesId === foodResType!.id);
+    if (!foodRes || foodRes.rate - (foodRes.consumption?.value || 0) < body.num) {
       throw new BadRequestException('food-rate');
     }
 
     //building
     const barracksNeeds = peopleReqs.find((x) => x.buildingTypesId === barrackType.id);
     if (barracksNeeds) {
-      if (barracksBuilding.level < barracksNeeds.value) {
+      if (!barracksBuilding || barracksBuilding.level < barracksNeeds.value) {
         throw new BadRequestException('barracks-level');
       }
     }
 
     //unemployed
-    if (unemployed.amount < body.num) {
+    if (!unemployed || unemployed.amount < body.num) {
       throw new BadRequestException('unemployed-people');
     }
 
@@ -189,10 +193,9 @@ export class PeopleController {
         .filter((x) => x.type === 'resource')
         .map((x) => {
           return {
-            resourceTypesId: x.resourceTypesId,
+            resourceTypesId: x.resourceTypesId!,
             value: x.value * body.num,
-            consume: x.type === 'food' ? body.num : 0,
-            //add food consumption
+            consume: x.type === 'food' ? body.num : undefined, //add food consumption
           };
         })
     );
@@ -244,6 +247,9 @@ export class PeopleController {
 
     //settler type
     const settlerType = await this.peopleTypesService.findOne({ peopleName: 'settler' });
+    if (!settlerType) {
+      throw new BadRequestException('No settler type found!');
+    }
 
     //get settler
     const settler = await this.peopleService.findOneByPeopleTypeId(villageId, settlerType.id);
@@ -298,6 +304,13 @@ export class PeopleController {
     ]);
 
     //guard
+    if (!settlerType) {
+      throw new BadRequestException('No settler type found!');
+    }
+    if (!userConfig) {
+      throw new BadRequestException('No user config found!');
+    }
+
     //should have no settler in progress or available
     const settler = await this.peopleService.findSettlers(villageId);
     if (!settler) {
@@ -314,7 +327,7 @@ export class PeopleController {
     //check if user has enough coin, resources, unemployed people and building requirement
     //coin
     const coinReq = settlerReqs.find((x) => x.type === 'coin');
-    if (coin.amount < coinReq.value * userConfig.level) {
+    if (!coin || !coinReq || coin.amount < coinReq.value * userConfig.level) {
       throw new BadRequestException('Not enough coins!');
     }
 
@@ -329,7 +342,7 @@ export class PeopleController {
     });
 
     //unemployed (fixed to 1)
-    if (unemployed.amount < 1) {
+    if (!unemployed || unemployed.amount < 1) {
       throw new BadRequestException('Not enough unemployed people!');
     }
 
@@ -343,7 +356,7 @@ export class PeopleController {
         .filter((x) => x.resourceTypesId !== undefined)
         .map((x) => {
           return {
-            resourceTypesId: x.resourceTypesId,
+            resourceTypesId: x.resourceTypesId!,
             value: x.value * userConfig.level,
           };
         })
@@ -399,10 +412,12 @@ export class PeopleController {
 
     //check if user has enough warriors
     const target = await this.peopleService.findOneByPeopleId(villageId, peopleId);
-    if (target.amount - target.block < num) {
+    if (!target || target.amount - target.block < num) {
       throw new BadRequestException('Insufficient units to dismiss.');
     }
 
-    await this.peopleService.dismissUnits(villageId, peopleId, num);
+    if (!(await this.peopleService.dismissUnits(villageId, peopleId, num))) {
+      throw new BadRequestException('Cannot dismiss unit! no unemployed found.');
+    }
   }
 }

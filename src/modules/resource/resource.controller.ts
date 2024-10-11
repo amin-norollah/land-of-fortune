@@ -3,11 +3,11 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { ResourceService } from './resource.service';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { Coin, Prisma, Resource } from '@prisma/client';
+import { Coin, Prisma } from '@prisma/client';
 import { ResourceTypesService } from './resourceTypes.service';
 import { ResourceTypes } from './dtos/resourceTypes.model';
 import { GeneralService } from 'src/shared/services/general.service';
-import { CreateTradeDto } from './dtos/resource.dto';
+import { CreateTradeDto, ResourceToFrontEnd, ResourceWithConsumption } from './dtos/resource.dto';
 import { ConfigService } from '@nestjs/config';
 import { CoinService } from './coin.service';
 import { VillageService } from '../village/village.service';
@@ -29,9 +29,9 @@ export class ResourceController {
     private readonly villageService: VillageService,
     private readonly generalService: GeneralService
   ) {
-    this.bucketSize = +this.configService.get<string>('TRADE_BUCKET_SIZE');
-    this.priceFactor = +this.configService.get<string>('TRADE_PRICE_FACTOR');
-    this.commissionPrice = +this.configService.get<string>('TRADE_COMMISSION_PRICE');
+    this.bucketSize = +(this.configService.get<string>('TRADE_BUCKET_SIZE') ?? 250);
+    this.priceFactor = +(this.configService.get<string>('TRADE_PRICE_FACTOR') ?? 0.0001);
+    this.commissionPrice = +(this.configService.get<string>('TRADE_COMMISSION_PRICE') ?? 0.002);
   }
 
   /**
@@ -41,89 +41,118 @@ export class ResourceController {
     summary: 'Get and update or create user resources',
   })
   @Get()
-  async getAllResources(@UserPayload() user: IUserPayload) {
-    const foundData = await this.resourceService.findAll(user.configId);
+  async getAllResources(@UserPayload() user: IUserPayload): Promise<ResourceToFrontEnd[]> {
+    let outputResource = await this.resourceService.findAll(user.configId);
 
     //get resource types
     const resourceTypes = await this.resourceTypesService.findAll();
 
     //create resource for first time
-    if (foundData.data.length === 0) {
-      const resourcesDto: Prisma.ResourceCreateManyInput[] = resourceTypes.map((type: ResourceTypes) => {
-        return {
-          amount: 250,
-          rate: type.name === 'iron' ? 10 : 25,
-          maximum: 500,
-          price: type.name === 'iron' ? 0.8 : 0.5,
-          usersConfigId: user.configId,
-          resourceTypesId: type.id,
-        };
-      });
+    if (outputResource.data.length === 0) {
+      //if it is from cache, it should be something missed!
+      if (outputResource.type === 'cache') {
+        outputResource = await this.resourceService.findAll(user.configId, true);
+      }
 
-      await this.resourceService.create(resourcesDto);
-      const createdData = await this.resourceService.findAll(user.configId);
+      //there is no record so create new records
+      if (outputResource.type === 'db') {
+        const resourcesDto: Prisma.ResourceCreateManyInput[] = resourceTypes.map((type: ResourceTypes) => {
+          return {
+            amount: 250,
+            rate: type.name === 'iron' ? 10 : 25,
+            maximum: 500,
+            price: type.name === 'iron' ? 0.8 : 0.5,
+            usersConfigId: user.configId,
+            resourceTypesId: type.id,
+          };
+        });
 
-      //set data to cache
-      this.resourceService.setCache(user.configId, createdData.data);
+        await this.resourceService.create(resourcesDto);
+        const createdData = await this.resourceService.findAll(user.configId);
 
-      return createdData.data.map((resource) => {
-        const type = resourceTypes.find((x) => x.id === resource.resourceTypesId);
-        return {
-          ...resource,
-          resourceTypesName: type.name,
-        };
-      });
+        //set data to cache
+        this.resourceService.setCache(user.configId, createdData.data);
+
+        return createdData.data.map((resource) => {
+          const type = resourceTypes.find((x) => x.id === resource.resourceTypesId);
+          return {
+            id: resource.id,
+            amount: resource.amount,
+            rate: resource.rate,
+            maximum: resource.maximum,
+            price: resource.price,
+            updatedAt: resource.updatedAt,
+            resourceTypesId: resource.resourceTypesId,
+            resourceTypesName: type?.name || '',
+          } as ResourceToFrontEnd;
+        });
+      }
     }
 
     //update amounts after 1 hour(set in env)
     if (
-      this.generalService.getDifferenceInHours(foundData.data[0].updatedAt, new Date()) >
-      this.resourceService.amountUpdateTime
+      this.generalService.getDifferenceInHours(outputResource.data[0].updatedAt, new Date()) > 0 //this.resourceService.amountUpdateTime
     ) {
-      //calculate new amounts
-      foundData.data = await this.resourceService.updateAmountsRegularly(user.configId, foundData.data);
-      foundData.type = 'db';
+      //calculate new amounts and update foundData
+      const updated = await this.resourceService.updateAmountsRegularly(user.configId, outputResource.data);
+      if (updated.length > 0) {
+        outputResource.data.forEach((data) => {
+          const found = updated.find((x) => x.id === data.id);
+          if (found) {
+            data.amount = found.amount;
+          }
+        });
+      }
+      outputResource.type = 'db';
 
       //check if resources empty and need to reduce consumption
-      foundData.data.forEach(async (resource) => {
+      outputResource.data.forEach(async (resource) => {
         if (resource.amount === 0) {
-          const deficit = resource.consume ? resource.consume - resource.rate : 0;
+          const deficit = resource.consumption ? resource.consumption.value - resource.rate : 0;
           if (deficit > 0) {
             const type = await this.resourceTypesService.findOne({ resourceTypeId: resource.resourceTypesId });
-            switch (type.name) {
-              case 'food':
-                //remove extra army and reduce consumption
-                const applied = await this.villageService.applyFamineToVillages(user.configId, deficit);
-                if (applied > 0) {
-                  await this.resourceService.updateConsumptions(
-                    user.configId,
-                    resource.resourceTypesId,
-                    'sub',
-                    applied
-                  );
-                }
-                break;
+            if (type)
+              switch (type.name) {
+                case 'food':
+                  //remove extra army and reduce consumption
+                  const applied = await this.villageService.applyFamineToVillages(user.configId, deficit);
+                  if (applied > 0) {
+                    await this.resourceService.updateConsumptions(
+                      user.configId,
+                      resource.resourceTypesId,
+                      'sub',
+                      applied
+                    );
+                  }
+                  break;
 
-              //TODO: for other resources if they are being consumed
-              default:
-                break;
-            }
+                //TODO: for other resources if they are being consumed
+                default:
+                  break;
+              }
           }
         }
       });
     }
 
     //cache data for when we get ata from db
-    if (foundData.type === 'db') {
-      await this.resourceService.setCache(user.configId, foundData.data);
+    if (outputResource.type === 'db') {
+      await this.resourceService.setCache(user.configId, outputResource.data);
     }
 
-    return foundData.data.map((resource) => {
+    return outputResource.data.map((resource) => {
       const type = resourceTypes.find((x) => x.id === resource.resourceTypesId);
       return {
-        ...resource,
-        resourceTypesName: type.name,
-      };
+        id: resource.id,
+        amount: resource.amount,
+        rate: resource.rate,
+        maximum: resource.maximum,
+        price: resource.price,
+        updatedAt: resource.updatedAt,
+        resourceTypesId: resource.resourceTypesId,
+        resourceTypesName: type?.name || '',
+        consumption: resource.consumption?.value,
+      } as ResourceToFrontEnd;
     });
   }
 
@@ -164,11 +193,19 @@ export class ResourceController {
     @Body() tradeDto: CreateTradeDto
   ): Promise<{
     coin: Coin;
-    target: any;
+    target: ResourceToFrontEnd;
   }> {
     //get target and coin
     const coin = await this.coinService.findOneOrCreate(user.configId);
     const target = await this.resourceService.findOneByResourceId(user.configId, tradeDto.resourceId);
+
+    if (!coin) {
+      throw new BadRequestException('User has no coin!');
+    }
+
+    if (!target.data) {
+      throw new BadRequestException('The target resource is not exist!');
+    }
 
     //calculate new price and trade worth
     const { numItemInTrade, worth, newPrice } = this.getTradeWorthAndNewPrice(tradeDto, target.data);
@@ -194,15 +231,25 @@ export class ResourceController {
     });
 
     return {
-      coin: mainCoin,
+      coin: mainCoin!,
       target: {
-        ...newTarget,
+        id: newTarget.id,
+        amount: newTarget.amount,
+        rate: newTarget.rate,
+        maximum: newTarget.maximum,
+        price: newTarget.price,
+        updatedAt: newTarget.updatedAt,
+        resourceTypesId: newTarget.resourceTypesId,
         resourceTypesName: tradeDto.resourceTypeName,
+        consumption: newTarget.consumption?.value,
       },
     };
   }
 
-  private getTradeWorthAndNewPrice(tradeDto: CreateTradeDto, target: Resource) {
+  /**
+   *
+   */
+  private getTradeWorthAndNewPrice(tradeDto: CreateTradeDto, target: ResourceWithConsumption) {
     let numItemInTrade = 0;
     let worth = 0;
     let newPrice = target.price;

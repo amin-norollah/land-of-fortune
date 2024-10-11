@@ -8,14 +8,14 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class BuildingReqsService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
 
   constructor(
     private prisma: PrismaService,
     private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('BUILDING_TYPES_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('BUILDING_TYPES_CACHE_TTL') ?? 30000);
   }
 
   /**

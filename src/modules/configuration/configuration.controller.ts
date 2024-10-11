@@ -26,7 +26,7 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 @UseGuards(JwtGuard)
 @ApiBearerAuth()
 export class ConfigurationController {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number;
   constructor(
     private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
@@ -38,7 +38,7 @@ export class ConfigurationController {
     private readonly buildingReqsService: BuildingReqsService,
     private readonly mapTileUpgradeTypesService: MapTileUpgradeBenefitsService
   ) {
-    this.cacheTTL = +configService.get<string>('CONFIG_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('CONFIG_CACHE_TTL') ?? 30000);
   }
 
   /**

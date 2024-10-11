@@ -8,7 +8,7 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class VillageService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number = 30000;
 
   constructor(
     private prisma: PrismaService,
@@ -16,7 +16,7 @@ export class VillageService {
     private readonly configService: ConfigService,
     private readonly peopleService: PeopleService
   ) {
-    this.cacheTTL = +configService.get<string>('VILLAGE_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('VILLAGE_CACHE_TTL') ?? 30000);
   }
 
   /**
@@ -75,7 +75,7 @@ export class VillageService {
   /**
    *
    */
-  async findWithoutCacheWithPeople(vilId: number): Promise<VillageWithPeople> {
+  async findWithoutCacheWithPeople(vilId: number): Promise<VillageWithPeople | null> {
     return this.prisma.villages.findUnique({
       where: { id: vilId },
       include: {

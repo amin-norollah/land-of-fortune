@@ -11,7 +11,7 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class SquadService {
-  cacheTTL: number;
+  readonly cacheTTL: number;
   cacheAdminTTL: number;
 
   constructor(
@@ -20,8 +20,8 @@ export class SquadService {
     private readonly configService: ConfigService,
     private readonly generalService: GeneralService
   ) {
-    this.cacheTTL = +configService.get<string>('SQUAD_CACHE_TTL') || 30000;
-    this.cacheAdminTTL = +configService.get<string>('SQUAD_ADMIN_CACHE_TTL') || 30000;
+    this.cacheTTL = +(configService.get<string>('SQUAD_CACHE_TTL') || 30000);
+    this.cacheAdminTTL = +(configService.get<string>('SQUAD_ADMIN_CACHE_TTL') || 30000);
   }
 
   ////////////////////////////////////////////////////
@@ -67,7 +67,7 @@ export class SquadService {
   /**
    *
    */
-  async find(squadId: number): Promise<SquadWithPolicies> {
+  async find(squadId: number): Promise<SquadWithPolicies | null> {
     const squadCacheKey = `squad-${squadId}`;
     let squad = await this.cacheManager.get<SquadWithPolicies>(squadCacheKey);
 
@@ -79,7 +79,8 @@ export class SquadService {
         },
       });
       await this.cacheManager.set(squadCacheKey, squad, this.cacheTTL);
-    } else return squad;
+    }
+    return squad;
   }
 
   /**
@@ -154,7 +155,8 @@ export class SquadService {
         take: pagination.limit,
       });
       await this.cacheManager.set(squadCacheKey, members, this.cacheAdminTTL);
-    } else return members;
+    }
+    return members;
   }
 
   /**
@@ -176,7 +178,7 @@ export class SquadService {
   //     },
   //   });
   // }
-  async findSquadMember(squadId: number, userConfigId: number, roles: SquadRoles[] = []): Promise<SquadMember> {
+  async findSquadMember(squadId: number, userConfigId: number, roles: SquadRoles[] = []): Promise<SquadMember | null> {
     const cacheKey = `squad-${squadId}-member-${userConfigId}`;
     const cachedResult = await this.cacheManager.get<SquadMember>(cacheKey);
     if (cachedResult) {

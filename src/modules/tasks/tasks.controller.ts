@@ -45,8 +45,10 @@ export class TasksController {
       return {
         ...task,
         createdAt: undefined,
-        claimed: isTaskCompleted,
+        link: task.link || undefined,
+        condition: task.condition || undefined,
         userTasksId: userTask?.id,
+        claimed: isTaskCompleted,
         finishedAt: userTask?.finishedAt,
       };
     });
@@ -123,7 +125,7 @@ export class TasksController {
             user.configId,
             firstKey as ResourceFixTypes
           );
-          fail = resource.data.amount < condition[firstKey];
+          fail = resource.data ? resource.data.amount < condition[firstKey] : true;
           break;
       }
       if (fail) {
@@ -133,7 +135,7 @@ export class TasksController {
 
     //prevent user to claim previous claimed rewards
     const completed = await this.userTasksService.findCompleted(user.configId);
-    if (completed.tasks.split(',').some((x) => x === taskId.toString())) {
+    if (completed?.tasks.split(',').some((x) => x === taskId.toString())) {
       throw new BadRequestException('User is not permitted to claim this task!');
     }
 

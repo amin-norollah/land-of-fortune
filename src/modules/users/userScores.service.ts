@@ -9,7 +9,7 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 
 @Injectable()
 export class UsersScoreService {
-  cacheTTL: number = 30000;
+  readonly cacheTTL: number = 30000;
 
   constructor(
     private prisma: PrismaService,
@@ -17,7 +17,7 @@ export class UsersScoreService {
     private readonly generalService: GeneralService,
     private readonly configService: ConfigService
   ) {
-    this.cacheTTL = +configService.get<string>('SCORE_CACHE_TTL');
+    this.cacheTTL = +(configService.get<string>('SCORE_CACHE_TTL') ?? 30000);
   }
 
   /**
@@ -49,8 +49,9 @@ export class UsersScoreService {
   /**
    *
    */
-  async updateRank(usersConfigId: number, newRank: number): Promise<Score> {
+  async updateRank(usersConfigId: number, newRank: number): Promise<Score | null> {
     const currentScore = await this.findByUsersConfigId(usersConfigId);
+    if (!currentScore) return null;
     const updatedRank: UpdateUserScoresDto = { rank: newRank };
 
     //remove if it is stored in the cache
@@ -68,15 +69,15 @@ export class UsersScoreService {
   async updateScores(usersConfigId: number, newScore: { attack?: number; defense?: number }): Promise<Score> {
     const currentScore = await this.findByUsersConfigId(usersConfigId);
     const updatedScore: UpdateUserScoresDto = {
-      attack: this.generalService.calculateNewAverage(currentScore.attack, 120, newScore.attack),
-      defense: this.generalService.calculateNewAverage(currentScore.defense, 120, newScore.defense),
+      attack: this.generalService.calculateNewAverage(currentScore!.attack, 120, newScore.attack),
+      defense: this.generalService.calculateNewAverage(currentScore!.defense, 120, newScore.defense),
     };
 
     //remove if it is stored in the cache
     await this.cacheManager.del(`score-${usersConfigId}`);
 
     return this.prisma.score.update({
-      where: { id: currentScore.id, usersConfigId },
+      where: { id: currentScore!.id, usersConfigId },
       data: updatedScore,
     });
   }
