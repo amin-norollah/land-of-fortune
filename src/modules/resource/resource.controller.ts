@@ -164,7 +164,11 @@ export class ResourceController {
   })
   @Get('coin')
   async getCoins(@UserPayload() user: IUserPayload) {
-    return this.coinService.findOneOrCreate(user.configId);
+    const data = await this.coinService.findOneOrCreate(user.configId);
+    if (!data) {
+      throw new BadRequestException('User has no coin!');
+    }
+    return data;
   }
 
   /**
@@ -174,8 +178,12 @@ export class ResourceController {
     summary: 'Claim user coins',
   })
   @Post('coin/claim')
-  async claimCoins(@UserPayload() user: IUserPayload) {
-    return this.coinService.claimCoins(user.configId);
+  async claimCoins(@UserPayload() user: IUserPayload): Promise<{ coin: Coin | null; reward?: number }> {
+    const data = await this.coinService.claimCoins(user.configId);
+    if (!data.coin) {
+      throw new BadRequestException('User has no coin!');
+    }
+    return data;
   }
 
   /**

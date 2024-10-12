@@ -101,11 +101,11 @@ export class CoinService {
   /*
    *
    */
-  async claimCoins(usersConfigId: number): Promise<Coin | null> {
+  async claimCoins(usersConfigId: number): Promise<{ coin: Coin | null; reward?: number }> {
     const now = new Date();
 
     const coin = await this.findOneOrCreate(usersConfigId);
-    if (!coin) return null;
+    if (!coin) return { coin: null };
 
     //calculate coin and friends rate(extra field)
     const newAmount = this.calculateNewAmount(coin, now, undefined, true);
@@ -117,7 +117,7 @@ export class CoinService {
       data: { updatedAt: now, amount: newAmount, extra: newExtra },
     });
 
-    return await this.setCache(usersConfigId, newCoin);
+    return { coin: await this.setCache(usersConfigId, newCoin), reward: newAmount };
   }
 
   /*
