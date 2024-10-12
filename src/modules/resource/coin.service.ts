@@ -101,15 +101,16 @@ export class CoinService {
   /*
    *
    */
-  async claimCoins(usersConfigId: number): Promise<{ coin: Coin | null; reward?: number }> {
+  async claimCoins(usersConfigId: number): Promise<{ coin: Coin | null; reward: number }> {
     const now = new Date();
 
     const coin = await this.findOneOrCreate(usersConfigId);
-    if (!coin) return { coin: null };
+    if (!coin) return { coin: null, reward: 0 };
 
     //calculate coin and friends rate(extra field)
     const newAmount = this.calculateNewAmount(coin, now, undefined, true);
     const newExtra = await this.friendsService.findTotalRewards(usersConfigId);
+    const reward = newAmount ? newAmount - coin.amount : 0;
 
     //update only then new amount changed
     const newCoin = await this.prisma.coin.update({
@@ -117,7 +118,7 @@ export class CoinService {
       data: { updatedAt: now, amount: newAmount, extra: newExtra },
     });
 
-    return { coin: await this.setCache(usersConfigId, newCoin), reward: newAmount };
+    return { coin: await this.setCache(usersConfigId, newCoin), reward: reward };
   }
 
   /*
