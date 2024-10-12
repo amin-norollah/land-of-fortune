@@ -91,7 +91,8 @@ export class ResourceController {
 
     //update amounts after 1 hour(set in env)
     if (
-      this.generalService.getDifferenceInHours(outputResource.data[0].updatedAt, new Date()) > 0 //this.resourceService.amountUpdateTime
+      this.generalService.getDifferenceInHours(outputResource.data[0].updatedAt, new Date()) >
+      this.resourceService.amountUpdateTime
     ) {
       //calculate new amounts and update foundData
       const updated = await this.resourceService.updateAmountsRegularly(user.configId, outputResource.data);

@@ -108,7 +108,7 @@ export class CoinService {
     if (!coin) return { coin: null, reward: 0 };
 
     //calculate coin and friends rate(extra field)
-    const newAmount = this.calculateNewAmount(coin, now, undefined, true);
+    const newAmount = this.calculateNewAmount(coin, now, undefined, false);
     const newExtra = await this.friendsService.findTotalRewards(usersConfigId);
     const reward = newAmount ? newAmount - coin.amount : 0;
 
@@ -169,6 +169,7 @@ export class CoinService {
     let newAmount: number | undefined = undefined;
 
     const hours = Math.min(this.generalService.getDifferenceInHours(coin.updatedAt, now), this.coinMaxTimeConstraint);
+
     if (hours < this.coinMinTimeConstraint && !loot && !force) return newAmount;
 
     newAmount = coin.amount + hours * (coin.rate + coin.extra);
