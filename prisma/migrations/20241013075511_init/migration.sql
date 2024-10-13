@@ -54,11 +54,21 @@ CREATE TABLE "UserConfig" (
 );
 
 -- CreateTable
+CREATE TABLE "UserNotification" (
+    "id" SERIAL NOT NULL,
+    "count" INTEGER NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
+
+    CONSTRAINT "UserNotification_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Score" (
     "id" SERIAL NOT NULL,
     "rank" INTEGER NOT NULL,
     "attack" SMALLINT NOT NULL,
     "defense" SMALLINT NOT NULL,
+    "count" INTEGER NOT NULL,
     "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "Score_pkey" PRIMARY KEY ("id")
@@ -485,6 +495,12 @@ CREATE UNIQUE INDEX "UserConfig_usersId_key" ON "UserConfig"("usersId");
 CREATE INDEX "UserConfig_usersId_idx" ON "UserConfig"("usersId");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "UserNotification_usersConfigId_key" ON "UserNotification"("usersConfigId");
+
+-- CreateIndex
+CREATE INDEX "UserNotification_usersConfigId_idx" ON "UserNotification"("usersConfigId");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Score_usersConfigId_key" ON "Score"("usersConfigId");
 
 -- CreateIndex
@@ -573,6 +589,9 @@ ALTER TABLE "UserSecret" ADD CONSTRAINT "UserSecret_usersId_fkey" FOREIGN KEY ("
 
 -- AddForeignKey
 ALTER TABLE "UserConfig" ADD CONSTRAINT "UserConfig_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserNotification" ADD CONSTRAINT "UserNotification_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Score" ADD CONSTRAINT "Score_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

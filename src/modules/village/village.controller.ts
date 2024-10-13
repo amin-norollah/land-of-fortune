@@ -13,7 +13,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { VillageService } from './village.service';
 import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { Maps, UserConfig, Villages } from '@prisma/client';
+import { Maps, Villages } from '@prisma/client';
 import { PeopleService } from '../people/people.service';
 import { CreateVillageDto, InputCreateVillageDto, VillageWithBuildingAndPeople } from './dtos/village.dto';
 import { BuildingsService } from '../buildings/buildings.service';
@@ -28,6 +28,7 @@ import { MapBlocksWithDecodedTiles } from '../map/models/map.model';
 import { VillageNameService } from './villageName.service';
 import { AiHelperService } from '../AI/aiHelper.service';
 import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
+import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -94,7 +95,7 @@ export class VillageController {
     //create a capital village + people and building for this village
     if (villagesWithBuildingsAndPeople.length === 0) {
       //get userConfig
-      const userConfig: UserConfig | null = await this.userConfigService.findByUserId(user);
+      const userConfig: UserConfigIncluded | null = await this.userConfigService.findByUserId(user);
       if (!userConfig) {
         throw new BadRequestException('No valid user config!');
       }
@@ -206,7 +207,7 @@ export class VillageController {
     }
 
     //get userConfig
-    const userConfig: UserConfig | null = await this.userConfigService.findByUserId(user);
+    const userConfig: UserConfigIncluded | null = await this.userConfigService.findByUserId(user);
     if (!userConfig) {
       throw new BadRequestException('No user config found!');
     }
@@ -274,7 +275,7 @@ export class VillageController {
     capital: boolean,
     coordinate: string,
     tileId: number,
-    userConfig: UserConfig
+    userConfig: UserConfigIncluded
   ): Promise<VillageWithBuildingAndPeople> {
     //create village
     const createVillageDto: CreateVillageDto = {

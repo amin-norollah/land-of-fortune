@@ -9,4 +9,5 @@ export class UpdateUserScoresDto {
   rank?: number;
   attack?: number;
   defense?: number;
+  count?: number;
 }

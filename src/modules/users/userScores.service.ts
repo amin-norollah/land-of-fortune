@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Score } from '@prisma/client';
-import { CreateUserScoresDto, UpdateUserScoresDto } from './dtos/userScores.dto';
+import { UpdateUserScoresDto } from './dtos/userScores.dto';
 
 import { ConfigService } from '@nestjs/config';
 import { GeneralService } from 'src/shared/services/general.service';
@@ -36,19 +36,6 @@ export class UsersScoreService {
   /**
    *
    */
-  async create(usersConfigId: number): Promise<Score> {
-    const createDto: CreateUserScoresDto = {
-      rank: 100000,
-      attack: 0,
-      defense: 0,
-      usersConfigId: usersConfigId,
-    };
-    return this.prisma.score.create({ data: createDto });
-  }
-
-  /**
-   *
-   */
   async updateRank(usersConfigId: number, newRank: number): Promise<Score | null> {
     const currentScore = await this.findByUsersConfigId(usersConfigId);
     if (!currentScore) return null;
@@ -68,17 +55,21 @@ export class UsersScoreService {
    */
   async updateScores(usersConfigId: number, newScore: { attack?: number; defense?: number }): Promise<Score> {
     const currentScore = await this.findByUsersConfigId(usersConfigId);
-    const updatedScore: UpdateUserScoresDto = {
-      attack: this.generalService.calculateNewAverage(currentScore!.attack, 120, newScore.attack),
-      defense: this.generalService.calculateNewAverage(currentScore!.defense, 120, newScore.defense),
-    };
 
     //remove if it is stored in the cache
     await this.cacheManager.del(`score-${usersConfigId}`);
 
     return this.prisma.score.update({
       where: { id: currentScore!.id, usersConfigId },
-      data: updatedScore,
+      data: {
+        attack: this.generalService.calculateNewAverage(currentScore!.attack, currentScore!.count + 1, newScore.attack),
+        defense: this.generalService.calculateNewAverage(
+          currentScore!.defense,
+          currentScore!.count + 1,
+          newScore.defense
+        ),
+        count: currentScore!.count < 47 ? { increment: 1 } : undefined,
+      },
     });
   }
 }

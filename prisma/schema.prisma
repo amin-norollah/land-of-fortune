@@ -44,11 +44,12 @@ model UserConfig {
   usersId   String @unique
   users     User   @relation(fields: [usersId], references: [id])
 
+  notification            UserNotification?
   score                   Score?
-  attacks_srcUserConfigId Attacks[]       @relation("attacks_srcUserConfigId")
-  attacks_desUserConfigId Attacks[]       @relation("attacks_desUserConfigId")
-  report_srcUserConfigId  BattleReports[] @relation("report_srcUserConfigId")
-  report_desUserConfigId  BattleReports[] @relation("report_desUserConfigId")
+  attacks_srcUserConfigId Attacks[]         @relation("attacks_srcUserConfigId")
+  attacks_desUserConfigId Attacks[]         @relation("attacks_desUserConfigId")
+  report_srcUserConfigId  BattleReports[]   @relation("report_srcUserConfigId")
+  report_desUserConfigId  BattleReports[]   @relation("report_desUserConfigId")
 
   resource    Resource[]
   userTasks   UserTasks[]
@@ -65,11 +66,21 @@ model UserConfig {
   @@index([usersId])
 }
 
+model UserNotification {
+  id            Int        @id @default(autoincrement())
+  count         Int
+  usersConfigId Int        @unique
+  userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
+
+  @@index([usersConfigId])
+}
+
 model Score {
   id            Int        @id @default(autoincrement())
   rank          Int
   attack        Int        @db.SmallInt
   defense       Int        @db.SmallInt
+  count         Int
   usersConfigId Int        @unique
   userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
 

@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ApiProperty } from '@nestjs/swagger';
-import { User, UserConfig } from '@prisma/client';
+import { User } from '@prisma/client';
 import { IsNotEmpty } from 'class-validator';
 import { ConfigService } from '@nestjs/config';
+import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
 
 export class RefreshTokenDto {
   @ApiProperty()
@@ -22,7 +23,7 @@ export class AuthService {
     this.RefreshTokenExpiration = +(configService.get<string>('REFRESH_TOKEN_EXPIRATION_SPAN') ?? 30000);
   }
 
-  async generateJwtToken(user: User, userConfig?: UserConfig) {
+  async generateJwtToken(user: User, userConfig?: UserConfigIncluded) {
     const payload = { sub: user.id, username: user.username, configId: userConfig?.id, lang: userConfig?.lang };
 
     return await this.jwtService.signAsync(payload, {

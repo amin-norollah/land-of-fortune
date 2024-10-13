@@ -2,6 +2,21 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, Length, IsOptional, MaxLength } from 'class-validator';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
 
+export class UserConfigIncluded {
+  id: number;
+  prefix: string;
+  name: string;
+  image: string;
+  level: number;
+  progress: number;
+  lang: string;
+  color: string;
+  happiness: number;
+  conquered: number;
+  notificationCount: number;
+  scores: { rank: number; attack: number; defense: number };
+}
+
 export class CreateInputUserConfigDto {
   @ApiProperty()
   @IsNotEmpty()

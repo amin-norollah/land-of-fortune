@@ -4,10 +4,11 @@ import { ConfigService } from '@nestjs/config';
 
 import { MapBlocksService } from './mapBlocks.service';
 import { IUpdateMap, MapBlocksWithDecodedTiles, MapCoordinate } from './models/map.model';
-import { Maps, UserConfig, Villages } from '@prisma/client';
+import { Maps, Villages } from '@prisma/client';
 import { MapExtraConquerData } from './models/mapTileData.model';
 import { IMapAddress } from './models/mapAddress.model';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
+import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
 @Injectable()
 export class MapService {
   readonly cacheTTL: number = 30000;
@@ -90,7 +91,7 @@ export class MapService {
   /**
    *
    */
-  async addNewBlockWithVillage(mapId: number, village: Villages, userConfig: UserConfig): Promise<boolean> {
+  async addNewBlockWithVillage(mapId: number, village: Villages, userConfig: UserConfigIncluded): Promise<boolean> {
     const map = await this.findOne(mapId);
     if (!map) return false;
 

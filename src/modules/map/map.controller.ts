@@ -14,13 +14,14 @@ import { CreateNewConquerTile, UpdateNewConquerTile } from './models/mapConquer.
 import { UsersConfigService } from '../users/userConfig.service';
 import { CoinService } from '../resource/coin.service';
 import { MapExtraConquerData, MapExtraData } from './models/mapTileData.model';
-import { Coin, MapTileUpgradeQueue, UserConfig } from '@prisma/client';
+import { Coin, MapTileUpgradeQueue } from '@prisma/client';
 import { MapTileUpgradeQueueService } from './mapTileUpgradeQueue.service';
 import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 import { MapTileUpgradeBenefitsService } from './mapTileUpgradeBenefits.service';
 import { MapTileAssigneeService } from './mapTileAssignee.service';
 import { IMapAddress } from './models/mapAddress.model';
 import { MapTileUpgradeBenefits } from './models/mapTileUpgradeBenefits.model';
+import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
 
 @ApiTags('maps')
 @Controller('maps')
@@ -87,7 +88,7 @@ export class MapController {
   ): Promise<{
     coin: Coin;
     block: MapBlocksWithDecodedTiles;
-    userConfig: UserConfig;
+    userConfig: UserConfigIncluded;
   }> {
     const address: IMapAddress = body;
 

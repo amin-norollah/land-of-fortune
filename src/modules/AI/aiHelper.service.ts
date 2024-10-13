@@ -6,7 +6,7 @@ import { UsersService } from '../users/user.service';
 import { UsersConfigService } from '../users/userConfig.service';
 import { CreateUserDto } from '../users/dtos/user.dto';
 import { UsersScoreService } from '../users/userScores.service';
-import { CreateUserConfigDto } from '../users/dtos/userConfig.dto';
+import { CreateUserConfigDto, UserConfigIncluded } from '../users/dtos/userConfig.dto';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
 import { MapService } from '../map/map.service';
 import { VillageService } from '../village/village.service';
@@ -68,7 +68,7 @@ export class AiHelperService {
     }
 
     //try to get user config from cache
-    let config = await this.cacheManager.get<UserConfig>(AICacheKeys.AI_USER_CONFIG);
+    let config = await this.cacheManager.get<UserConfigIncluded>(AICacheKeys.AI_USER_CONFIG);
 
     if (!config) {
       config = await this.userConfigService.findByUserId({
@@ -142,9 +142,6 @@ export class AiHelperService {
       createUserConfig
     );
 
-    //create score
-    await this.scoreService.create(userConfig.id);
-
     //add new village
     await this.addNewBlockVillage(userConfig);
 
@@ -154,7 +151,7 @@ export class AiHelperService {
   /**
    * add new village to the map
    */
-  async addNewBlockVillage(config?: UserConfig) {
+  async addNewBlockVillage(config?: UserConfigIncluded) {
     //get ai data
     if (!config) {
       config = (await this.getAiUserData()).config!;

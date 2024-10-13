@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { UserConfig } from '@prisma/client';
-import { CreateUserConfigDto, UpdateUserConfigDto } from './dtos/userConfig.dto';
+import { CreateUserConfigDto, UpdateUserConfigDto, UserConfigIncluded } from './dtos/userConfig.dto';
 
 import { ConfigService } from '@nestjs/config';
 import { IUserPayload } from 'src/shared/decorators/user-payload.decorator';
@@ -22,15 +22,36 @@ export class UsersConfigService {
   /**
    *
    */
-  async findByUserId(user: IUserPayload): Promise<UserConfig | null> {
+  async findByUserId(user: IUserPayload): Promise<UserConfigIncluded | null> {
     //cache section
-    const cache = await this.cacheManager.get<UserConfig>('uc-' + user.username);
+    const cache = await this.cacheManager.get<UserConfigIncluded>('uc-' + user.username);
     if (cache) return cache;
 
     //get user config and cache it
-    const config = await this.prisma.userConfig.findFirst({ where: { usersId: user.id } });
-    await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
-    return config;
+    const tmp = await this.prisma.userConfig.findFirst({
+      where: { usersId: user.id },
+      include: { notification: true, score: true },
+    });
+    if (tmp) {
+      const config = {
+        id: tmp.id,
+        prefix: tmp.prefix,
+        name: tmp.name,
+        image: tmp.image,
+        level: tmp.level,
+        progress: tmp.progress,
+        lang: tmp.lang,
+        color: tmp.color,
+        happiness: tmp.happiness,
+        conquered: tmp.conquered,
+        notificationCount: tmp.notification?.count || 0,
+        scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
+      };
+
+      await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
+      return config;
+    }
+    return null;
   }
 
   /**
@@ -43,21 +64,75 @@ export class UsersConfigService {
   /**
    *
    */
-  async create(user: IUserPayload, createDto: CreateUserConfigDto): Promise<UserConfig> {
-    const config = await this.prisma.userConfig.create({ data: createDto });
+  async create(user: IUserPayload, createDto: CreateUserConfigDto): Promise<UserConfigIncluded> {
+    const config = await this.prisma.$transaction(async (prisma) => {
+      // Create the user config
+      const userConfig = await prisma.userConfig.create({ data: { ...createDto } });
+
+      // Create related notification and score records
+      const notification = await prisma.userNotification.create({
+        data: {
+          count: 0,
+          usersConfigId: userConfig.id,
+        },
+      });
+
+      const score = await prisma.score.create({
+        data: {
+          rank: 100000,
+          attack: 0,
+          defense: 0,
+          count: 0,
+          usersConfigId: userConfig.id,
+        },
+      });
+
+      return {
+        id: userConfig.id,
+        prefix: userConfig.prefix,
+        name: userConfig.name,
+        image: userConfig.image,
+        level: userConfig.level,
+        progress: userConfig.progress,
+        lang: userConfig.lang,
+        color: userConfig.color,
+        happiness: userConfig.happiness,
+        conquered: userConfig.conquered,
+        notificationCount: notification.count,
+        scores: { rank: score.rank, attack: score.attack, defense: score.defense },
+      } as UserConfigIncluded;
+    });
+
+    // Cache the created user config with relations
     await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
+
     return config;
   }
 
   /**
    *
    */
-  async update(user: IUserPayload, updateDto: UpdateUserConfigDto): Promise<UserConfig> {
+  async update(user: IUserPayload, updateDto: UpdateUserConfigDto): Promise<UserConfigIncluded> {
     //update new config and add to cache
-    const newConfig = await this.prisma.userConfig.update({
+    const tmp = await this.prisma.userConfig.update({
       where: { id: user.configId, usersId: user.id },
       data: updateDto,
+      include: { notification: true, score: true },
     });
+    const newConfig = {
+      id: tmp.id,
+      prefix: tmp.prefix,
+      name: tmp.name,
+      image: tmp.image,
+      level: tmp.level,
+      progress: tmp.progress,
+      lang: tmp.lang,
+      color: tmp.color,
+      happiness: tmp.happiness,
+      conquered: tmp.conquered,
+      notificationCount: tmp.notification?.count || 0,
+      scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
+    };
     await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
 
     return newConfig;
@@ -66,18 +141,33 @@ export class UsersConfigService {
   /**
    *
    */
-  async levelProgress(user: IUserPayload, progress: number): Promise<UserConfig | null> {
+  async levelProgress(user: IUserPayload, progress: number): Promise<UserConfigIncluded | null> {
     const found = await this.findByUserId(user);
     if (!found) return null;
 
     //update new config and add to cache
-    const newConfig = await this.prisma.userConfig.update({
+    const tmp = await this.prisma.userConfig.update({
       where: { id: found.id, usersId: user.id },
       data: {
         level: found.progress + progress > 100 ? { increment: 1 } : undefined,
         progress: found.progress + (progress % 100),
       },
+      include: { notification: true, score: true },
     });
+    const newConfig = {
+      id: tmp.id,
+      prefix: tmp.prefix,
+      name: tmp.name,
+      image: tmp.image,
+      level: tmp.level,
+      progress: tmp.progress,
+      lang: tmp.lang,
+      color: tmp.color,
+      happiness: tmp.happiness,
+      conquered: tmp.conquered,
+      notificationCount: tmp.notification?.count || 0,
+      scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
+    };
     await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
 
     return newConfig;
@@ -86,15 +176,30 @@ export class UsersConfigService {
   /**
    *
    */
-  async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UserConfig | null> {
+  async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UserConfigIncluded | null> {
     const found = await this.findByUserId(user);
     if (!found) return null;
 
     //update new config and add to cache
-    const newConfig = await this.prisma.userConfig.update({
+    const tmp = await this.prisma.userConfig.update({
       where: { id: found.id, usersId: user.id },
       data: { conquered: action === 'add' ? { increment: 1 } : { decrement: 1 } },
+      include: { notification: true, score: true },
     });
+    const newConfig = {
+      id: tmp.id,
+      prefix: tmp.prefix,
+      name: tmp.name,
+      image: tmp.image,
+      level: tmp.level,
+      progress: tmp.progress,
+      lang: tmp.lang,
+      color: tmp.color,
+      happiness: tmp.happiness,
+      conquered: tmp.conquered,
+      notificationCount: tmp.notification?.count || 0,
+      scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
+    };
     await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
 
     return newConfig;
@@ -103,13 +208,33 @@ export class UsersConfigService {
   /**
    *
    */
-  async updateHappiness(user: IUserPayload, configId: number, happiness: number): Promise<UserConfig> {
-    //remove if it is stored in the cache
-    await this.cacheManager.del('uc-' + user.username);
+  async updateHappiness(user: IUserPayload, configId: number, happiness: number): Promise<UserConfigIncluded | null> {
+    const found = await this.findByUserId(user);
+    if (!found) return null;
 
-    return this.prisma.userConfig.update({
+    const tmp = await this.prisma.userConfig.update({
       where: { id: configId, usersId: user.id },
       data: { happiness: { increment: happiness } },
+      include: { notification: true, score: true },
     });
+
+    const newConfig = {
+      id: tmp.id,
+      prefix: tmp.prefix,
+      name: tmp.name,
+      image: tmp.image,
+      level: tmp.level,
+      progress: tmp.progress,
+      lang: tmp.lang,
+      color: tmp.color,
+      happiness: tmp.happiness,
+      conquered: tmp.conquered,
+      notificationCount: tmp.notification?.count || 0,
+      scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
+    };
+
+    await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
+
+    return newConfig;
   }
 }

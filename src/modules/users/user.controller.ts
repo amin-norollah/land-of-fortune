@@ -4,8 +4,12 @@ import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { UsersConfigService } from './userConfig.service';
-import { CreateInputUserConfigDto, CreateUserConfigDto, UpdateUserConfigDto } from './dtos/userConfig.dto';
-import { UserConfig } from '@prisma/client';
+import {
+  CreateInputUserConfigDto,
+  CreateUserConfigDto,
+  UpdateUserConfigDto,
+  UserConfigIncluded,
+} from './dtos/userConfig.dto';
 import { UsersScoreService } from './userScores.service';
 import { UsersService } from './user.service';
 import { UserPrefix } from 'src/shared/types/userPrefix.type';
@@ -31,7 +35,7 @@ export class UserController {
    *
    */
   @ApiOperation({
-    summary: 'Get user config and scores',
+    summary: 'Get user config, notification and scores',
   })
   @Get('config')
   async getConfig(@UserPayload() user: IUserPayload) {
@@ -46,16 +50,10 @@ export class UserController {
       throw new BadRequestException('User has no config!');
     }
 
-    let scores = await this.scoreService.findByUsersConfigId(config.id);
-    if (!scores) scores = await this.scoreService.create(config.id);
-
     return {
-      user: {
-        username: _user.username,
-        isPremium: _user.telPremium,
-      },
-      config,
-      scores,
+      username: _user.username,
+      isPremium: _user.telPremium,
+      ...config,
     };
   }
 
@@ -114,17 +112,10 @@ export class UserController {
     //get user
     const _user = await this.usersService.findById(user.id);
 
-    //get scores
-    let scores = await this.scoreService.findByUsersConfigId(config.id);
-    if (!scores) scores = await this.scoreService.create(config.id);
-
     return {
-      user: {
-        username: _user?.username || '',
-        isPremium: _user?.telPremium || '',
-      },
-      config,
-      scores,
+      username: _user?.username || '',
+      isPremium: _user?.telPremium || '',
+      ...config,
     };
   }
 
@@ -138,7 +129,7 @@ export class UserController {
   async updateUserConfig(
     @UserPayload() user: IUserPayload,
     @Body() updateUserConfigDto: UpdateUserConfigDto
-  ): Promise<UserConfig> {
+  ): Promise<UserConfigIncluded> {
     return this.userConfigService.update(user, updateUserConfigDto);
   }
 }
