@@ -24,7 +24,7 @@ export class UsersConfigService {
    */
   async findByUserId(user: IUserPayload): Promise<UserConfigIncluded | null> {
     //cache section
-    const cache = await this.cacheManager.get<UserConfigIncluded>('uc-' + user.username);
+    const cache = await this.cacheManager.get<UserConfigIncluded>('uc-' + user.id);
     if (cache) return cache;
 
     //get user config and cache it
@@ -33,22 +33,9 @@ export class UsersConfigService {
       include: { notification: true, score: true },
     });
     if (tmp) {
-      const config = {
-        id: tmp.id,
-        prefix: tmp.prefix,
-        name: tmp.name,
-        image: tmp.image,
-        level: tmp.level,
-        progress: tmp.progress,
-        lang: tmp.lang,
-        color: tmp.color,
-        happiness: tmp.happiness,
-        conquered: tmp.conquered,
-        notificationCount: tmp.notification?.count || 0,
-        scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
-      };
+      const config = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
 
-      await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
+      await this.cacheManager.set('uc-' + user.id, config, this.cacheTTL);
       return config;
     }
     return null;
@@ -87,24 +74,11 @@ export class UsersConfigService {
         },
       });
 
-      return {
-        id: userConfig.id,
-        prefix: userConfig.prefix,
-        name: userConfig.name,
-        image: userConfig.image,
-        level: userConfig.level,
-        progress: userConfig.progress,
-        lang: userConfig.lang,
-        color: userConfig.color,
-        happiness: userConfig.happiness,
-        conquered: userConfig.conquered,
-        notificationCount: notification.count,
-        scores: { rank: score.rank, attack: score.attack, defense: score.defense },
-      } as UserConfigIncluded;
+      return this.convertDbUserConfig(userConfig, score, notification);
     });
 
     // Cache the created user config with relations
-    await this.cacheManager.set('uc-' + user.username, config, this.cacheTTL);
+    await this.cacheManager.set('uc-' + user.id, config, this.cacheTTL);
 
     return config;
   }
@@ -119,21 +93,8 @@ export class UsersConfigService {
       data: updateDto,
       include: { notification: true, score: true },
     });
-    const newConfig = {
-      id: tmp.id,
-      prefix: tmp.prefix,
-      name: tmp.name,
-      image: tmp.image,
-      level: tmp.level,
-      progress: tmp.progress,
-      lang: tmp.lang,
-      color: tmp.color,
-      happiness: tmp.happiness,
-      conquered: tmp.conquered,
-      notificationCount: tmp.notification?.count || 0,
-      scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
-    };
-    await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
+    const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
+    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
 
     return newConfig;
   }
@@ -154,21 +115,8 @@ export class UsersConfigService {
       },
       include: { notification: true, score: true },
     });
-    const newConfig = {
-      id: tmp.id,
-      prefix: tmp.prefix,
-      name: tmp.name,
-      image: tmp.image,
-      level: tmp.level,
-      progress: tmp.progress,
-      lang: tmp.lang,
-      color: tmp.color,
-      happiness: tmp.happiness,
-      conquered: tmp.conquered,
-      notificationCount: tmp.notification?.count || 0,
-      scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
-    };
-    await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
+    const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
+    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
 
     return newConfig;
   }
@@ -186,21 +134,8 @@ export class UsersConfigService {
       data: { conquered: action === 'add' ? { increment: 1 } : { decrement: 1 } },
       include: { notification: true, score: true },
     });
-    const newConfig = {
-      id: tmp.id,
-      prefix: tmp.prefix,
-      name: tmp.name,
-      image: tmp.image,
-      level: tmp.level,
-      progress: tmp.progress,
-      lang: tmp.lang,
-      color: tmp.color,
-      happiness: tmp.happiness,
-      conquered: tmp.conquered,
-      notificationCount: tmp.notification?.count || 0,
-      scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
-    };
-    await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
+    const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
+    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
 
     return newConfig;
   }
@@ -218,23 +153,48 @@ export class UsersConfigService {
       include: { notification: true, score: true },
     });
 
-    const newConfig = {
-      id: tmp.id,
-      prefix: tmp.prefix,
-      name: tmp.name,
-      image: tmp.image,
-      level: tmp.level,
-      progress: tmp.progress,
-      lang: tmp.lang,
-      color: tmp.color,
-      happiness: tmp.happiness,
-      conquered: tmp.conquered,
-      notificationCount: tmp.notification?.count || 0,
-      scores: { rank: tmp.score?.rank || 0, attack: tmp.score?.attack || 0, defense: tmp.score?.defense || 0 },
-    };
+    const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
 
-    await this.cacheManager.set('uc-' + user.username, newConfig, this.cacheTTL);
+    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
 
     return newConfig;
+  }
+
+  /**
+   *
+   */
+  async manageNotification(userId: string, userConfigId: number, action: 'add' | 'clear'): Promise<void> {
+    await this.prisma.userNotification.update({
+      where: { usersConfigId: userConfigId },
+      data: { count: action === 'add' ? { increment: 1 } : 0 },
+    });
+
+    await this.cacheManager.del('uc-' + userId);
+  }
+
+  /**
+   *
+   * @param userConfig
+   * @param score
+   * @param notification
+   */
+  private convertDbUserConfig(userConfig: any, score: any, notification: any): UserConfigIncluded {
+    return {
+      id: userConfig.id,
+      prefix: userConfig.prefix,
+      name: userConfig.name,
+      image: userConfig.image,
+      level: userConfig.level,
+      progress: userConfig.progress,
+      lang: userConfig.lang,
+      color: userConfig.color,
+      happiness: userConfig.happiness,
+      conquered: userConfig.conquered,
+      notification: {
+        count: notification.count,
+        lastCheck: notification.lastCheck,
+      },
+      scores: { rank: score.rank, attack: score.attack, defense: score.defense },
+    } as UserConfigIncluded;
   }
 }

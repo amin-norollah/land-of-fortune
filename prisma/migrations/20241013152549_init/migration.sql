@@ -57,6 +57,7 @@ CREATE TABLE "UserConfig" (
 CREATE TABLE "UserNotification" (
     "id" SERIAL NOT NULL,
     "count" INTEGER NOT NULL,
+    "lastCheck" TIMESTAMP(3) NOT NULL,
     "usersConfigId" INTEGER NOT NULL,
 
     CONSTRAINT "UserNotification_pkey" PRIMARY KEY ("id")

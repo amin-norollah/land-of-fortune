@@ -69,6 +69,7 @@ model UserConfig {
 model UserNotification {
   id            Int        @id @default(autoincrement())
   count         Int
+  lastCheck     DateTime   @updatedAt
   usersConfigId Int        @unique
   userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
 

@@ -132,4 +132,15 @@ export class UserController {
   ): Promise<UserConfigIncluded> {
     return this.userConfigService.update(user, updateUserConfigDto);
   }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Reset notification count',
+  })
+  @Post('notification/reset')
+  async resetNotification(@UserPayload() user: IUserPayload): Promise<void> {
+    return this.userConfigService.manageNotification(user.id, user.configId, 'clear');
+  }
 }

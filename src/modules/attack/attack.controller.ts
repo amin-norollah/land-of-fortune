@@ -93,6 +93,9 @@ export class AttackController {
     //create attack
     const createdAttack = await this.attackService.create(user, attack, body.agents);
 
+    //send notification about attack to defender
+    await this.userConfigService.manageNotification(desUserConfig.usersId, desUserConfig.id, 'add');
+
     //get attack from db
     return this.attackService.findOne(createdAttack.id);
   }
