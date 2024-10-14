@@ -163,13 +163,14 @@ export class UsersConfigService {
   /**
    *
    */
-  async manageNotification(userId: string, userConfigId: number, action: 'add' | 'clear'): Promise<void> {
-    await this.prisma.userNotification.update({
+  async manageNotification(userId: string, userConfigId: number, action: 'add' | 'clear'): Promise<Date> {
+    const data = await this.prisma.userNotification.update({
       where: { usersConfigId: userConfigId },
       data: { count: action === 'add' ? { increment: 1 } : 0 },
     });
 
     await this.cacheManager.del('uc-' + userId);
+    return data.lastCheck;
   }
 
   /**

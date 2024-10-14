@@ -18,7 +18,7 @@ export class TelegramWebAppDataValidationPipe implements PipeTransform {
     //   : `auth_date=${value.auth_date}\nchat_instance=${value.chat_instance}\nchat_type=${value.chat_type}\nstart_param=${value.start_param}\nuser=${JSON.stringify(value.user)}`;
 
     //user has 5 mins to login successfully
-    const diffTspan = new Date().getTime() - +value.auth_date * 1000;
+    const diffTspan = new Date(Date.now()).getTime() - +value.auth_date * 1000;
     if (diffTspan > 300000 && this.configService.get<string>('NODE_ENV') === 'production') {
       throw new UnauthorizedException();
     }

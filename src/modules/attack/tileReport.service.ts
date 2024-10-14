@@ -52,7 +52,7 @@ export class TileReportService {
 
     //update the scores for both the attacker and defender
     await this.userScoreService.updateScores(attack.srcUserConfigId, { attack: report.scores.attack });
-    await this.userScoreService.updateScores(attack.desUserConfigId, { attack: report.scores.defense });
+    await this.userScoreService.updateScores(attack.desUserConfigId, { defense: report.scores.defense });
 
     if (!tiles.targetTile.extra || !tiles.targetTile.extra.conquer) {
       return null;
@@ -158,14 +158,26 @@ export class TileReportService {
     }, 0);
 
     //score
-    const result = this.generalService.mapToRange(allAttackStrength - allDefenseStrength, 0, 1, -150, 150);
+    let result = this.generalService.mapToRange(allAttackStrength - allDefenseStrength, 0, 1, -150, 150);
+    const attackScore = 2 * result - 1;
+    const defenseScore = -1 * attackScore;
     const scores: BattleScores = {
-      attack: result > 0.5 ? result : -1 * result,
-      defense: result < 0.5 ? 1 - result : -1 * result,
+      attack: attackScore,
+      defense: defenseScore,
     };
 
     //Attacker dead
     const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, attack.attackPeople!, []);
+
+    //NOTE: Exception scenario
+    const _totalAttackPeople = attack.attackPeople!.reduce((acc, person) => acc + person.num, 0);
+    const _totalDeadAttacker = deadAttacker.reduce((acc, person) => acc + person.num, 0);
+    //if attacker has no other warriors, so they must be defeated
+    if (_totalAttackPeople <= _totalDeadAttacker) {
+      result = 0;
+      scores.attack = -1;
+      scores.defense = 1;
+    }
 
     return {
       type: attack.type,

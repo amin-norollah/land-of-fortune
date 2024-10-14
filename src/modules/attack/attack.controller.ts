@@ -44,7 +44,10 @@ export class AttackController {
     type: BodyAttackDto,
   })
   @Post()
-  async createNewAttack(@UserPayload() user: IUserPayload, @Body() body: BodyAttackDto): Promise<AttackWithPeople> {
+  async createNewAttack(
+    @UserPayload() user: IUserPayload,
+    @Body() body: BodyAttackDto
+  ): Promise<AttackWithPeople | null> {
     //check if num people to attack available
     const allPeople = await this.peopleService.findAll(+body.src.villageId);
     for (const agent of body.agents) {
@@ -68,7 +71,7 @@ export class AttackController {
 
     //calculate finish time
     const timeSpan = this.attackService.calcAttackTimeSpan(body.src.address, body.des.address);
-    const finishAt = new Date(Date.now() + timeSpan * 1000);
+    const finishAt = new Date(Date.now() + timeSpan * 1000); //new Date(Date.now() + 25000); //
 
     //get src and dest user configs, and check if exist
     const srcUserConfig = await this.userConfigService.findByUserConfigId(body.src.userConfigId);
@@ -115,10 +118,10 @@ export class AttackController {
     let dest: Attacks[] = await this.attackService.findDesAttacks(user);
 
     //update previous attacks
-    const now = new Date();
+    const nowUtc = new Date(Date.now());
     let removedIds: number[] = [];
     for (const s of src) {
-      if (s.finishedAt <= now) {
+      if (new Date(s.finishedAt).getTime() <= nowUtc.getTime() + 5000) {
         const report =
           s.type === 'raiding'
             ? await this.villageReportService.reportFromAttacker(s)
@@ -143,8 +146,12 @@ export class AttackController {
 
     //destination attacks
     for (const d of dest) {
-      if (d.finishedAt <= now) {
-        const attack: AttackWithPeople = await this.attackService.findOne(+d.id);
+      if (new Date(d.finishedAt).getTime() <= nowUtc.getTime() + 5000) {
+        const attack: AttackWithPeople | null = await this.attackService.findOne(+d.id);
+        if (!attack) {
+          removedIds.push(d.id);
+          continue;
+        }
         const report =
           d.type === 'raiding'
             ? await this.villageReportService.reportFromDefender(attack)

@@ -225,7 +225,7 @@ export class PeopleService {
    * automatic unemployed people increment
    */
   async updateUnemployed(vilId: number, peopleRate: number, max: number, allPeople: People[]): Promise<People | null> {
-    const now = new Date();
+    const now = new Date(Date.now());
     const unemployedType = await this.peopleTypesService.findOne({ peopleName: 'unemployed' });
     if (!unemployedType) {
       return null;
@@ -262,7 +262,7 @@ export class PeopleService {
     vilId: number,
     requiredPeople: { peopleTypesId: number; value: number }[]
   ): Promise<boolean> {
-    // const now = new Date();
+    // const now = new Date(Date.now());
     const workerType = await this.peopleTypesService.findOne({ peopleName: 'worker' });
     if (!workerType) return false;
 
@@ -313,7 +313,7 @@ export class PeopleService {
       sub: CapturedPerson[];
     }
   ): Promise<boolean> {
-    const now = new Date();
+    const now = new Date(Date.now());
 
     //create a Map to store the updates
     const updatesMap = new Map<number, { id: number; amount: number; updatedAt: Date }>();

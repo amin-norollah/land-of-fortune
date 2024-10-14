@@ -79,9 +79,9 @@ model UserNotification {
 model Score {
   id            Int        @id @default(autoincrement())
   rank          Int
-  attack        Int        @db.SmallInt
-  defense       Int        @db.SmallInt
-  count         Int
+  attack        Float
+  defense       Float
+  count         Int        @db.SmallInt
   usersConfigId Int        @unique
   userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
 

@@ -24,8 +24,8 @@ export class AttackService {
   /**
    * find village attack
    */
-  async findOne(vilAttackId: number): Promise<any> {
-    return await this.prisma.attacks.findFirst({
+  async findOne(vilAttackId: number): Promise<AttackWithPeople | null> {
+    const attack = await this.prisma.attacks.findFirst({
       where: {
         id: vilAttackId,
       },
@@ -37,6 +37,22 @@ export class AttackService {
         },
       },
     });
+    if (attack)
+      return {
+        id: attack.id,
+        type: attack.type,
+        finishedAt: attack.finishedAt,
+        createAt: attack.createAt,
+        members: attack.members,
+        srcVillageId: attack.srcVillageId,
+        destVillageId: attack.destVillageId,
+        srcUserConfigId: attack.srcUserConfigId,
+        desUserConfigId: attack.desUserConfigId,
+        attackPeople: attack.attackPeople,
+        srcAddress: JSON.parse(attack.srcAddress),
+        desAddress: JSON.parse(attack.desAddress),
+      } as AttackWithPeople;
+    else return null;
   }
 
   /**

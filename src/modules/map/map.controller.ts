@@ -212,7 +212,7 @@ export class MapController {
       await this.coinService.updateAmount(user.configId, 'sub', mapBenefits.price);
 
       //develop the tile for user
-      const threeHoursLater = new Date();
+      const threeHoursLater = new Date(Date.now());
       //add 3 hours (fix to 3 hours)
       // threeHoursLater.setSeconds(threeHoursLater.getHours() + mapBenefits.time);
       threeHoursLater.setMinutes(threeHoursLater.getMinutes() + 1);

@@ -68,7 +68,7 @@ export class CoinService {
       amount: 1000,
       rate: 50,
       extra: 0,
-      updatedAt: new Date(),
+      updatedAt: new Date(Date.now()),
       usersConfigId: usersConfigId,
     };
     return this.prisma.coin.create({
@@ -80,7 +80,7 @@ export class CoinService {
    *
    */
   async updateRates(usersConfigId: number, giftRate: number): Promise<Coin | null> {
-    const now = new Date();
+    const now = new Date(Date.now());
 
     const coin = await this.findOneOrCreate(usersConfigId);
     if (!coin) return null;
@@ -102,7 +102,7 @@ export class CoinService {
    *
    */
   async claimCoins(usersConfigId: number): Promise<{ coin: Coin | null; reward: number }> {
-    const now = new Date();
+    const now = new Date(Date.now());
 
     const coin = await this.findOneOrCreate(usersConfigId);
     if (!coin) return { coin: null, reward: 0 };

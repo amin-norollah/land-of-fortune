@@ -26,7 +26,7 @@ sudo ln -s /etc/nginx/sites-available/app.fortunehunters.org /etc/nginx/sites-en
 sudo nginx -t
 sudo systemctl reload nginx
 
-## DB
+##NOTE: DB
 # connect to db (pass: REDACTED_DB_PASSWORD)
 psql -h postgresql -p 5432 -U REDACTED_DB_USER -d lof_main
 #db list

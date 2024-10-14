@@ -62,7 +62,7 @@ export class MapService {
         // maximum -400,-400 to 400,400 tiles
         // with maximum 640,000 user in one map
         // and 23,040,000 tiles per map
-        createdAt: new Date(),
+        createdAt: new Date(Date.now()),
       },
     });
 

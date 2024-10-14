@@ -1347,7 +1347,7 @@ async function main() {
         nextCoordinate: '0,1',
         radius: 1,
         maxRadius: 400,
-        createdAt: new Date(),
+        createdAt: new Date(Date.now()),
       },
     ],
   });

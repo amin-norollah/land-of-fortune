@@ -140,7 +140,7 @@ export class UserController {
     summary: 'Reset notification count',
   })
   @Post('notification/reset')
-  async resetNotification(@UserPayload() user: IUserPayload): Promise<void> {
+  async resetNotification(@UserPayload() user: IUserPayload): Promise<Date> {
     return this.userConfigService.manageNotification(user.id, user.configId, 'clear');
   }
 }

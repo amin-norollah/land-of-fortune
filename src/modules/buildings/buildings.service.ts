@@ -90,7 +90,7 @@ export class BuildingsService {
    * add update with update cache
    */
   async applyNewUpdate(vilId: number, buildingId: number, time: number): Promise<BuildingUpdate> {
-    const now = new Date();
+    const now = new Date(Date.now());
     const update = await this.prisma.buildingUpdate.create({
       data: {
         finishAt: new Date(now.getTime() + time * 1000),

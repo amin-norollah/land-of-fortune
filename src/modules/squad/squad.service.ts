@@ -402,7 +402,7 @@ export class SquadService {
    */
   @Cron('0 0 * * *') //runs at 00:00 every day
   async periodicJob_deleteOldSquadData() {
-    const dateLimit = new Date();
+    const dateLimit = new Date(Date.now());
     dateLimit.setDate(dateLimit.getDate() - 7);
 
     await this.prisma.chatMessage.deleteMany({

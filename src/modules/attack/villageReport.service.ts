@@ -62,7 +62,7 @@ export class VillageReportService {
 
     //update the scores for both the attacker and defender
     await this.userScoreService.updateScores(vilAttack.srcUserConfigId, { attack: report.scores.attack });
-    await this.userScoreService.updateScores(vilAttack.desUserConfigId, { attack: report.scores.defense });
+    await this.userScoreService.updateScores(vilAttack.desUserConfigId, { defense: report.scores.defense });
 
     //reduce the defender's options
     await this.claimDefender(vilAttack.desUserConfigId, report, desVillage);
@@ -106,7 +106,7 @@ export class VillageReportService {
 
     //update the scores for both the attacker and defender
     await this.userScoreService.updateScores(vilAttack.srcUserConfigId, { attack: report.scores.attack });
-    await this.userScoreService.updateScores(vilAttack.desUserConfigId, { attack: report.scores.defense });
+    await this.userScoreService.updateScores(vilAttack.desUserConfigId, { defense: report.scores.defense });
 
     //reduce the defender's options
     await this.claimDefender(vilAttack.desUserConfigId, report, desVillage);
@@ -245,16 +245,18 @@ export class VillageReportService {
     }, 0);
 
     //score
-    const result = this.generalService.mapToRange(allAttackStrength - allDefenseStrength, 0, 1, -150, 150);
+    let result = this.generalService.mapToRange(allAttackStrength - allDefenseStrength, 0, 1, -150, 150);
+    const attackScore = 2 * result - 1;
+    const defenseScore = -1 * attackScore;
     const scores: BattleScores = {
-      attack: result > 0.5 ? result : -1 * result,
-      defense: result < 0.5 ? 1 - result : -1 * result,
+      attack: attackScore,
+      defense: defenseScore,
     };
 
     //captives
     const captivesDefender: CapturedPerson[] = this.battleReportService.calcCaptivesDefender(
       result,
-      desVil.people,
+      attack.attackPeople!,
       desVil.traps
     );
     const captivesAttacker: CapturedPerson[] = this.battleReportService.calcCaptivesAttacker(
@@ -274,6 +276,17 @@ export class VillageReportService {
       desVil.people,
       captivesAttacker
     );
+
+    //NOTE: Exception scenario
+    const _totalAttackPeople = attack.attackPeople!.reduce((acc, person) => acc + person.num, 0);
+    const _totalDeadAttacker = deadAttacker.reduce((acc, person) => acc + person.num, 0);
+    const _totalCaptivesDefender = captivesDefender.reduce((acc, person) => acc + person.num, 0);
+    //if attacker has no other warriors, so they must be defeated
+    if (_totalAttackPeople <= _totalDeadAttacker + _totalCaptivesDefender) {
+      result = 0;
+      scores.attack = -1;
+      scores.defense = 1;
+    }
 
     //loots
     const lootsAttacker: LootItem[] = this.battleReportService.calcLoots(result, desRes);

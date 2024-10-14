@@ -461,7 +461,7 @@ export class ResourceService {
    */
   private calculateNewAmount(res: ResourceWithConsumption, loot?: { action: 'add' | 'sub'; amount: number }): number {
     let newAmount: number = 0;
-    const now = new Date();
+    const now = new Date(Date.now());
 
     if (res.amount > res.maximum) {
       newAmount = res.maximum;

@@ -111,11 +111,11 @@ export class PeopleQueueService {
     if (valueToAdd > 0) {
       await this.prisma.people.update({
         where: { id: personId },
-        data: { amount: { increment: valueToAdd }, updatedAt: new Date() },
+        data: { amount: { increment: valueToAdd }, updatedAt: new Date(Date.now()) },
       });
       await this.prisma.people.update({
         where: { id: workerId },
-        data: { amount: { decrement: valueToAdd }, updatedAt: new Date() },
+        data: { amount: { decrement: valueToAdd }, updatedAt: new Date(Date.now()) },
       });
     }
 

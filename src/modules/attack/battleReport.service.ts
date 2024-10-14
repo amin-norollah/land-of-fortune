@@ -209,20 +209,20 @@ export class BattleReportService {
   /**
    *
    */
-  calcCaptivesDefender(result: number, people: People[], traps: number): CapturedPerson[] {
+  calcCaptivesDefender(result: number, people: AttackPeopleWithPeople[], traps: number): CapturedPerson[] {
     const margin = 0.5;
     const percent = result < margin ? 1 - result : 0;
 
     let count = 0;
     if (percent > 0 && traps > 0)
       return people
-        .sort((x, y) => y.peopleTypesId - x.peopleTypesId)
+        .sort((x, y) => y.people.peopleTypesId - x.people.peopleTypesId)
         .map((person) => {
-          const prisoners = Math.max(Math.min(person.amount, (traps - count) * percent), 0);
+          const prisoners = Math.max(Math.min(person.num, (traps - count) * percent), 0);
           count += prisoners;
           return {
             num: prisoners,
-            peopleTypeId: person.peopleTypesId,
+            peopleTypeId: person.people.peopleTypesId,
           };
         })
         .filter((x) => x.num > 0);
