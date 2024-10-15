@@ -288,7 +288,7 @@ export class VillageController {
       defense: 0,
       traps: 0,
       peopleRate: 2,
-      maxPeople: 25,
+      maxPeople: 50,
       usersConfigId: user.configId,
     };
     const village = await this.vilService.create(user.configId, createVillageDto);

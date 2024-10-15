@@ -197,7 +197,7 @@ export class BuildingsController {
     const coinGiftRate = gifts.find((x) => x.type === 'coin')?.value;
 
     if (coinGiftRate) {
-      await this.coinService.updateRates(user.configId, this.getReqValue(coinGiftRate, building.level));
+      await this.coinService.updateRates(user.configId, this.getReqValue(coinGiftRate, building.level + 1));
     }
 
     //resources and max resources
@@ -238,21 +238,21 @@ export class BuildingsController {
     const defenseExtraRate = gifts.find((x) => x.type === 'defense')?.value;
     if (defenseExtraRate)
       await this.villageService.updateOne(user.configId, vilId, {
-        defense: this.getReqValue(defenseExtraRate, building.level),
+        defense: this.getReqValue(defenseExtraRate, building.level + 1),
       });
 
     //village traps
     const trapsExtraRate = gifts.find((x) => x.type === 'traps')?.value;
     if (trapsExtraRate)
       await this.villageService.updateOne(user.configId, vilId, {
-        traps: this.getReqValue(trapsExtraRate, building.level),
+        traps: this.getReqValue(trapsExtraRate, building.level + 1),
       });
 
     //village max people
     const maxPeopleExtraRate = gifts.find((x) => x.type === 'maxPeople')?.value;
     if (maxPeopleExtraRate)
       await this.villageService.updateOne(user.configId, vilId, {
-        maxPeople: this.getReqValue(maxPeopleExtraRate, building.level),
+        maxPeople: this.getReqValue(maxPeopleExtraRate, building.level + 1),
       });
 
     //user level progress in userConfig

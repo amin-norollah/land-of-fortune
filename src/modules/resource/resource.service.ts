@@ -156,25 +156,33 @@ export class ResourceService {
     usersConfigId: number,
     updateValues: { typeId: number; rate: number; max: number }[]
   ): Promise<void> {
-    let isModified = false;
     const resources = await this.findAll(usersConfigId);
+    let isModified = false;
+
+    const updateResource = async (
+      resource: ResourceWithConsumption,
+      value: { typeId: number; rate: number; max: number }
+    ) => {
+      resource.rate += value.rate;
+      resource.maximum += value.max;
+      isModified = true;
+
+      await this.prisma.resource.update({
+        where: { id: resource.id },
+        data: {
+          rate: value.rate ? { increment: value.rate } : undefined,
+          maximum: value.max ? { increment: value.max } : undefined,
+        },
+      });
+    };
 
     await Promise.all(
       updateValues.map(async (value) => {
-        //only perform the update if rate or max has valid data
         if (value.rate > 0 || value.max > 0) {
-          const index = resources.data.findIndex((x) => x.resourceTypesId === value.typeId);
-          resources[index].rate += value.rate;
-          resources[index].max += value.rate;
-          isModified = true;
-
-          await this.prisma.resource.update({
-            where: { id: resources[index].id },
-            data: {
-              rate: value.rate ? { increment: value.rate } : undefined,
-              maximum: value.max ? { increment: value.max } : undefined,
-            },
-          });
+          const resource = resources.data.find((x) => x.resourceTypesId === value.typeId);
+          if (resource) {
+            await updateResource(resource, value);
+          }
         }
       })
     );
