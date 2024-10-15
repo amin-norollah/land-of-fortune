@@ -114,11 +114,20 @@ async function main() {
       ////////////////////////////////
       //social media
       {
+        image: 'youtube',
+        code: 'social_media.youtube',
+        check: true,
+        reward: 1000,
+        link: 'https://www.youtube.com/@Fortunehunters-official',
+        condition: '{"youtube":true}',
+        command: 'social_media',
+      },
+      {
         image: 'x',
         code: 'social_media.x',
         check: true,
         reward: 1000,
-        link: 'https://example.com/collect-wood',
+        link: 'https://x.com/fortunehunterss',
         condition: '{"x":true}',
         command: 'social_media',
       },
@@ -127,7 +136,7 @@ async function main() {
         code: 'social_media.telegram',
         check: true,
         reward: 1000,
-        link: 'https://example.com/collect-wood',
+        link: 'https://t.me/fortune_hunters_official',
         condition: '{"telegram":true}',
         command: 'social_media',
       },

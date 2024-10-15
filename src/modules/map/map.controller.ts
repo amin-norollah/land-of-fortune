@@ -214,8 +214,8 @@ export class MapController {
       //develop the tile for user
       const threeHoursLater = new Date(Date.now());
       //add 3 hours (fix to 3 hours)
-      // threeHoursLater.setSeconds(threeHoursLater.getHours() + mapBenefits.time);
-      threeHoursLater.setMinutes(threeHoursLater.getMinutes() + 1);
+      threeHoursLater.setSeconds(threeHoursLater.getSeconds() + mapBenefits.time);
+      // threeHoursLater.setMinutes(threeHoursLater.getMinutes() + 1);
       const queue = await this.mapTileQueueService.create(user.configId, {
         mapId: address.mapId,
         coordinate: address.blockCo,
@@ -285,7 +285,7 @@ export class MapController {
     const now = Date.now() + 30000; //add 30 seconds to handle upgrades that are almost finished and prevent new API call
     for (const queue of queues) {
       //if time to upgrade arrives
-      if (queue.finishAt.getTime() <= now) {
+      if (new Date(queue.finishAt).getTime() <= now) {
         //apply tile upgrade
         const block = (await this.mapBlockService.getBlock(
           queue.mapId,

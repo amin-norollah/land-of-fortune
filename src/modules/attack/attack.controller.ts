@@ -118,10 +118,10 @@ export class AttackController {
     let dest: Attacks[] = await this.attackService.findDesAttacks(user);
 
     //update previous attacks
-    const nowUtc = new Date(Date.now());
+    const nowUtc = Date.now() + 5000; //add 5 seconds to handle attack that are almost
     let removedIds: number[] = [];
     for (const s of src) {
-      if (new Date(s.finishedAt).getTime() <= nowUtc.getTime() + 5000) {
+      if (new Date(s.finishedAt).getTime() <= nowUtc) {
         const report =
           s.type === 'raiding'
             ? await this.villageReportService.reportFromAttacker(s)
@@ -146,7 +146,7 @@ export class AttackController {
 
     //destination attacks
     for (const d of dest) {
-      if (new Date(d.finishedAt).getTime() <= nowUtc.getTime() + 5000) {
+      if (new Date(d.finishedAt).getTime() <= nowUtc) {
         const attack: AttackWithPeople | null = await this.attackService.findOne(+d.id);
         if (!attack) {
           removedIds.push(d.id);
