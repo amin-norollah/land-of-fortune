@@ -97,7 +97,7 @@ model Friend {
   usersConfigId Int        @unique
   userConfig    UserConfig @relation("userConfigFriends", fields: [usersConfigId], references: [id])
 
-  refUsersConfigId Int        @unique
+  refUsersConfigId Int
   refUsersConfig   UserConfig @relation("refUserConfigFriends", fields: [refUsersConfigId], references: [id])
 
   @@index([usersConfigId])

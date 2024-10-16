@@ -27,11 +27,13 @@ import { VillageNameService } from './villageName.service';
 import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
 import { AiHelperService } from '../AI/aiHelper.service';
 import { AttackService } from '../attack/attack.service';
+import { ColorService } from 'src/shared/services/color.service';
 
 @Module({
   controllers: [VillageController],
   providers: [
     GeneralService,
+    ColorService,
     BattleReportService,
     VillageService,
     VillageNameService,

@@ -52,11 +52,11 @@ export class MapService {
    */
   async initialMap(title: string) {
     //create map
-    const map = await this.prisma.maps.create({
+    await this.prisma.maps.create({
       data: {
         title,
         active: true,
-        nextCoordinate: '0,1',
+        nextCoordinate: '0,0',
         radius: 1,
         maxRadius: 400,
         // maximum -400,-400 to 400,400 tiles
@@ -65,11 +65,6 @@ export class MapService {
         createdAt: new Date(Date.now()),
       },
     });
-
-    //create first block
-    const blocks = await this.mapBlocksService.createNewBlock(map.id, new MapCoordinate('0,0'));
-
-    return blocks;
   }
 
   /**
@@ -141,6 +136,10 @@ export class MapService {
     //east
     else if (co.x === map.radius && co.y !== map.radius) {
       nextCoordinate = `${co.x},${co.y + 1}`;
+    }
+    //initial steps
+    else if (co.x === 0 && co.y === 0) {
+      nextCoordinate = '0,1';
     }
 
     //add to db

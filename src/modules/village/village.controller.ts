@@ -29,6 +29,8 @@ import { VillageNameService } from './villageName.service';
 import { AiHelperService } from '../AI/aiHelper.service';
 import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
+import { ColorService } from 'src/shared/services/color.service';
+import { MapCoordinate } from 'test';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -37,6 +39,7 @@ import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
 @ApiBearerAuth()
 export class VillageController {
   constructor(
+    private readonly colorService: ColorService,
     private readonly userConfigService: UsersConfigService,
     private readonly vilService: VillageService,
     private readonly peopleService: PeopleService,
@@ -114,6 +117,13 @@ export class VillageController {
           throw new BadRequestException('No active map found(2)!');
         }
       }
+
+      //change the user config color to make sure there is
+      //no conflict between users in map.
+      userConfig.color = await this.colorService.generateColorHexBasedOnMapLocation(
+        new MapCoordinate(activeMap.nextCoordinate)
+      );
+      await this.userConfigService.update(user, { color: userConfig.color });
 
       //create new village with people and buildings
       //get the default tileId for capital village between

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { MapCoordinate } from 'test';
 
 @Injectable()
 export class ColorService {
@@ -7,9 +8,23 @@ export class ColorService {
   generateRandomColorHex(): string {
     const randomHue = Math.floor(Math.random() * 360); //random hue between 0 and 360 degree
     const saturation = 100;
-    const brightness = Math.ceil(Math.random() * 40 + 30); // between 30 to 70
+    const brightness = Math.ceil(Math.random() * 30 + 20); // between 30 to 50
 
     return this.hslToHex(randomHue, saturation, brightness);
+  }
+
+  generateColorHexBasedOnMapLocation(coordinate: MapCoordinate): string {
+    //generate a consistent hue based on the coordinate
+    let hue =
+      Math.abs(coordinate.x * Math.ceil(Math.random() * 50 + 47) + coordinate.y * Math.ceil(Math.random() * 30 + 33)) %
+      360;
+    if (hue > 60 && hue < 90) {
+      hue += 30; //remove green colors
+    }
+    const saturation = 100;
+    const brightness = 30;
+
+    return this.hslToHex(hue, saturation, brightness);
   }
 
   private hslToHex(hue: number, saturation: number, lightness: number) {

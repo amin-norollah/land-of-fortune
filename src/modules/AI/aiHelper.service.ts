@@ -20,6 +20,7 @@ import { PeopleService } from '../people/people.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { MapCoordinate } from '../map/models/map.model';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
+import { VillageNameService } from '../village/villageName.service';
 
 export enum AICacheKeys {
   AI_USER = 'AI_USER',
@@ -46,7 +47,8 @@ export class AiHelperService {
     private readonly peopleService: PeopleService,
     private readonly peopleTypesService: PeopleTypesService,
     private readonly mapBlockService: MapBlocksService,
-    private readonly attackService: AttackService
+    private readonly attackService: AttackService,
+    private readonly vilNameService: VillageNameService
   ) {
     this.cacheTTL = +(this.configService.get<string>('AI_CACHE_TTL') ?? 30000);
   }
@@ -164,7 +166,7 @@ export class AiHelperService {
     }
 
     const createVillageDto: CreateVillageDto = {
-      title: 'SilverMoon',
+      title: await this.vilNameService.getRandomName(),
       mapId: map.id,
       coordinate: map.nextCoordinate,
       tileId: 15,

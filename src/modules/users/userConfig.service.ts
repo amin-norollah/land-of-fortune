@@ -25,6 +25,7 @@ export class UsersConfigService {
   async findByUserId(user: IUserPayload): Promise<UserConfigIncluded | null> {
     //cache section
     const cache = await this.cacheManager.get<UserConfigIncluded>('uc-' + user.id);
+
     if (cache) return cache;
 
     //get user config and cache it

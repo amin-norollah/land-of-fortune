@@ -87,12 +87,8 @@ export class AuthController {
         lang: 'en', //not used
       });
 
-      if (!userConfig) {
-        throw new BadRequestException('User has no config!');
-      }
-
       //generate access token
-      accessToken = await this.authService.generateJwtToken(user, userConfig);
+      accessToken = await this.authService.generateJwtToken(user, userConfig || undefined);
 
       //generate refresh token
       //if refreshToken exist

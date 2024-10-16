@@ -1353,7 +1353,7 @@ async function main() {
       {
         title: 'Map 1',
         active: true,
-        nextCoordinate: '0,1',
+        nextCoordinate: '0,0',
         radius: 1,
         maxRadius: 400,
         createdAt: new Date(Date.now()),

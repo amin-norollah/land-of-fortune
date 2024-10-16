@@ -35,7 +35,7 @@ export class TelegramWebAppDataValidationPipe implements PipeTransform {
     const calculatedHash = createHmac('sha256', secret_key).update(data_check_string).digest('hex');
 
     //send back result of validation
-
+    // console.log(calculatedHash);
     if (calculatedHash === value.hash) return value;
     else {
       throw new UnauthorizedException();

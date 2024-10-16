@@ -20,6 +20,7 @@ import { FriendsService } from '../friends/friends.service';
 import { PeopleQueueService } from '../people/peopleQueue.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
+import { VillageNameService } from '../village/villageName.service';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
@@ -44,6 +45,7 @@ import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.ser
     MapBlocksService,
     MapProtobufService,
     AttackService,
+    VillageNameService,
   ],
 })
 export class AiModule {}

@@ -243,8 +243,8 @@ export class MapNeighborsService {
         { block: blockCo, tileId: tileId - 7 },
         { block: blockCo, tileId: tileId - 6 },
         { block: blockCo, tileId: tileId + 1 },
-        { block: `${coordinate.x},${coordinate.y - 1}`, tileId: tileId - 30 },
-        { block: `${coordinate.x},${coordinate.y - 1}`, tileId: tileId - 29 },
+        { block: `${coordinate.x},${coordinate.y + 1}`, tileId: tileId - 30 },
+        { block: `${coordinate.x},${coordinate.y + 1}`, tileId: tileId - 29 },
       ];
     }
 
