@@ -24,13 +24,12 @@ import { BuildingTypesService } from '../buildings/buildingTypes.service';
 import { UsersConfigService } from '../users/userConfig.service';
 import { MapBlocksService } from '../map/mapBlocks.service';
 import { MapTiles } from '../map/models/mapTileData.model';
-import { MapBlocksWithDecodedTiles } from '../map/models/map.model';
+import { MapBlocksWithDecodedTiles, MapCoordinate } from '../map/models/map.model';
 import { VillageNameService } from './villageName.service';
 import { AiHelperService } from '../AI/aiHelper.service';
 import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
 import { ColorService } from 'src/shared/services/color.service';
-import { MapCoordinate } from 'test';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -120,7 +119,7 @@ export class VillageController {
 
       //change the user config color to make sure there is
       //no conflict between users in map.
-      userConfig.color = await this.colorService.generateColorHexBasedOnMapLocation(
+      userConfig.color = this.colorService.generateColorHexBasedOnMapLocation(
         new MapCoordinate(activeMap.nextCoordinate)
       );
       await this.userConfigService.update(user, { color: userConfig.color });
