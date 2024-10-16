@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { MapCoordinate } from 'test';
+import { MapCoordinate } from 'src/modules/map/models/map.model';
 
 @Injectable()
 export class ColorService {

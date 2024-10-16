@@ -65,10 +65,6 @@ export class MapController {
     //find all blocks
     const blocks: MapBlocksWithEncodedTiles[] = await this.mapBlockService.getBlocks(+body.mapId, body.coordinates);
 
-    // const data = await this.mapBlockService.getBlock(+body.mapId, '0,1', 'decoded');
-    // console.log(data.tiles);
-    // console.log(blocks.map((x) => x.tiles));
-
     return this.mapBlockService.compressed(blocks);
   }
 
