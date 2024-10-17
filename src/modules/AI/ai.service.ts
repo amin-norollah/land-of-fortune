@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 // import { Cron, CronExpression, Interval, Timeout } from '@nestjs/schedule';
 import { AiHelperService } from './aiHelper.service';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { timer, switchMap, retry } from 'rxjs';
 
 @Injectable()
 export class AiService {
+  private readonly logger = new Logger('AiService');
   constructor(private helperService: AiHelperService) {}
   // * * * * * *
   // | | | | | |
@@ -14,18 +17,28 @@ export class AiService {
   // | minutes
   // seconds (optional)
   // @Cron('45 * * * * *') // Runs every minute at 45 seconds
-  // @Cron(CronExpression.EVERY_30_SECONDS)
-  // handleCron() {
-  //   console.log('Cron job executed at 45 seconds past the minute');
-  // }
 
-  // @Interval(10000) // Runs every 10 seconds
-  // handleInterval() {
-  //   console.log('Interval task executed every 10 seconds');
-  // }
+  @Cron(CronExpression.EVERY_DAY_AT_6AM)
+  handleCron() {
+    const randomSecDelay = Math.floor(Math.random() * 7200); //add up to 2 hours delay
 
-  // @Timeout(5000) // Runs once after 5 seconds
-  // handleTimeout() {
-  //   console.log('Timeout task executed after 5 seconds');
-  // }
+    this.logger.log(`AI Attack Service will start in ${randomSecDelay / 60} minutes`);
+
+    //run our attack task
+    //TODO: no persistence, limited scalability
+    timer(randomSecDelay * 1000)
+      .pipe(
+        switchMap(async () => {
+          this.logger.log('AI Attack Service Started');
+          await this.helperService.processAttacks();
+          this.logger.log('AI Attack Service Finished');
+        }),
+        retry(3)
+      )
+      .subscribe({
+        error: (err) => {
+          this.logger.error('Error in processing attack:', err);
+        },
+      });
+  }
 }

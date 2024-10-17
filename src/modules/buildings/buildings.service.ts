@@ -73,8 +73,9 @@ export class BuildingsService {
    */
   async createBuildings(vilId: number, buildingType: BuildingTypes[]): Promise<BuildingsWithUpdateRequests[]> {
     const dto = buildingType.map((x) => {
+      const level = x.name === 'palace' ? 1 : 0;
       return {
-        level: 0,
+        level: level,
         buildingTypeId: x.id,
         villageId: vilId,
       };

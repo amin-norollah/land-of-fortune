@@ -16,7 +16,8 @@ export class ColorService {
   generateColorHexBasedOnMapLocation(coordinate: MapCoordinate): string {
     //generate a consistent hue based on the coordinate
     let hue =
-      Math.abs(coordinate.x * Math.ceil(Math.random() * 50 + 47) + coordinate.y * Math.ceil(Math.random() * 30 + 33)) %
+      (Math.abs(coordinate.x) * Math.ceil(Math.random() * 50 + 47) +
+        Math.abs(coordinate.y) * Math.ceil(Math.random() * 30 + 33)) %
       360;
     if (hue > 60 && hue < 90) {
       hue += 30; //remove green colors

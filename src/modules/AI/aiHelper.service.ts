@@ -11,9 +11,8 @@ import { UserPrefix } from 'src/shared/types/userPrefix.type';
 import { MapService } from '../map/map.service';
 import { VillageService } from '../village/village.service';
 import { CreateVillageDto, VillageWithPeople } from '../village/dtos/village.dto';
-import { Score, User, UserConfig } from '@prisma/client';
+import { Score, User, Villages } from '@prisma/client';
 import { MapBlocksService } from '../map/mapBlocks.service';
-import { IMapAddress } from '../map/models/mapAddress.model';
 import { BodyAttackPeopleDto, CreateAttackDto } from '../attack/models/attack.dto';
 import { AttackService } from '../attack/attack.service';
 import { PeopleService } from '../people/people.service';
@@ -27,6 +26,13 @@ export enum AICacheKeys {
   AI_USER_CONFIG = 'AI_USER_CONFIG',
   AI_SCORE = 'AI_SCORE',
   AI_VILLAGES = 'AI_VILLAGES',
+}
+
+export interface IAiInfo {
+  user: User;
+  config: UserConfigIncluded | null;
+  score: Score | null;
+  villages: VillageWithPeople[];
 }
 
 @Injectable()
@@ -56,7 +62,7 @@ export class AiHelperService {
   /**
    * get all related data and cache them
    */
-  async getAiUserData() {
+  async getAiUserData(): Promise<IAiInfo> {
     //try to get user data from cache
     let user = await this.cacheManager.get<User>(AICacheKeys.AI_USER);
 
@@ -239,57 +245,87 @@ export class AiHelperService {
   /**
    *
    */
-  async attack(
-    mapId: number,
-    powerRange: 'low' | 'medium' | 'high',
-    srcUserConfig: UserConfig,
-    des: { villageId: number; address: IMapAddress; userConfigId: number },
-    villages: VillageWithPeople[]
-  ) {
-    //find ai village
-    const srcVilBlock = this.calculateNearestAIBlock(des.address.blockCo);
-    const srcVil = villages.find((x) => x.coordinate === srcVilBlock);
+  async processAttacks() {
+    let lastId = 0; //start with the first record
+    let batch: Villages[] = [];
+    const batchSize = 100;
 
+    //get ai information
+    const info = await this.getAiUserData();
+    if (info.villages.length === 0) {
+      return;
+    }
+
+    do {
+      //fetch the next batch of villages using a cursor
+      batch = await this.prisma.villages.findMany({
+        where: {
+          id: {
+            gt: lastId,
+          },
+        },
+        take: batchSize,
+        orderBy: {
+          id: 'asc',
+        },
+      });
+
+      //process each village in the batch
+      for (const village of batch) {
+        await this.attack(info, village, 'low');
+        lastId = village.id;
+      }
+    } while (batch.length > 0);
+  }
+
+  /**
+   *
+   */
+  private async attack(aiInfo: IAiInfo, desVillage: Villages, powerRange: 'low' | 'medium' | 'high') {
+    //find ai village
+    const srcVilBlock = this.calculateNearestAIBlock(desVillage.coordinate);
+    const srcVil = aiInfo.villages.find((x) => x.coordinate === srcVilBlock);
     //return if there is no ai found there
     if (!srcVil) return;
+
+    //get destination user config
+    const desUserConfig = await this.userConfigService.findByUserConfigId(desVillage.usersConfigId);
+    if (!desUserConfig) return;
 
     //TODO: return if village is not ready to attack
     // if (srcVil.level < 2) return;
 
     //calculate army to attack
-    const agents: BodyAttackPeopleDto[] = this.generatePeopleToAttack(srcVil);
+    const agents: BodyAttackPeopleDto[] = this.generatePeopleToAttack(srcVil, powerRange);
 
     //calculate finish time
     const timeSpan = this.attackService.calcAttackTimeSpan(
       { mapId: srcVil.mapId, blockCo: srcVil.coordinate, tileId: srcVil.tileId },
-      des.address
+      {
+        mapId: desVillage.mapId,
+        blockCo: desVillage.coordinate,
+        tileId: desVillage.tileId,
+      }
     );
-    //to make the exact attack time variable
+    //to make the attack time random
     const reductionTime = Math.floor((Math.random() * timeSpan) / 50);
     const finishAt = new Date(Date.now() + (timeSpan - reductionTime) * 1000);
 
     //create attack
-    const desUserConfig = await this.userConfigService.findByUserConfigId(des.userConfigId);
-
-    //guard
-    if (!desUserConfig) {
-      return;
-    }
-
     const attack: CreateAttackDto = {
       finishedAt: finishAt,
       type: 'raiding',
       members: `${this.firstName},${desUserConfig.name}`,
       srcVillageId: srcVil.id,
-      destVillageId: des.villageId,
-      srcUserConfigId: srcUserConfig.id,
+      destVillageId: desVillage.id,
+      srcUserConfigId: aiInfo.config!.id,
       desUserConfigId: desUserConfig.id,
-      srcAddress: {
-        mapId: mapId,
-        blockCo: des.address.blockCo,
-        tileId: des.address.tileId,
+      srcAddress: { mapId: srcVil.mapId, blockCo: srcVil.coordinate, tileId: srcVil.tileId },
+      desAddress: {
+        mapId: desVillage.mapId,
+        blockCo: desVillage.coordinate,
+        tileId: desVillage.tileId,
       },
-      desAddress: des.address,
     };
 
     //create attack
@@ -303,14 +339,28 @@ export class AiHelperService {
       attack,
       agents
     );
+
+    //send notification about attack to defender
+    await this.userConfigService.manageNotification(desUserConfig.usersId, desUserConfig.id, 'add');
   }
 
   /**
    *
    */
-  private generatePeopleToAttack(vil: VillageWithPeople): BodyAttackPeopleDto[] {
+  private generatePeopleToAttack(vil: VillageWithPeople, powerRange: 'low' | 'medium' | 'high'): BodyAttackPeopleDto[] {
     return vil.people.map((person) => {
-      const rnd = Math.ceil(Math.random() * 10) + 5;
+      let rnd = 0;
+      switch (powerRange) {
+        case 'low':
+          rnd = Math.ceil(Math.random() * 5) + 3;
+          break;
+        case 'medium':
+          rnd = Math.ceil(Math.random() * 10) + 5;
+          break;
+        case 'high':
+          rnd = Math.ceil(Math.random() * 20) + 10;
+          break;
+      }
       return {
         num: rnd * (vil.level - 1) + rnd,
         peopleId: person.id,
