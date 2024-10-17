@@ -125,8 +125,8 @@ export class VillageController {
       await this.userConfigService.update(user, { color: userConfig.color });
 
       //create new village with people and buildings
-      //get the default tileId for capital village between
-      const avaTileIds = [9, 14, 15, 21];
+      //the default tileId must not in the border of the map block
+      const avaTileIds = [7, 8, 9, 10, 14, 15, 16, 19, 20, 21, 22, 25, 26, 27, 28];
       const tileId = avaTileIds[Math.floor(Math.random() * avaTileIds.length)];
       const capital = true;
       const name = await this.vilNameService.getRandomName();

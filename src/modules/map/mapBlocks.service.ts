@@ -29,7 +29,6 @@ export class MapBlocksService {
     {
       type: 'forest',
       codes: [
-        MapTileCode.FOREST1,
         MapTileCode.FOREST2,
         MapTileCode.FOREST3,
         MapTileCode.FOREST4,
@@ -37,18 +36,24 @@ export class MapBlocksService {
         MapTileCode.FOREST6,
         MapTileCode.FOREST7,
         MapTileCode.FOREST8,
-        MapTileCode.FOREST9,
-        MapTileCode.FOREST10,
-        MapTileCode.FOREST11,
         MapTileCode.FOREST12,
         MapTileCode.FOREST13,
         MapTileCode.FOREST14,
-        MapTileCode.FOREST15,
-        MapTileCode.FOREST16,
         MapTileCode.FOREST17,
         MapTileCode.FOREST18,
         MapTileCode.FOREST19,
         MapTileCode.FOREST20,
+      ],
+    },
+    {
+      type: 'forest-lake',
+      codes: [
+        MapTileCode.FOREST1,
+        MapTileCode.FOREST9,
+        MapTileCode.FOREST10,
+        MapTileCode.FOREST11,
+        MapTileCode.FOREST15,
+        MapTileCode.FOREST16,
       ],
     },
     {
@@ -260,49 +265,64 @@ export class MapBlocksService {
   private async generateTiles(data?: { village: Villages; userConfig: UserConfigIncluded }): Promise<MapTiles[]> {
     const resourceTypes: ResourceTypes[] = await this.resourceTypesService.findAll();
 
+    const selectedTypeForAllTiles: string[] = this.getRandomType(
+      [
+        {
+          type: 'desert',
+          chance: 3,
+          max: 1,
+          selected: 0,
+        },
+        {
+          type: 'forest',
+          chance: 30,
+          max: 10,
+          selected: 0,
+        },
+        {
+          type: 'forest-lake',
+          chance: 5,
+          max: 1,
+          selected: 0,
+        },
+        {
+          type: 'sea',
+          chance: 5,
+          max: 2,
+          selected: 0,
+        },
+        {
+          type: 'mountain',
+          chance: 10,
+          max: 5,
+          selected: 0,
+        },
+        {
+          type: 'land',
+          chance: 90,
+          max: 24,
+          selected: 0,
+        },
+      ],
+      36
+    );
+
     //generate tiles
     const tiles: MapTiles[] = [];
-    for (let x = 0; x < 6; x++) {
-      for (let y = 0; y < 6; y++) {
-        const selectedType = this.getRandomType(
-          x === 0 || x === 5 || y === 0 || y === 5
-            ? ['land', 'land', 'land', 'forest']
-            : [
-                'desert',
-                'land',
-                'land',
-                'land',
-                'land',
-                'land',
-                'land',
-                'land',
-                'land',
-                'land',
-                'forest',
-                'forest',
-                'forest',
-                'mountain',
-                'mountain',
-                'mountain',
-                'sea',
-                'sea',
-                'sea',
-                'sea',
-              ]
-        );
-        const config = this.tileConfigs.find((c) => c.type === selectedType)!;
-        const extraData: MapExtraData = new MapExtraData();
-        extraData.resource = [];
+    for (let i = 0; i < 36; i++) {
+      const selectedType = selectedTypeForAllTiles[i];
+      const config = this.tileConfigs.find((c) => c.type === selectedType)!;
+      const extraData: MapExtraData = new MapExtraData();
+      extraData.resource = [];
 
-        //assign resource
-        extraData.resource = this.generateResource(selectedType, resourceTypes);
+      //assign resource
+      extraData.resource = this.generateResource(selectedType, resourceTypes);
 
-        tiles.push({
-          id: x * 6 + y,
-          code: config.codes[Math.floor(Math.random() * config.codes.length)],
-          extra: extraData,
-        });
-      }
+      tiles.push({
+        id: i,
+        code: config.codes[Math.floor(Math.random() * config.codes.length)],
+        extra: extraData,
+      });
     }
 
     //if this block needs village
@@ -341,7 +361,7 @@ export class MapBlocksService {
       case 'desert':
         return [];
       case 'land':
-        const chance = Math.random() > 0.5 ? 12 : 3;
+        const chance = Math.random() > 0.5 ? 8 : 0;
         return [
           {
             rate: Math.ceil(Math.random() * chance + 4),
@@ -359,6 +379,17 @@ export class MapBlocksService {
             typeId: resourceTypes.find((x) => x.name === 'stone')!.id,
           },
         ];
+      case 'forest-lake':
+        return [
+          {
+            rate: Math.ceil(Math.random() * 5 + 3),
+            typeId: resourceTypes.find((x) => x.name === 'wood')!.id,
+          },
+          {
+            rate: Math.ceil(Math.random() * 4 + 12),
+            typeId: resourceTypes.find((x) => x.name === 'food')!.id,
+          },
+        ];
       case 'mountain':
         return [
           {
@@ -373,7 +404,7 @@ export class MapBlocksService {
       case 'sea':
         return [
           {
-            rate: Math.ceil(Math.random() * 5 + 12),
+            rate: Math.ceil(Math.random() * 5 + 15),
             typeId: resourceTypes.find((x) => x.name === 'food')!.id,
           },
         ];
@@ -395,7 +426,30 @@ export class MapBlocksService {
   /**
    *
    */
-  private getRandomType(types: string[]): string {
-    return types[Math.floor(Math.random() * types.length)];
+  private getRandomType(
+    types: { type: string; chance: number; max: number; selected: number }[],
+    numOfTiles: number
+  ): string[] {
+    const output: string[] = [];
+    for (let i = 0; i < numOfTiles; i++) {
+      const availableTypes = types.filter((t) => t.selected < t.max);
+      const totalAvailableChance = availableTypes.reduce((sum, t) => sum + t.chance, 0);
+      const random = Math.random() * totalAvailableChance;
+
+      let accumulatedChance = 0;
+
+      for (const item of availableTypes) {
+        accumulatedChance += item.chance;
+        if (random < accumulatedChance) {
+          if (item.selected < item.max) {
+            item.selected += 1;
+            output.push(item.type);
+          }
+          break;
+        }
+      }
+    }
+
+    return output;
   }
 }
