@@ -18,14 +18,42 @@ export class AiService {
   // seconds (optional)
   // @Cron('45 * * * * *') // Runs every minute at 45 seconds
 
+  /**
+   *
+   */
   @Cron(CronExpression.EVERY_DAY_AT_6AM)
-  handleCron() {
-    const randomSecDelay = Math.floor(Math.random() * 7200); //add up to 2 hours delay
+  handleAttack_6AM() {
+    // only attack if there is a chance
+    const proceedAttack = Math.random() > 0.1;
+    if (!proceedAttack) return;
 
+    const randomSecDelay = Math.floor(Math.random() * 7200); //add up to 2 hours delay
     this.logger.log(`AI Attack Service will start in ${randomSecDelay / 60} minutes`);
 
     //run our attack task
-    //TODO: no persistence, limited scalability
+    this.attackTask(randomSecDelay);
+  }
+
+  /**
+   *
+   */
+  @Cron(CronExpression.EVERY_DAY_AT_3PM)
+  handleAttack_3PM() {
+    // only attack if there is a chance
+    const proceedAttack = Math.random() > 0.2;
+    if (!proceedAttack) return;
+
+    const randomSecDelay = Math.floor(Math.random() * 7200); //add up to 2 hours delay
+    this.logger.log(`AI Attack Service will start in ${randomSecDelay / 60} minutes`);
+
+    //run our attack task
+    this.attackTask(randomSecDelay);
+  }
+
+  /**
+   * TODO: no persistence, limited scalability
+   */
+  private attackTask(randomSecDelay: number) {
     timer(randomSecDelay * 1000)
       .pipe(
         switchMap(async () => {

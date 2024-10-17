@@ -40,6 +40,15 @@ export class MapBlocksService {
         MapTileCode.FOREST9,
         MapTileCode.FOREST10,
         MapTileCode.FOREST11,
+        MapTileCode.FOREST12,
+        MapTileCode.FOREST13,
+        MapTileCode.FOREST14,
+        MapTileCode.FOREST15,
+        MapTileCode.FOREST16,
+        MapTileCode.FOREST17,
+        MapTileCode.FOREST18,
+        MapTileCode.FOREST19,
+        MapTileCode.FOREST20,
       ],
     },
     {
@@ -332,10 +341,10 @@ export class MapBlocksService {
       case 'desert':
         return [];
       case 'land':
-        const chance = Math.random() > 0.5 ? 20 : 3;
+        const chance = Math.random() > 0.5 ? 12 : 3;
         return [
           {
-            rate: Math.ceil(Math.random() * chance + 5),
+            rate: Math.ceil(Math.random() * chance + 4),
             typeId: resourceTypes.find((x) => x.name === 'food')!.id,
           },
         ];
@@ -364,7 +373,7 @@ export class MapBlocksService {
       case 'sea':
         return [
           {
-            rate: Math.ceil(Math.random() * 5 + 15),
+            rate: Math.ceil(Math.random() * 5 + 12),
             typeId: resourceTypes.find((x) => x.name === 'food')!.id,
           },
         ];
