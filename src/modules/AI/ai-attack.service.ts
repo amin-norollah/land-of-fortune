@@ -5,7 +5,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { timer, switchMap, retry } from 'rxjs';
 
 @Injectable()
-export class AiService {
+export class AiAttackService {
   private readonly logger = new Logger('AiService');
   constructor(private helperService: AiHelperService) {}
   // * * * * * *
@@ -24,11 +24,11 @@ export class AiService {
   @Cron(CronExpression.EVERY_DAY_AT_6AM)
   handleAttack_6AM() {
     // only attack if there is a chance
-    const proceedAttack = Math.random() > 0.1;
+    const proceedAttack = Math.random() > 0.5;
     if (!proceedAttack) return;
 
     const randomSecDelay = Math.floor(Math.random() * 7200); //add up to 2 hours delay
-    this.logger.log(`AI Attack Service will start in ${randomSecDelay / 60} minutes`);
+    this.logger.log(`AI Attack Service will start in ${Math.floor(randomSecDelay / 60)} minutes`);
 
     //run our attack task
     this.attackTask(randomSecDelay);
@@ -40,11 +40,11 @@ export class AiService {
   @Cron(CronExpression.EVERY_DAY_AT_3PM)
   handleAttack_3PM() {
     // only attack if there is a chance
-    const proceedAttack = Math.random() > 0.2;
+    const proceedAttack = Math.random() > 0.5;
     if (!proceedAttack) return;
 
     const randomSecDelay = Math.floor(Math.random() * 7200); //add up to 2 hours delay
-    this.logger.log(`AI Attack Service will start in ${randomSecDelay / 60} minutes`);
+    this.logger.log(`AI Attack Service will start in ${Math.floor(randomSecDelay / 60)} minutes`);
 
     //run our attack task
     this.attackTask(randomSecDelay);

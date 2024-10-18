@@ -17,7 +17,7 @@ import { BodyAttackPeopleDto, CreateAttackDto } from '../attack/models/attack.dt
 import { AttackService } from '../attack/attack.service';
 import { PeopleService } from '../people/people.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
-import { MapCoordinate } from '../map/models/map.model';
+import { MapBlocksWithDecodedTiles, MapCoordinate } from '../map/models/map.model';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
 import { VillageNameService } from '../village/villageName.service';
 
@@ -196,19 +196,37 @@ export class AiHelperService {
 
   /**
    * upgrade villages level, defense and traps.
-   * maximum defense: 2500;
-   * maximum traps: 27;
    */
   async upgradeVillages() {
     const info = await this.getAiUserData();
+    const maxLevel = +(this.configService.get<string>('AI_MAX_LEVEL') ?? 0);
+    const upgradeDefense = +(this.configService.get<string>('AI_UPGRADE_DEFENSE') ?? 0);
+    const upgradeMaxTraps = +(this.configService.get<string>('AI_UPGRADE_MAX_TRAPS') ?? 0);
+    const upgradeTraps = +(this.configService.get<string>('AI_UPGRADE_TRAPS') ?? 0);
 
     for (const vil of info.villages) {
-      if (vil.defense < 2500) {
+      if (vil.level <= maxLevel) {
         await this.vilService.updateOne(info.config!.id, vil.id, {
-          defense: 50,
-          level: vil.defense % 250 === 0 ? 1 : undefined,
-          traps: vil.defense <= 1500 ? 1 : undefined,
+          level: 1,
+          defense: upgradeDefense,
+          traps: vil.traps <= upgradeMaxTraps ? upgradeTraps : undefined,
         });
+
+        //update village level on the map
+        this.vilService.updateOne(info.config!.id, vil.id, { level: 1 });
+        vil.level++;
+
+        const block = (await this.mapBlockService.getBlock(
+          vil.mapId,
+          vil.coordinate,
+          'decoded'
+        )) as MapBlocksWithDecodedTiles;
+        if (vil.tileId >= 0 && vil.tileId < 36) {
+          if (block.tiles[vil.tileId].extra && block.tiles[vil.tileId].extra?.village) {
+            block.tiles[vil.tileId].extra!.village!.level++;
+          }
+          await this.mapBlockService.updateBlockTiles(vil.mapId, vil.coordinate, block.tiles);
+        }
       }
     }
   }
@@ -272,7 +290,7 @@ export class AiHelperService {
 
       //process each village in the batch
       for (const village of batch) {
-        await this.attack(info, village, 'low');
+        await this.attack(info, village);
         lastId = village.id;
       }
     } while (batch.length > 0);
@@ -281,7 +299,7 @@ export class AiHelperService {
   /**
    *
    */
-  private async attack(aiInfo: IAiInfo, desVillage: Villages, powerRange: 'low' | 'medium' | 'high') {
+  private async attack(aiInfo: IAiInfo, desVillage: Villages) {
     //find ai village
     const srcVilBlock = this.calculateNearestAIBlock(desVillage.coordinate);
     const srcVil = aiInfo.villages.find((x) => x.coordinate === srcVilBlock);
@@ -292,10 +310,8 @@ export class AiHelperService {
     const desUserConfig = await this.userConfigService.findByUserConfigId(desVillage.usersConfigId);
     if (!desUserConfig) return;
 
-    //TODO: return if village is not ready to attack
-    // if (srcVil.level < 2) return;
-
     //calculate army to attack
+    const powerRange: 'low' | 'medium' | 'high' = srcVil.level < 2 ? 'low' : srcVil.level < 10 ? 'medium' : 'high';
     const agents: BodyAttackPeopleDto[] = this.generatePeopleToAttack(srcVil, powerRange);
 
     //calculate finish time
@@ -352,7 +368,7 @@ export class AiHelperService {
       let rnd = 0;
       switch (powerRange) {
         case 'low':
-          rnd = Math.ceil(Math.random() * 5) + 3;
+          rnd = Math.ceil(Math.random() * 3) + 2;
           break;
         case 'medium':
           rnd = Math.ceil(Math.random() * 10) + 5;

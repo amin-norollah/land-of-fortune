@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { GeneralService } from 'src/shared/services/general.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { CoinService } from '../resource/coin.service';
-import { AiService } from './ai.service';
+import { AiAttackService } from './ai-attack.service';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AttackService } from '../attack/attack.service';
 import { MapService } from '../map/map.service';
@@ -21,12 +21,14 @@ import { PeopleQueueService } from '../people/peopleQueue.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 import { VillageNameService } from '../village/villageName.service';
+import { AiVillageService } from './ai-village.service';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
   providers: [
     GeneralService,
-    AiService,
+    AiAttackService,
+    AiVillageService,
     AiHelperService,
     PrismaService,
     ConfigService,

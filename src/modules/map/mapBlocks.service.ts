@@ -29,6 +29,7 @@ export class MapBlocksService {
     {
       type: 'forest',
       codes: [
+        MapTileCode.FOREST1,
         MapTileCode.FOREST2,
         MapTileCode.FOREST3,
         MapTileCode.FOREST4,
@@ -36,9 +37,14 @@ export class MapBlocksService {
         MapTileCode.FOREST6,
         MapTileCode.FOREST7,
         MapTileCode.FOREST8,
+        MapTileCode.FOREST9,
+        MapTileCode.FOREST10,
+        MapTileCode.FOREST11,
         MapTileCode.FOREST12,
         MapTileCode.FOREST13,
         MapTileCode.FOREST14,
+        MapTileCode.FOREST15,
+        MapTileCode.FOREST16,
         MapTileCode.FOREST17,
         MapTileCode.FOREST18,
         MapTileCode.FOREST19,
@@ -48,12 +54,12 @@ export class MapBlocksService {
     {
       type: 'forest-lake',
       codes: [
-        MapTileCode.FOREST1,
-        MapTileCode.FOREST9,
-        MapTileCode.FOREST10,
-        MapTileCode.FOREST11,
-        MapTileCode.FOREST15,
-        MapTileCode.FOREST16,
+        MapTileCode.FOREST_LAKE1,
+        MapTileCode.FOREST_LAKE2,
+        MapTileCode.FOREST_LAKE3,
+        MapTileCode.FOREST_LAKE4,
+        MapTileCode.FOREST_LAKE5,
+        MapTileCode.FOREST_LAKE6,
       ],
     },
     {
