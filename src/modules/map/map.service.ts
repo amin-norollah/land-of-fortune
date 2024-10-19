@@ -112,8 +112,8 @@ export class MapService {
    */
   private async assignNextCoordinate(map: Maps) {
     const co = new MapCoordinate(map.nextCoordinate);
-    let nextCoordinate: string = '';
-    let increaseRadius: boolean = false;
+    let nextCoordinate = '';
+    let increaseRadius = false;
 
     //calculate next coordinate
     //next radius

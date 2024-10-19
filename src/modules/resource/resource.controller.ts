@@ -56,22 +56,20 @@ export class ResourceController {
 
       //there is no record so create new records
       if (outputResource.type === 'db') {
-        const resourcesDto: Prisma.ResourceCreateManyInput[] = resourceTypes.map((type: ResourceTypes) => {
-          return {
+        const resourcesDto: Prisma.ResourceCreateManyInput[] = resourceTypes.map((type: ResourceTypes) => ({
             amount: 500,
             rate: type.name === 'iron' ? 10 : 25,
             maximum: 500,
             price: type.name === 'iron' ? 0.8 : 0.5,
             usersConfigId: user.configId,
             resourceTypesId: type.id,
-          };
-        });
+          }));
 
         await this.resourceService.create(resourcesDto);
         const createdData = await this.resourceService.findAll(user.configId);
 
         //set data to cache
-        this.resourceService.setCache(user.configId, createdData.data);
+        await this.resourceService.setCache(user.configId, createdData.data);
 
         return createdData.data.map((resource) => {
           const type = resourceTypes.find((x) => x.id === resource.resourceTypesId);

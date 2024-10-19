@@ -185,7 +185,7 @@ export class AiHelperService {
       usersConfigId: config.id,
     };
     const village = await this.vilService.create(config.id, createVillageDto);
-    this.mapService.addNewBlockWithVillage(map.id, village, config);
+    await this.mapService.addNewBlockWithVillage(map.id, village, config);
 
     //create 2 types of people for this ai village
     const peopleTypes = (await this.peopleTypesService.findAll()).filter((x) =>
@@ -213,7 +213,7 @@ export class AiHelperService {
         });
 
         //update village level on the map
-        this.vilService.updateOne(info.config!.id, vil.id, { level: 1 });
+        await this.vilService.updateOne(info.config!.id, vil.id, { level: 1 });
         vil.level++;
 
         const block = (await this.mapBlockService.getBlock(

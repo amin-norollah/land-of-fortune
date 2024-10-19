@@ -11,7 +11,7 @@ export class CustomCacheManagerService {
    * @param key Cache key
    * @returns Cached value or null
    */
-  async get<T>(key: string, hasBufferData: boolean = false): Promise<T | null> {
+  async get<T>(key: string, hasBufferData = false): Promise<T | null> {
     const cache = await this.cacheManager.get<string | T>(key);
     if (cache === '__NULL__') {
       return null;

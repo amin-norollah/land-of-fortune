@@ -191,13 +191,11 @@ export class PeopleController {
       user.configId,
       peopleReqs
         .filter((x) => x.type === 'resource')
-        .map((x) => {
-          return {
+        .map((x) => ({
             resourceTypesId: x.resourceTypesId!,
             value: x.value * body.num,
             consume: x.type === 'food' ? body.num : undefined, //add food consumption
-          };
-        })
+          }))
     );
 
     //use unemployed people (fixed to 1)
@@ -354,12 +352,10 @@ export class PeopleController {
       user.configId,
       settlerReqs
         .filter((x) => x.resourceTypesId !== undefined)
-        .map((x) => {
-          return {
+        .map((x) => ({
             resourceTypesId: x.resourceTypesId!,
             value: x.value * userConfig.level,
-          };
-        })
+          }))
     );
 
     //use unemployed people (fixed to 1)

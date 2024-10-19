@@ -77,8 +77,7 @@ export class AttackService {
           },
         },
       })
-    ).map((x) => {
-      return {
+    ).map((x) => ({
         id: x.id,
         type: x.type,
         finishedAt: x.finishedAt,
@@ -91,8 +90,7 @@ export class AttackService {
         attackPeople: x.attackPeople,
         srcAddress: JSON.parse(x.srcAddress),
         desAddress: JSON.parse(x.desAddress),
-      } as AttackWithPeople;
-    });
+      } as AttackWithPeople));
 
     await this.cacheManager.set(`attack-src-${user.username}`, attacks, this.cacheTTL);
     return attacks;

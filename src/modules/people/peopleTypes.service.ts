@@ -36,8 +36,7 @@ export class PeopleTypesService {
     const cache = await this.cacheManager.get('peopleTypes');
     if (cache) return cache as PeopleTypes[];
 
-    const peopleTypes = (await this.prisma.peopleTypes.findMany()).map((x) => {
-      return {
+    const peopleTypes = (await this.prisma.peopleTypes.findMany()).map((x) => ({
         id: x.id,
         name: x.name,
         type: x.type,
@@ -46,8 +45,7 @@ export class PeopleTypesService {
         speed: x.speed,
         time: x.time,
         food: x.food,
-      } as PeopleTypes;
-    });
+      } as PeopleTypes));
     await this.cacheManager.set('peopleTypes', peopleTypes, this.cacheTTL);
 
     return peopleTypes;

@@ -86,7 +86,7 @@ export class SquadService {
   /**
    *
    */
-  async create(userConfigId: number, name: string) {
+  create(userConfigId: number, name: string) {
     return this.prisma.squad.create({
       data: {
         name,
@@ -230,7 +230,7 @@ export class SquadService {
    * only used for users trying to find new squad
    * without cache
    */
-  async findUsersRequests(userConfigId: number) {
+  findUsersRequests(userConfigId: number) {
     return this.prisma.squadRequest.findMany({
       where: { requesterId: userConfigId },
     });

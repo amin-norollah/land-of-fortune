@@ -5,7 +5,7 @@ import { BuildingTypesService } from './buildingTypes.service';
 import { BuildingGiftsService } from './buildingGifts.service';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
-import { CreateBuildingUpdateDto } from './models/building.model';
+import { BuildingsWithUpdateRequests, CreateBuildingUpdateDto } from './models/building.model';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { VillageService } from '../village/village.service';
 import { ResourceService } from '../resource/resource.service';
@@ -14,6 +14,7 @@ import { BuildingUpdate } from '@prisma/client';
 import { CoinService } from '../resource/coin.service';
 import { UsersConfigService } from '../users/userConfig.service';
 import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
+import { ResourceWithConsumption } from '../resource/dtos/resource.dto';
 
 @ApiTags('buildings')
 @Controller('buildings')
@@ -87,7 +88,9 @@ export class BuildingsController {
           }
           break;
         case 'resource':
-          const resource = userResources.find((res) => res.resourceTypesId === req.resourceTypesId);
+          const resource = userResources.find(
+            (res: ResourceWithConsumption) => res.resourceTypesId === req.resourceTypesId
+          );
           req.value = this.getReqValue(req.value, building.level + 1);
           if (resource!.amount < req.value) {
             throw new BadRequestException('Insufficient resources for this update.');
@@ -111,12 +114,10 @@ export class BuildingsController {
       user.configId,
       buildingReqs
         .filter((x) => x.type === 'resource')
-        .map((x) => {
-          return {
+        .map((x) => ({
             resourceTypesId: x.resourceTypesId,
             value: x.value,
-          };
-        })
+          }))
     );
 
     //reduce people
@@ -124,12 +125,10 @@ export class BuildingsController {
       body.vilId,
       buildingReqs
         .filter((x) => x.type === 'people')
-        .map((x) => {
-          return {
+        .map((x) => ({
             peopleTypesId: x.peopleTypesId,
             value: x.value,
-          };
-        })
+          }))
     );
 
     //get related building type
@@ -181,13 +180,25 @@ export class BuildingsController {
       throw new BadRequestException('No building found for update.');
     }
 
+    //proceed the claim gifts
+    await this.processClaimingBuildings(user, building);
+  }
+
+  /**
+   *
+   */
+  async processClaimingBuildings(user: IUserPayload, building: BuildingsWithUpdateRequests) {
     //get related building gift
     const gifts = (await this.buildingGiftsService.findAll()).filter(
       (x) => x.buildingTypesId === building.buildingTypeId
     );
 
     //remove building update and add level
-    await this.buildingsService.completeUpdateRequest(vilId, building.id, building.buildingUpdate.id);
+    const updatedBuilding = await this.buildingsService.completeUpdateRequest(
+      building.villageId,
+      building.id,
+      building.buildingUpdate!.id
+    );
 
     //clear user villages from cache to get it again
     await this.villageService.removeUserVillageFromCache(user.configId);
@@ -237,27 +248,27 @@ export class BuildingsController {
     //village defense
     const defenseExtraRate = gifts.find((x) => x.type === 'defense')?.value;
     if (defenseExtraRate)
-      await this.villageService.updateOne(user.configId, vilId, {
+      await this.villageService.updateOne(user.configId, building.villageId, {
         defense: this.getReqValue(defenseExtraRate, building.level + 1),
       });
 
     //village traps
     const trapsExtraRate = gifts.find((x) => x.type === 'traps')?.value;
     if (trapsExtraRate)
-      await this.villageService.updateOne(user.configId, vilId, {
+      await this.villageService.updateOne(user.configId, building.villageId, {
         traps: this.getReqValue(trapsExtraRate, building.level + 1),
       });
 
     //village max people
     const maxPeopleExtraRate = gifts.find((x) => x.type === 'maxPeople')?.value;
     if (maxPeopleExtraRate)
-      await this.villageService.updateOne(user.configId, vilId, {
+      await this.villageService.updateOne(user.configId, building.villageId, {
         maxPeople: this.getReqValue(maxPeopleExtraRate, building.level + 1),
       });
 
     //user level progress in userConfig
     await this.userConfigService.levelProgress(user, 2);
 
-    //village level progress
+    return updatedBuilding;
   }
 }

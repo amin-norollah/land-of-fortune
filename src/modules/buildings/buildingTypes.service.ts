@@ -33,13 +33,11 @@ export class BuildingTypesService {
     const cache = await this.cacheManager.get('buildingTypes');
     if (cache) return cache as BuildingTypes[];
 
-    const buildingTypes: BuildingTypes[] = (await this.prisma.buildingTypes.findMany()).map((x) => {
-      return {
+    const buildingTypes: BuildingTypes[] = (await this.prisma.buildingTypes.findMany()).map((x) => ({
         id: x.id,
         name: x.name,
         time: x.time,
-      } as BuildingTypes;
-    });
+      } as BuildingTypes));
     await this.cacheManager.set('buildingTypes', buildingTypes, this.cacheTTL);
 
     return buildingTypes;

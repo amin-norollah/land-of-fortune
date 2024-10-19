@@ -20,9 +20,9 @@ export class AiVillageService {
    *
    */
   @Cron(CronExpression.EVERY_WEEK)
-  handleVillageUpdate() {
+  async handleVillageUpdate() {
     this.logger.log('AI Upgrade Village Service Started');
-    this.helperService.upgradeVillages();
+    await this.helperService.upgradeVillages();
     this.logger.log('AI Upgrade Village Service Finished');
   }
 }

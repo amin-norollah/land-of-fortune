@@ -20,7 +20,7 @@ export class UsersService {
   /**
    *  Find a user by their ID
    */
-  async findById(id: string): Promise<UserWithAuthToken | null> {
+  findById(id: string): Promise<UserWithAuthToken | null> {
     return this.prisma.user.findUnique({ where: { id }, include: { secret: true } });
   }
 
@@ -57,14 +57,14 @@ export class UsersService {
   /**
    * Create a new user
    */
-  async create(createUserDto: CreateUserDto): Promise<User> {
+  create(createUserDto: CreateUserDto): Promise<User> {
     return this.prisma.user.create({ data: createUserDto });
   }
 
   /**
    * Update premium
    */
-  async changePremium(userId: string, value: boolean): Promise<User> {
+  changePremium(userId: string, value: boolean): Promise<User> {
     return this.prisma.user.update({ where: { id: userId }, data: { telPremium: value } });
   }
 
@@ -89,7 +89,7 @@ export class UsersService {
    * @param expiresAt - The expiration date of the refresh token
    * @returns The user secret containing the refresh token
    */
-  async upsertRefreshToken(usersId: string, authToken: string, expiresAt: Date): Promise<UserSecret> {
+  upsertRefreshToken(usersId: string, authToken: string, expiresAt: Date): Promise<UserSecret> {
     return this.prisma.userSecret.upsert({
       where: { usersId },
       create: { usersId, authToken, expiresAt },

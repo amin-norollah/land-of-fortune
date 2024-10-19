@@ -559,7 +559,7 @@ async function main() {
         resourceTypesId: 4,
       },
       {
-        value: 3, //min level
+        value: 2, //min level
         type: 'building',
         peopleTypesId: 5,
         buildingTypesId: 3, //for barracks
@@ -584,7 +584,7 @@ async function main() {
         resourceTypesId: 4,
       },
       {
-        value: 3, //min level
+        value: 1, //min level
         type: 'building',
         peopleTypesId: 6,
         buildingTypesId: 3, //for barracks
@@ -615,7 +615,7 @@ async function main() {
         buildingTypesId: 3, //for barracks
       },
 
-      //heavy axe man
+      //spearman
       {
         value: 160,
         type: 'coin',

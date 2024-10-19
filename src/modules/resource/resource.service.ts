@@ -13,7 +13,7 @@ import { ResourceWithConsumption } from './dtos/resource.dto';
 @Injectable()
 export class ResourceService {
   readonly cacheTTL: number = 30000;
-  amountUpdateTime: number = 1;
+  amountUpdateTime = 1;
 
   constructor(
     private prisma: PrismaService,
@@ -127,7 +127,7 @@ export class ResourceService {
    */
   async findAll(
     usersConfigId: number,
-    forceDb: boolean = false
+    forceDb = false
   ): Promise<{ type: 'cache' | 'db'; data: ResourceWithConsumption[] }> {
     //cache section
     if (!forceDb) {
@@ -316,7 +316,7 @@ export class ResourceService {
     );
 
     //clear from cache
-    this.resetCache(usersConfigId);
+    await this.resetCache(usersConfigId);
   }
 
   /*
@@ -452,7 +452,7 @@ export class ResourceService {
     );
 
     //clear from cache
-    this.resetCache(usersConfigId);
+    await this.resetCache(usersConfigId);
   }
 
   /**
@@ -468,7 +468,7 @@ export class ResourceService {
    * for the resource, or `undefined` if the calculation fails.
    */
   private calculateNewAmount(res: ResourceWithConsumption, loot?: { action: 'add' | 'sub'; amount: number }): number {
-    let newAmount: number = 0;
+    let newAmount = 0;
     const now = new Date(Date.now());
 
     if (res.amount > res.maximum) {

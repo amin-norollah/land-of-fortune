@@ -257,12 +257,10 @@ export class MapBlocksService {
    *
    */
   compressed(blocks: MapBlocksWithEncodedTiles[]): MapBlockCompressed[] {
-    return blocks.map((block) => {
-      return {
+    return blocks.map((block) => ({
         c: block.coordinate,
         t: Object.values(new Uint8Array(block.tiles)),
-      };
-    });
+      }));
   }
 
   /**
@@ -421,12 +419,10 @@ export class MapBlocksService {
    *
    */
   private generateSeeBlock(): MapTiles[] {
-    return new Array(36).fill({}).map((_, i) => {
-      return {
+    return new Array(36).fill({}).map((_, i) => ({
         id: i,
         code: 'no',
-      } as MapTiles;
-    });
+      } as MapTiles));
   }
 
   /**

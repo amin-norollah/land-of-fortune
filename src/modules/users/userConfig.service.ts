@@ -45,7 +45,7 @@ export class UsersConfigService {
   /**
    * without cache
    */
-  async findByUserConfigId(id: number): Promise<UserConfig | null> {
+  findByUserConfigId(id: number): Promise<UserConfig | null> {
     return this.prisma.userConfig.findUnique({ where: { id } });
   }
 

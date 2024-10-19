@@ -26,16 +26,14 @@ export class BuildingGiftsService {
     const cache = await this.cacheManager.get('buildingGifts');
     if (cache) return cache as IBuildingGifts[];
 
-    const buildingGifts: IBuildingGifts[] = (await this.prisma.buildingGifts.findMany()).map((x) => {
-      return {
+    const buildingGifts: IBuildingGifts[] = (await this.prisma.buildingGifts.findMany()).map((x) => ({
         id: x.id,
         value: x.value,
         type: x.type as ConfigFixTypes,
         buildingTypesId: x.buildingTypesId,
         resourceTypesId: x.resourceTypesId,
         peopleTypesId: x.peopleTypesId,
-      } as IBuildingGifts;
-    });
+      } as IBuildingGifts));
     await this.cacheManager.set('buildingGifts', buildingGifts, this.cacheTTL);
 
     return buildingGifts;

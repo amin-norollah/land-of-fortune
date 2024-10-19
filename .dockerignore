@@ -20,3 +20,4 @@ bash.server.sh
 .nofoz.env
 bash.server.sh
 initial.commands.sh
+eslint.config.mjs

@@ -66,7 +66,7 @@ export class VillageService {
   /**
    * used in battle report. to prevent fetch unnecessary data to cache
    */
-  async findWithoutCache(vilId: number) {
+  findWithoutCache(vilId: number) {
     return this.prisma.villages.findUnique({
       where: { id: vilId },
     });
@@ -75,7 +75,7 @@ export class VillageService {
   /**
    *
    */
-  async findWithoutCacheWithPeople(vilId: number): Promise<VillageWithPeople | null> {
+  findWithoutCacheWithPeople(vilId: number): Promise<VillageWithPeople | null> {
     return this.prisma.villages.findUnique({
       where: { id: vilId },
       include: {
@@ -87,7 +87,7 @@ export class VillageService {
   /**
    *
    */
-  async findAllWithoutCacheWithPeople(usersConfigId: number): Promise<VillageWithPeople[]> {
+  findAllWithoutCacheWithPeople(usersConfigId: number): Promise<VillageWithPeople[]> {
     return this.prisma.villages.findMany({
       where: { usersConfigId: usersConfigId },
       include: {

@@ -113,7 +113,11 @@ export class BuildingsService {
   /**
    * complete update with update cache
    */
-  async completeUpdateRequest(vilId: number, buildingId: number, buildingUpdateId: number): Promise<void> {
+  async completeUpdateRequest(
+    vilId: number,
+    buildingId: number,
+    buildingUpdateId: number
+  ): Promise<BuildingsWithUpdateRequests> {
     //remove building update
     await this.prisma.buildingUpdate.delete({
       where: {
@@ -133,5 +137,7 @@ export class BuildingsService {
     const buildingsWithoutTarget = buildings.filter((x) => x.id !== updatedBuilding.id);
     buildingsWithoutTarget.push(updatedBuilding);
     await this.cacheManager.set(`bui-${vilId}`, buildingsWithoutTarget, this.cacheTTL);
+
+    return updatedBuilding;
   }
 }

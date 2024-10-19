@@ -11,8 +11,8 @@ import { CustomCacheManagerService } from '../cache/cachManager.service';
 @Injectable()
 export class CoinService {
   readonly cacheTTL: number = 30000;
-  coinMaxTimeConstraint: number = 12;
-  coinMinTimeConstraint: number = 0.1;
+  coinMaxTimeConstraint = 12;
+  coinMinTimeConstraint = 0.1;
 
   constructor(
     private prisma: PrismaService,
@@ -63,7 +63,7 @@ export class CoinService {
   /**
    *
    */
-  private async create(usersConfigId: number): Promise<Coin> {
+  private create(usersConfigId: number): Promise<Coin> {
     const createDto: CreateCoinDto = {
       amount: 2000,
       rate: 50,
@@ -164,7 +164,7 @@ export class CoinService {
     coin: Coin,
     now: Date,
     loot?: { action: 'add' | 'sub'; amount: number },
-    force: boolean = false
+    force = false
   ): number | undefined {
     let newAmount: number | undefined = undefined;
 

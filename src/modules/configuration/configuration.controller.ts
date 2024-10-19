@@ -66,8 +66,7 @@ export class ConfigurationController {
     const result = {
       userPrefix: userPrefixArray,
       resourceTypes: resourceTypes,
-      peopleTypes: peopleTypes.map((item) => {
-        return {
+      peopleTypes: peopleTypes.map((item) => ({
           id: item.id,
           na: item.name,
           ty: item.type,
@@ -76,54 +75,43 @@ export class ConfigurationController {
           sp: item.speed,
           ti: item.time,
           fo: item.food,
-        } as ResponsePeopleTypesDto;
-      }),
-      peopleReqs: peopleReqs.map((item) => {
-        return {
+        } as ResponsePeopleTypesDto)),
+      peopleReqs: peopleReqs.map((item) => ({
           id: item.id,
           val: item.value,
           typ: item.type,
           pTId: item.peopleTypesId,
           rTId: item.resourceTypesId || undefined,
           bTId: item.buildingTypesId || undefined,
-        } as ResponsePeopleReqsDto;
-      }),
-      buildingTypes: buildingTypes.map((item) => {
-        return {
+        } as ResponsePeopleReqsDto)),
+      buildingTypes: buildingTypes.map((item) => ({
           id: item.id,
           na: item.name,
           ti: item.time,
-        } as ResponseBuildingTypesDto;
-      }),
-      buildingGifts: buildingGifts.map((item) => {
-        return {
+        } as ResponseBuildingTypesDto)),
+      buildingGifts: buildingGifts.map((item) => ({
           id: item.id,
           va: item.value,
           typ: item.type,
           bTId: item.buildingTypesId,
           rTId: item.resourceTypesId || undefined,
           pTId: item.peopleTypesId || undefined,
-        } as ResponseBuildingGiftsDto;
-      }),
-      buildingReqs: buildingReqs.map((item) => {
-        return {
+        } as ResponseBuildingGiftsDto)),
+      buildingReqs: buildingReqs.map((item) => ({
           id: item.id,
           va: item.value,
           typ: item.type,
           bTId: item.buildingTypesId,
           rTId: item.resourceTypesId,
           pTId: item.peopleTypesId,
-        } as ResponseBuildingReqsDto;
-      }),
-      mapTileBenefits: mapTileUpgradeBenefits.map((item) => {
-        return {
+        } as ResponseBuildingReqsDto)),
+      mapTileBenefits: mapTileUpgradeBenefits.map((item) => ({
           id: item.id,
           na: item.name,
           fa: item.factor,
           pr: item.price,
           ti: item.time,
-        } as ResponseMapTileUpgradeBenefitsDto;
-      }),
+        } as ResponseMapTileUpgradeBenefitsDto)),
     };
 
     await this.cacheManager.set('allConfigs', result, this.cacheTTL);

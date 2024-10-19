@@ -52,51 +52,49 @@ export class FriendsController {
       }
     }
 
-    const newData = friends.map((x) => {
-      return {
+    const newData = friends.map((x) => ({
         name: x.userConfig.name,
         image: x.userConfig.image,
         rate: x.rate,
         level: x.userConfig.level,
-      } as GetFriendRefDto;
-    });
+      } as GetFriendRefDto));
 
     await this.friendsService.setCache(user.configId, newData);
 
     return newData;
   }
 
-  /**
-   *
-   */
-  @ApiOperation({
-    summary: 'Send reference',
-  })
-  @ApiQuery({
-    name: 'ref',
-    required: true,
-    description: 'The config ID the reference user',
-  })
-  @Post('/reference')
-  @HttpCode(204)
-  async createNewFriend(@UserPayload() user: IUserPayload, @Query() query) {
-    const ref = +((query.ref as string).substring(4) || '0'); //throw 4 first chars
+  // /**
+  //  *
+  //  */
+  // @ApiOperation({
+  //   summary: 'Send reference',
+  // })
+  // @ApiQuery({
+  //   name: 'ref',
+  //   required: true,
+  //   description: 'The config ID the reference user',
+  // })
+  // @Post('/reference')
+  // @HttpCode(204)
+  // async createNewFriend(@UserPayload() user: IUserPayload, @Query() query) {
+  //   const ref = +((query.ref as string).substring(4) || '0'); //throw 4 first chars
 
-    //get reference if any
-    const reference = await this.friendsService.findOne(user.configId, ref);
+  //   //get reference if any
+  //   const reference = await this.friendsService.findOne(user.configId, ref);
 
-    if (reference) {
-      throw new BadRequestException('Reference already assigned.');
-    }
+  //   if (reference) {
+  //     throw new BadRequestException('Reference already assigned.');
+  //   }
 
-    const dto = {
-      rate: 5,
+  //   const dto = {
+  //     rate: 5,
 
-      usersConfigId: user.configId,
-      refUsersConfigId: ref,
-    } as CreateFriendRefDto;
-    this.friendsService.create(dto);
+  //     usersConfigId: user.configId,
+  //     refUsersConfigId: ref,
+  //   } as CreateFriendRefDto;
+  //   await this.friendsService.create(dto);
 
-    return;
-  }
+  //   return;
+  // }
 }

@@ -101,7 +101,7 @@ export class FriendsService {
   /*
    *
    */
-  async updateOne(friendId: number, rate: number): Promise<Friend> {
+  updateOne(friendId: number, rate: number): Promise<Friend> {
     return this.prisma.friend.update({ where: { id: friendId }, data: { rate } });
   }
 }

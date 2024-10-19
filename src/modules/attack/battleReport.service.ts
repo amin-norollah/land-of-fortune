@@ -34,7 +34,7 @@ export class BattleReportService {
   /**
    *
    */
-  async findAll(userConfigId: number, limit: number = 15) {
+  async findAll(userConfigId: number, limit = 15) {
     let reports = await this.cacheManager.get<BattleReports[]>(`ba-reports-${userConfigId}`, true);
     if (reports) return reports;
 
@@ -131,9 +131,7 @@ export class BattleReportService {
 
     const peopleType = peopleTypes;
 
-    const allWarriors = people.reduce((total, people) => {
-      return total + people.amount;
-    }, 0);
+    const allWarriors = people.reduce((total, people) => total + people.amount, 0);
     if (percent > 0)
       return people
         .map((person) => {

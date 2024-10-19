@@ -30,6 +30,7 @@ import { AiHelperService } from '../AI/aiHelper.service';
 import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
 import { ColorService } from 'src/shared/services/color.service';
+import { BuildingsController } from '../buildings/buildings.controller';
 
 @ApiTags('villages')
 @Controller('villages')
@@ -44,6 +45,7 @@ export class VillageController {
     private readonly peopleService: PeopleService,
     private readonly peopleTypesService: PeopleTypesService,
     private readonly buildingsService: BuildingsService,
+    private readonly buildingsController: BuildingsController,
     private readonly buildingTypesService: BuildingTypesService,
     private readonly mapService: MapService,
     private readonly mapBlocksService: MapBlocksService,
@@ -65,11 +67,22 @@ export class VillageController {
         const buildings = await this.buildingsService.findAll(village.id);
         const people = await this.peopleService.findAllAndUpdate(village.id, village.peopleRate, village.maxPeople);
 
+        //check if building upgrade finished and automatically approve
+        buildings.forEach(async (building) => {
+          if (building.buildingUpdate) {
+            const now = Date.now();
+            const finish = new Date(building.buildingUpdate.finishAt).getTime();
+            if (now - finish > 0) {
+              building = await this.buildingsController.processClaimingBuildings(user, building);
+            }
+          }
+        });
+
         //check village level and update it in village and map
         const minBuildingLevel = buildings.reduce((min, building) => Math.min(min, building.level), Infinity);
         if (minBuildingLevel < 100 && minBuildingLevel > village.level) {
           //update village level
-          this.vilService.updateOne(user.configId, village.id, { level: 1 });
+          await this.vilService.updateOne(user.configId, village.id, { level: 1 });
           village.level++;
 
           //update map data
@@ -174,7 +187,7 @@ export class VillageController {
     summary: 'Get random name for village',
   })
   @Get('/random-name')
-  async getRandomName(): Promise<string> {
+  getRandomName(): Promise<string> {
     return this.vilNameService.getRandomName();
   }
 

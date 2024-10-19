@@ -160,14 +160,12 @@ export class PeopleService {
    *
    */
   async createPeople(vilId: number, peopleType: PeopleTypes[]): Promise<People[]> {
-    const dto = peopleType.map((x) => {
-      return {
+    const dto = peopleType.map((x) => ({
         amount: x.name === 'unemployed' ? 10 : 0,
         block: 0,
         peopleTypesId: x.id,
         villageId: vilId,
-      };
-    });
+      }));
     await this.prisma.people.createMany({
       data: dto,
     });

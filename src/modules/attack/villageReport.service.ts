@@ -300,13 +300,11 @@ export class VillageReportService {
       desVillageId: attack.destVillageId,
       srcAddress: attack.srcAddress,
       desAddress: attack.desAddress,
-      peopleInvolved: attack.attackPeople!.map((x) => {
-        return {
+      peopleInvolved: attack.attackPeople!.map((x) => ({
           num: x.num,
           peopleId: x.peopleId,
           peopleTypeId: x.people.peopleTypesId,
-        };
-      }),
+        })),
 
       result: result > 0.5 ? 'raided' : 'failed',
       scores,

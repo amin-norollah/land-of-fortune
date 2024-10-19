@@ -33,12 +33,10 @@ export class ResourceTypesService {
     const cache = await this.cacheManager.get('resourceTypes');
     if (cache) return cache as ResourceTypes[];
 
-    const resourceTypes = (await this.prisma.resourceTypes.findMany()).map((x) => {
-      return {
+    const resourceTypes = (await this.prisma.resourceTypes.findMany()).map((x) => ({
         id: x.id,
         name: x.name,
-      } as ResourceTypes;
-    });
+      } as ResourceTypes));
     await this.cacheManager.set('resourceTypes', resourceTypes, this.cacheTTL);
 
     return resourceTypes;

@@ -61,12 +61,10 @@ export class AttackController {
     //block people
     await this.peopleService.blockPeople(
       body.src.villageId,
-      body.agents.map((x) => {
-        return {
+      body.agents.map((x) => ({
           num: x.num,
           peopleId: x.peopleId,
-        };
-      })
+        }))
     );
 
     //calculate finish time
@@ -174,9 +172,7 @@ export class AttackController {
 
     return [
       ...src,
-      ...dest.map((x) => {
-        return { ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) } as AttackWithPeople;
-      }),
+      ...dest.map((x) => ({ ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) } as AttackWithPeople)),
     ];
   }
 
@@ -250,12 +246,10 @@ export class AttackController {
     if (!capital) {
       throw new BadRequestException('User has to capital village!');
     }
-    return (await this.battleNewsService.find(capital.mapId, capital.coordinate)).map((x) => {
-      return {
+    return (await this.battleNewsService.find(capital.mapId, capital.coordinate)).map((x) => ({
         time: x.createAt,
         coordinate: `${x.coordinateX},${x.coordinateY}`,
         report: Object.values(new Uint8Array(x.report)),
-      };
-    });
+      }));
   }
 }

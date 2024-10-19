@@ -9,7 +9,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 export class AppController {
   @ApiOperation({ summary: 'Get a health message' })
   @Get('health')
-  async getHealth(): Promise<string> {
+  getHealth(): Promise<string> {
     return new Promise((resolve) => {
       setTimeout(() => {
         resolve('works');

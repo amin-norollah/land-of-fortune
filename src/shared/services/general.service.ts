@@ -22,10 +22,10 @@ export class GeneralService {
    */
   mapToRange(
     value: number,
-    min: number = -1,
-    max: number = 1,
-    sourceMin: number = -100,
-    sourceMax: number = 100
+    min = -1,
+    max = 1,
+    sourceMin = -100,
+    sourceMax = 100
   ): number {
     // Clamp the value to the source range
     const clampedValue = Math.max(sourceMin, Math.min(sourceMax, value));

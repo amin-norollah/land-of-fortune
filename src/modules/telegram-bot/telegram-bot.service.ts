@@ -23,11 +23,15 @@ export class TelegramBotService {
         next: (exist: boolean) => {
           if (exist) {
             this.logger.log(`TelBot user exists: ${JSON.stringify(msg.chat)}`, 'TelegramBot');
-            this.sendExistingUserMessage(chatId);
+            this.sendExistingUserMessage(chatId)
+              .then(() => {})
+              .catch(() => {});
           } else {
             this.logger.log(`TelBot New user: ${JSON.stringify(msg.chat)}`, 'TelegramBot');
             const newMemberName = msg.chat.first_name || 'Commander';
-            this.sendWelcomeMessage(chatId, newMemberName);
+            this.sendWelcomeMessage(chatId, newMemberName)
+              .then(() => {})
+              .catch(() => {});
           }
         },
         error: (err) => {

@@ -34,16 +34,14 @@ export class MapTileUpgradeBenefitsService {
     let benefits = await this.cacheManager.get<MapTileUpgradeBenefits[]>('map-tub');
     if (benefits) return benefits;
 
-    benefits = (await this.prisma.mapTileUpgradeBenefits.findMany()).map((x) => {
-      return {
+    benefits = (await this.prisma.mapTileUpgradeBenefits.findMany()).map((x) => ({
         id: x.id,
         name: x.name as MapConquerTypes,
         time: x.time,
         factor: x.factor,
         price: x.price,
         defense: x.defense,
-      } as MapTileUpgradeBenefits;
-    });
+      } as MapTileUpgradeBenefits));
     await this.cacheManager.set('map-tub', benefits, this.cacheTTL);
 
     return benefits;

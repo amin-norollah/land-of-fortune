@@ -7,15 +7,11 @@ import { ConfigService } from '@nestjs/config';
 export class TelegramWebAppDataValidationPipe implements PipeTransform {
   constructor(private readonly configService: ConfigService) {}
 
-  async transform(value: TelegramWebAppDataDto) {
+  transform(value: TelegramWebAppDataDto) {
     //create the data check string
     //the object is different for clicking on play button
     //or click on chat button in telegram bot
     const data_check_string = this.generateDataCheckString(value);
-
-    // value.query_id
-    //   ? `auth_date=${value.auth_date}\nquery_id=${value.query_id}\nstart_param=${value.start_param}\nuser=${JSON.stringify(value.user)}`
-    //   : `auth_date=${value.auth_date}\nchat_instance=${value.chat_instance}\nchat_type=${value.chat_type}\nstart_param=${value.start_param}\nuser=${JSON.stringify(value.user)}`;
 
     //user has 5 mins to login successfully
     const diffTspan = new Date(Date.now()).getTime() - +value.auth_date * 1000;

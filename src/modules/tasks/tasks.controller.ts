@@ -114,7 +114,7 @@ export class TasksController {
       let fail = false;
       switch (task.code) {
         case 'referral':
-          const friend = await this.friendsService.findAllReferences(user.configId);
+          const friend: any[] = await this.friendsService.findAllReferences(user.configId);
           fail = friend.length < condition.invites;
           break;
 

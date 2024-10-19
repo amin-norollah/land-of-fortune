@@ -38,7 +38,7 @@ export class SquadController {
     summary: 'Find squads',
   })
   @Get()
-  async getSquadList(@Body() body: Partial<GetSquadListDto>): Promise<SquadList[]> {
+  getSquadList(@Body() body: Partial<GetSquadListDto>): Promise<SquadList[]> {
     return this.squadService.findSquadList(
       new Pagination({
         page: body.page,
@@ -54,7 +54,7 @@ export class SquadController {
     summary: 'Find specific squad',
   })
   @Get('/:squadId')
-  async getSquadsWithMembers(@Param('squadId', new IsIntPipe()) squadId: number): Promise<SquadWithPolicies | null> {
+  getSquadsWithMembers(@Param('squadId', new IsIntPipe()) squadId: number): Promise<SquadWithPolicies | null> {
     return this.squadService.find(+squadId);
   }
 
@@ -65,7 +65,7 @@ export class SquadController {
     summary: 'Create new squad',
   })
   @Post('/:name')
-  async createSquad(@UserPayload() user: IUserPayload, @Param('name') name: string): Promise<Squad> {
+  createSquad(@UserPayload() user: IUserPayload, @Param('name') name: string): Promise<Squad> {
     return this.squadService.create(user.configId, name);
   }
 
@@ -108,7 +108,7 @@ export class SquadController {
     summary: 'User: Get user squad requests',
   })
   @Get('/requests/user')
-  async getUserSquadRequests(@UserPayload() user: IUserPayload): Promise<SquadRequest[]> {
+  getUserSquadRequests(@UserPayload() user: IUserPayload): Promise<SquadRequest[]> {
     return this.squadService.findUsersRequests(user.configId);
   }
 

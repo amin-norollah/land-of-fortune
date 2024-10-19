@@ -15,7 +15,7 @@ export class UsersScoreService {
   /**
    *
    */
-  async findByUsersConfigId(usersConfigId: number): Promise<Score | null> {
+  findByUsersConfigId(usersConfigId: number): Promise<Score | null> {
     return this.prisma.score.findFirst({ where: { usersConfigId } });
   }
 
