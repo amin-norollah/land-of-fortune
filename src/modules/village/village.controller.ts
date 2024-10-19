@@ -68,15 +68,16 @@ export class VillageController {
         const people = await this.peopleService.findAllAndUpdate(village.id, village.peopleRate, village.maxPeople);
 
         //check if building upgrade finished and automatically approve
-        buildings.forEach(async (building) => {
+        for (let i = 0; i < buildings.length; i++) {
+          const building = buildings[i];
           if (building.buildingUpdate) {
             const now = Date.now();
             const finish = new Date(building.buildingUpdate.finishAt).getTime();
             if (now - finish > 0) {
-              building = await this.buildingsController.processClaimingBuildings(user, building);
+              buildings[i] = await this.buildingsController.processClaimingBuildings(user, building);
             }
           }
-        });
+        }
 
         //check village level and update it in village and map
         const minBuildingLevel = buildings.reduce((min, building) => Math.min(min, building.level), Infinity);

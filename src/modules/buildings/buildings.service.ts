@@ -138,6 +138,6 @@ export class BuildingsService {
     buildingsWithoutTarget.push(updatedBuilding);
     await this.cacheManager.set(`bui-${vilId}`, buildingsWithoutTarget, this.cacheTTL);
 
-    return updatedBuilding;
+    return { ...updatedBuilding, isUpdated: true };
   }
 }

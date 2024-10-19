@@ -28,6 +28,9 @@ import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battl
 import { AiHelperService } from '../AI/aiHelper.service';
 import { AttackService } from '../attack/attack.service';
 import { ColorService } from 'src/shared/services/color.service';
+import { BuildingsController } from '../buildings/buildings.controller';
+import { BuildingReqsService } from '../buildings/buildingReqs.service';
+import { BuildingGiftsService } from '../buildings/buildingGifts.service';
 
 @Module({
   controllers: [VillageController],
@@ -38,6 +41,9 @@ import { ColorService } from 'src/shared/services/color.service';
     VillageService,
     VillageNameService,
     BuildingsService,
+    BuildingsController,
+    BuildingReqsService,
+    BuildingGiftsService,
     PrismaService,
     JwtService,
     ConfigService,

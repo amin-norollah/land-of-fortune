@@ -115,9 +115,9 @@ export class BuildingsController {
       buildingReqs
         .filter((x) => x.type === 'resource')
         .map((x) => ({
-            resourceTypesId: x.resourceTypesId,
-            value: x.value,
-          }))
+          resourceTypesId: x.resourceTypesId,
+          value: x.value,
+        }))
     );
 
     //reduce people
@@ -126,9 +126,9 @@ export class BuildingsController {
       buildingReqs
         .filter((x) => x.type === 'people')
         .map((x) => ({
-            peopleTypesId: x.peopleTypesId,
-            value: x.value,
-          }))
+          peopleTypesId: x.peopleTypesId,
+          value: x.value,
+        }))
     );
 
     //get related building type

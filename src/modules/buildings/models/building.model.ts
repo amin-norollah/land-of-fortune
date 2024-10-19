@@ -22,4 +22,5 @@ export class BuildingsWithUpdateRequests {
   buildingTypeId: number;
   villageId: number;
   buildingUpdate?: BuildingUpdate | null;
+  isUpdated?: boolean;
 }
