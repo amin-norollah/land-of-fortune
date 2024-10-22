@@ -144,6 +144,25 @@ export class UsersConfigService {
   /**
    *
    */
+  async updateLastTryChance(user: IUserPayload): Promise<UserConfigIncluded | null> {
+    const found = await this.findByUserId(user);
+    if (!found) return null;
+
+    //update new config and add to cache
+    const tmp = await this.prisma.userConfig.update({
+      where: { id: found.id, usersId: user.id },
+      data: { lastTryChance: new Date(Date.now()) },
+      include: { notification: true, score: true },
+    });
+    const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
+    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
+
+    return newConfig;
+  }
+
+  /**
+   *
+   */
   async updateHappiness(user: IUserPayload, configId: number, happiness: number): Promise<UserConfigIncluded | null> {
     const found = await this.findByUserId(user);
     if (!found) return null;
@@ -192,6 +211,7 @@ export class UsersConfigService {
       color: userConfig.color,
       happiness: userConfig.happiness,
       conquered: userConfig.conquered,
+      lastTryChance: userConfig.lastTryChance,
       notification: {
         count: notification.count,
         lastCheck: notification.lastCheck,

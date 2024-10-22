@@ -31,18 +31,19 @@ model UserSecret {
 }
 
 model UserConfig {
-  id        Int    @id @default(autoincrement())
-  prefix    String
-  name      String
-  image     String
-  level     Int    @db.SmallInt
-  progress  Int    @db.SmallInt
-  lang      String
-  color     String
-  happiness Int    @db.SmallInt
-  conquered Int    @db.SmallInt
-  usersId   String @unique
-  users     User   @relation(fields: [usersId], references: [id])
+  id            Int       @id @default(autoincrement())
+  prefix        String
+  name          String
+  image         String
+  level         Int       @db.SmallInt
+  progress      Int       @db.SmallInt
+  lang          String
+  color         String
+  happiness     Int       @db.SmallInt
+  conquered     Int       @db.SmallInt
+  lastTryChance DateTime?
+  usersId       String    @unique
+  users         User      @relation(fields: [usersId], references: [id])
 
   notification            UserNotification?
   score                   Score?

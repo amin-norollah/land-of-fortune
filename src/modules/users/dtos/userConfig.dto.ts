@@ -13,6 +13,7 @@ export class UserConfigIncluded {
   color: string;
   happiness: number;
   conquered: number;
+  lastTryChance?: Date;
   notification: {
     count: number;
     lastCheck: Date;

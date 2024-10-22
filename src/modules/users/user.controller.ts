@@ -16,6 +16,7 @@ import { UserPrefix } from 'src/shared/types/userPrefix.type';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { ColorService } from 'src/shared/services/color.service';
 import { FriendsService } from '../friends/friends.service';
+import { CoinService } from '../resource/coin.service';
 
 @ApiTags('users')
 @Controller('users')
@@ -27,6 +28,7 @@ export class UserController {
     private readonly colorService: ColorService,
     private readonly usersService: UsersService,
     private readonly userConfigService: UsersConfigService,
+    private readonly coinService: CoinService,
     private readonly scoreService: UsersScoreService,
     private readonly friendsService: FriendsService
   ) {}
@@ -142,5 +144,101 @@ export class UserController {
   @Post('notification/reset')
   resetNotification(@UserPayload() user: IUserPayload): Promise<Date> {
     return this.userConfigService.manageNotification(user.id, user.configId, 'clear');
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Chance machine',
+  })
+  @Get('chance')
+  async getChance(@UserPayload() user: IUserPayload) {
+    const userConfig = await this.userConfigService.findByUserId(user);
+
+    if (!userConfig) {
+      throw new BadRequestException('User has no config!');
+    }
+
+    if (!userConfig.lastTryChance || Date.now() - new Date(userConfig.lastTryChance).getTime() > 43200000) {
+      //try chance
+      const chances = this.generateRandomNumbersAndFindMostFrequent();
+
+      let rewards = 0;
+      const factor = userConfig.level * 100;
+      switch (chances.count) {
+        case 1:
+          rewards = 500 + factor;
+          break;
+        case 2:
+          rewards = 1000 + 2 * factor;
+          break;
+        case 3:
+          rewards = 5000 + 5 * factor;
+          break;
+        case 4:
+          rewards = 20000 + 10 * factor;
+          break;
+        case 5:
+          rewards = 80000;
+          break;
+        case 6:
+          rewards = 150000;
+          break;
+        default:
+          rewards = 500 + factor;
+          break;
+      }
+
+      //update user coins
+      const newCoin = await this.coinService.updateAmount(user.configId, 'add', rewards);
+
+      //update last try chance
+      const newConfig = await this.userConfigService.updateLastTryChance(user);
+
+      return {
+        chances: chances.chances,
+        selectedId: chances.count > 1 ? chances.mostFrequentNumber : -1,
+        rewards,
+        config: newConfig,
+        coin: newCoin,
+      };
+    } else {
+      throw new BadRequestException('You have attempted your chance. Please try again in 12 hours!');
+    }
+  }
+
+  /**
+   * Generates an array of 6 random numbers between 0 and 7.
+   * Finds the most frequent number in the array and returns it along with its count.
+   */
+  private generateRandomNumbersAndFindMostFrequent() {
+    // Step 1: Generate 6 random numbers between 1 and 14
+    const chances: number[] = Array.from({ length: 6 }, () => Math.ceil(Math.random() * 14));
+
+    // Step 2: Count occurrences of each number
+    const occurrences: { [key: number]: number } = {};
+    chances.forEach((num) => {
+      occurrences[num] = (occurrences[num] || 0) + 1;
+    });
+
+    // Step 3: Find the most frequent number
+    let mostFrequentNumber = -1;
+    let maxCount = 0;
+
+    Object.keys(occurrences).forEach((num) => {
+      const count = occurrences[parseInt(num, 10)];
+      if (count > maxCount) {
+        mostFrequentNumber = parseInt(num, 10);
+        maxCount = count;
+      }
+    });
+
+    // Step 4: Return the result
+    return {
+      chances,
+      mostFrequentNumber,
+      count: maxCount,
+    };
   }
 }

@@ -149,6 +149,7 @@ export class PeopleService {
       const index = people.data.findIndex((x) => x.id === updatedUnemployed.id);
       if (index >= 0) {
         people.data[index].amount = updatedUnemployed.amount;
+        people.data[index].updatedAt = updatedUnemployed.updatedAt;
         await this.cacheManager.set(`peo-${vilId}`, people.data, this.cacheTTL);
       }
     }
@@ -161,11 +162,11 @@ export class PeopleService {
    */
   async createPeople(vilId: number, peopleType: PeopleTypes[]): Promise<People[]> {
     const dto = peopleType.map((x) => ({
-        amount: x.name === 'unemployed' ? 10 : 0,
-        block: 0,
-        peopleTypesId: x.id,
-        villageId: vilId,
-      }));
+      amount: x.name === 'unemployed' ? 10 : 0,
+      block: 0,
+      peopleTypesId: x.id,
+      villageId: vilId,
+    }));
     await this.prisma.people.createMany({
       data: dto,
     });
@@ -223,7 +224,6 @@ export class PeopleService {
    * automatic unemployed people increment
    */
   async updateUnemployed(vilId: number, peopleRate: number, max: number, allPeople: People[]): Promise<People | null> {
-    const now = new Date(Date.now());
     const unemployedType = await this.peopleTypesService.findOne({ peopleName: 'unemployed' });
     if (!unemployedType) {
       return null;
@@ -234,23 +234,15 @@ export class PeopleService {
     if (!unemployed) {
       return null;
     }
-    const numOfVillagePeople = allPeople.reduce(
-      (personTotal, person) => (person.peopleTypesId !== unemployedType.id ? personTotal + person.amount : 0),
-      0
-    );
-    const newAmount = Math.min(max - numOfVillagePeople, this.calculateUnemployedAmount(unemployed, peopleRate, now));
 
-    //update only then new amount changed
-    if (unemployed.amount !== newAmount && newAmount >= 0) {
-      const updated = await this.prisma.people.update({
-        where: { id: unemployed.id, villageId: vilId },
-        data: {
-          amount: newAmount,
-        },
-      });
-
-      return updated;
-    } else return null;
+    const numOfVillagePeople = allPeople.reduce((total, person) => total + person.amount, 0);
+    const addValue = Math.min(max - numOfVillagePeople, this.calculateUnemployedAddingValue(unemployed, peopleRate));
+    return this.prisma.people.update({
+      where: { id: unemployed.id, villageId: vilId },
+      data: {
+        amount: { increment: addValue },
+      },
+    });
   }
 
   /*
@@ -449,8 +441,8 @@ export class PeopleService {
    * @returns {Promise<number>} - The calculated new amount
    * for the people.
    */
-  private calculateUnemployedAmount(peo: People, rate: number, now: Date): number {
-    const hours = this.generalService.getDifferenceInHours(peo.updatedAt, now);
-    return Math.round(peo.amount + hours * rate);
+  private calculateUnemployedAddingValue(peo: People, rate: number): number {
+    const hours = this.generalService.getDifferenceInHours(peo.updatedAt, new Date(Date.now()));
+    return Math.floor(hours * rate);
   }
 }

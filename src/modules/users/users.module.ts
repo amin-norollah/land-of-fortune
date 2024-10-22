@@ -9,6 +9,7 @@ import { UsersScoreService } from './userScores.service';
 import { GeneralService } from 'src/shared/services/general.service';
 import { ColorService } from 'src/shared/services/color.service';
 import { FriendsService } from '../friends/friends.service';
+import { CoinService } from '../resource/coin.service';
 
 @Module({
   controllers: [UserController],
@@ -22,6 +23,7 @@ import { FriendsService } from '../friends/friends.service';
     JwtService,
     ConfigService,
     FriendsService,
+    CoinService,
   ],
 })
 export class UsersModule {}
