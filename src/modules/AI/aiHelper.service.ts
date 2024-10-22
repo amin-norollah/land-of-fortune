@@ -311,7 +311,7 @@ export class AiHelperService {
     if (!desUserConfig) return;
 
     //calculate army to attack
-    const powerRange: 'low' | 'medium' | 'high' = srcVil.level < 2 ? 'low' : srcVil.level < 10 ? 'medium' : 'high';
+    const powerRange: 'low' | 'medium' | 'high' = srcVil.level < 3 ? 'low' : 'medium';
     const agents: BodyAttackPeopleDto[] = this.generatePeopleToAttack(srcVil, powerRange);
 
     //calculate finish time
@@ -371,10 +371,10 @@ export class AiHelperService {
           rnd = Math.ceil(Math.random() * 3) + 2;
           break;
         case 'medium':
-          rnd = Math.ceil(Math.random() * 10) + 5;
+          rnd = Math.ceil(Math.random() * 6) + 5;
           break;
         case 'high':
-          rnd = Math.ceil(Math.random() * 20) + 10;
+          rnd = Math.ceil(Math.random() * 8) + 10;
           break;
       }
       return {
