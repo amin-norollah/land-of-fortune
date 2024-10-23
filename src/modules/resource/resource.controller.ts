@@ -46,6 +46,9 @@ export class ResourceController {
 
     //get resource types
     const resourceTypes = await this.resourceTypesService.findAll();
+    if (resourceTypes.length === 0) {
+      throw new BadRequestException('There is no resource type. call administrator.');
+    }
 
     //create resource for first time
     if (outputResource.data.length === 0) {
@@ -55,7 +58,7 @@ export class ResourceController {
       }
 
       //there is no record so create new records
-      if (outputResource.type === 'db') {
+      if (outputResource.type === 'db' && outputResource.data.length === 0) {
         const resourcesDto: Prisma.ResourceCreateManyInput[] = resourceTypes.map((type: ResourceTypes) => ({
           amount: 500,
           rate: type.name === 'iron' ? 10 : 25,
@@ -65,7 +68,7 @@ export class ResourceController {
           resourceTypesId: type.id,
         }));
 
-        await this.resourceService.create(resourcesDto);
+        const count = await this.resourceService.create(resourcesDto);
         const createdData = await this.resourceService.findAll(user.configId);
 
         //set data to cache

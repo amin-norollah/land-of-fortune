@@ -559,7 +559,7 @@ async function main() {
         resourceTypesId: 4,
       },
       {
-        value: 2, //min level
+        value: 1, //min level
         type: 'building',
         peopleTypesId: 5,
         buildingTypesId: 3, //for barracks
@@ -609,7 +609,7 @@ async function main() {
         resourceTypesId: 4,
       },
       {
-        value: 3, //min level
+        value: 2, //min level
         type: 'building',
         peopleTypesId: 7,
         buildingTypesId: 3, //for barracks
@@ -640,7 +640,7 @@ async function main() {
         resourceTypesId: 4,
       },
       {
-        value: 5, //min level
+        value: 3, //min level
         type: 'building',
         peopleTypesId: 8,
         buildingTypesId: 3, //for barracks

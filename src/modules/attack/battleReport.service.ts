@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
 import { ConfigService } from '@nestjs/config';
-import { BattleReportDetails, CapturedPerson, DeadPerson, LootItem } from './models/battleReport';
+import { BattleReportDetails, BattleScores, CapturedPerson, DeadPerson, LootItem } from './models/battleReport';
 import { AttackPeopleWithPeople } from './models/attack.dto';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { BattleReports, Coin, People, PeopleTypes } from '@prisma/client';
 import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
 import { ResourceWithConsumption } from '../resource/dtos/resource.dto';
+import { GeneralService } from 'src/shared/services/general.service';
 
 @Injectable()
 export class BattleReportService {
@@ -17,6 +18,7 @@ export class BattleReportService {
     private prisma: PrismaService,
     private readonly cacheManager: CustomCacheManagerService,
     private readonly configService: ConfigService,
+    private readonly generalService: GeneralService,
     private readonly protobufService: BattleReportsProtobufService
   ) {
     this.cacheTTL = +(configService.get<string>('BATTLE_REPORT_CACHE_TTL') ?? 30000);
@@ -105,9 +107,12 @@ export class BattleReportService {
   /**
    * result is between 0 and 1
    */
-  calcDeadAttacker(result: number, people: AttackPeopleWithPeople[], defCaptives: CapturedPerson[]): DeadPerson[] {
-    const margin = 0.8;
-    const percent = result <= margin ? (1 - result) * 0.5 : 0;
+  calcDeadAttacker(
+    result: BattleScores,
+    people: AttackPeopleWithPeople[],
+    defCaptives: CapturedPerson[]
+  ): DeadPerson[] {
+    const percent = result.attack < 0.5 ? (1 - result.attack) * 0.5 : 0;
 
     if (percent > 0)
       return people
@@ -125,20 +130,19 @@ export class BattleReportService {
   /**
    *
    */
-  calcCaptivesAttacker(result: number, people: People[], peopleTypes: PeopleTypes[]): CapturedPerson[] {
-    const margin = 0.3;
-    const percent = result > margin ? result * 0.25 : 0;
+  calcCaptivesAttacker(result: BattleScores, people: People[], peopleTypes: PeopleTypes[]): CapturedPerson[] {
+    const percent = result.attack > 0.75 ? result.attack * 0.5 : 0;
 
     const peopleType = peopleTypes;
 
-    const allWarriors = people.reduce((total, people) => total + people.amount, 0);
+    const allWarriors = people.reduce((total, person) => total + (person.amount - person.block), 0);
     if (percent > 0)
       return people
         .map((person) => {
           const valid = peopleType.find((x) => x.id === person.peopleTypesId)?.type;
-          if (allWarriors > 30 && valid)
+          if (allWarriors > 10 && valid)
             return {
-              num: Math.floor(person.amount * percent),
+              num: Math.floor((person.amount - person.block) * percent),
               peopleTypeId: person.peopleTypesId,
             };
           else return { num: 0, peopleTypeId: 0 };
@@ -150,14 +154,17 @@ export class BattleReportService {
   /**
    *
    */
-  calcLoots(result: number, resource: ResourceWithConsumption[]): LootItem[] {
-    const margin = 0.5;
-    const percent = result > margin ? (result - 0.5) * 0.5 : 0;
+  calcLoots(result: BattleScores, resource: ResourceWithConsumption[]): LootItem[] {
+    let percent = 0;
+    if (result.attack > 0.6) {
+      let factor = this.generalService.mapToRange(result.attack, 0, 1, 0.6, 1);
+      percent = factor * 0.75;
+    }
 
     if (percent > 0)
       return resource
         .map((res) => {
-          const amount = res.rate < res.amount ? res.rate : res.rate / 2;
+          const amount = res.rate < res.amount ? res.rate * 2 : res.rate;
           const rnd = Math.random() / 10; //10 percent random data
 
           return {
@@ -172,24 +179,28 @@ export class BattleReportService {
   /**
    *
    */
-  calcCoins(result: number, coin: Coin): number {
-    const margin = 0.5;
-    const percent = result > margin ? (result - 0.5) * 0.75 : 0;
+  calcCoins(result: BattleScores, coin: Coin): number {
+    let percent = 0;
+    if (result.attack > 0.5) {
+      let factor = this.generalService.mapToRange(result.attack, 0, 1, 0.5, 1);
+      percent = factor * 0.75;
+    }
+    const extra = result.attack > 0.7 ? 100 : 50;
 
     if (percent > 0) {
-      const amount = coin.rate < coin.amount ? coin.rate : coin.rate / 2;
+      const amount = coin.rate < coin.amount ? coin.rate * 2 : coin.rate;
       const rnd = Math.random() / 5; //20 percent random data
 
-      return Math.floor(amount * (percent + rnd) * 10) / 10;
+      return Math.floor(amount * (percent + rnd) * 10) / 10 + extra;
     } else return 0;
   }
 
   /**
    *
    */
-  calcDeadDefender(result: number, people: People[], defCaptives: CapturedPerson[]): DeadPerson[] {
+  calcDeadDefender(result: BattleScores, people: People[], defCaptives: CapturedPerson[]): DeadPerson[] {
     const margin = 0.5;
-    const percent = result > margin ? (result - 0.5) * 0.5 : 0;
+    const percent = result.attack > margin ? result.attack * 0.5 : 0;
 
     if (percent > 0)
       return people
@@ -207,9 +218,9 @@ export class BattleReportService {
   /**
    *
    */
-  calcCaptivesDefender(result: number, people: AttackPeopleWithPeople[], traps: number): CapturedPerson[] {
+  calcCaptivesDefender(result: BattleScores, people: AttackPeopleWithPeople[], traps: number): CapturedPerson[] {
     const margin = 0.5;
-    const percent = result < margin ? 1 - result : 0;
+    const percent = result.defense > margin ? result.defense : 0;
 
     let count = 0;
     if (percent > 0 && traps > 0)

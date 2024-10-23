@@ -158,24 +158,20 @@ export class TileReportService {
     }, 0);
 
     //score
-    let result = this.generalService.mapToRange(allAttackStrength - allDefenseStrength, 0, 1, -150, 150);
-    const attackScore = 2 * result - 1;
-    const defenseScore = -1 * attackScore;
     const scores: BattleScores = {
-      attack: attackScore,
-      defense: defenseScore,
+      attack: allAttackStrength / (allAttackStrength + allDefenseStrength),
+      defense: allDefenseStrength / (allAttackStrength + allDefenseStrength),
     };
 
     //Attacker dead
-    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(result, attack.attackPeople!, []);
+    const deadAttacker: DeadPerson[] = this.battleReportService.calcDeadAttacker(scores, attack.attackPeople!, []);
 
     //NOTE: Exception scenario
     const _totalAttackPeople = attack.attackPeople!.reduce((acc, person) => acc + person.num, 0);
     const _totalDeadAttacker = deadAttacker.reduce((acc, person) => acc + person.num, 0);
     //if attacker has no other warriors, so they must be defeated
     if (_totalAttackPeople <= _totalDeadAttacker) {
-      result = 0;
-      scores.attack = -1;
+      scores.attack = 0;
       scores.defense = 1;
     }
 
@@ -186,15 +182,15 @@ export class TileReportService {
       srcAddress: attack.srcAddress,
       desAddress: attack.desAddress,
       peopleInvolved: attack.attackPeople!.map((x) => ({
-          num: x.num,
-          peopleId: x.peopleId,
-          peopleTypeId: x.people.peopleTypesId,
-        })),
+        num: x.num,
+        peopleId: x.peopleId,
+        peopleTypeId: x.people.peopleTypesId,
+      })),
 
-      result: result > 0.85 ? (type === 'capture' ? 'captured' : 'destroyed') : 'failed',
+      result: scores.attack > 0.85 ? (type === 'capture' ? 'captured' : 'destroyed') : 'failed',
       scores,
       attacker: {
-        coins: result > 0.85 ? 300 + 2 * allDefenseStrength : 0,
+        coins: scores.attack > 0.85 ? 300 + 2 * allDefenseStrength : 0,
         loots: [],
         captives: [],
         dead: deadAttacker,

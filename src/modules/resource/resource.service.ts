@@ -142,8 +142,8 @@ export class ResourceService {
   /**
    *
    */
-  async create(createDto: Prisma.ResourceCreateManyInput[]): Promise<void> {
-    await this.prisma.resource.createMany({
+  create(createDto: Prisma.ResourceCreateManyInput[]): Promise<any> {
+    return this.prisma.resource.createMany({
       data: createDto,
       skipDuplicates: true,
     });
