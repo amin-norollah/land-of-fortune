@@ -304,14 +304,26 @@ export class AiHelperService {
     const srcVilBlock = this.calculateNearestAIBlock(desVillage.coordinate);
     const srcVil = aiInfo.villages.find((x) => x.coordinate === srcVilBlock);
     //return if there is no ai found there
-    if (!srcVil) return;
+    if (!srcVil) {
+      return;
+    }
+
+    //return if it is ai village
+    if (desVillage.usersConfigId === aiInfo.config?.id) {
+      return;
+    }
+
+    //for new villages
+    if (desVillage.level < 2) {
+      return;
+    }
 
     //get destination user config
     const desUserConfig = await this.userConfigService.findByUserConfigId(desVillage.usersConfigId);
     if (!desUserConfig) return;
 
     //calculate army to attack
-    const powerRange: 'low' | 'medium' | 'high' = srcVil.level < 3 ? 'low' : 'medium';
+    const powerRange: 'low' | 'medium' | 'high' = srcVil.level < 4 ? 'low' : 'medium';
     const agents: BodyAttackPeopleDto[] = this.generatePeopleToAttack(srcVil, powerRange);
 
     //calculate finish time

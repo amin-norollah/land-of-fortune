@@ -16,6 +16,8 @@ import { MapConquerTypes } from 'src/shared/types/mapTypes.type';
 import { MapTileUpgradeBenefitsService } from '../map/mapTileUpgradeBenefits.service';
 import { UsersConfigService } from '../users/userConfig.service';
 import { IMapAddress } from '../map/models/mapAddress.model';
+import { BattleNewsDetails, BattleNewsType } from './models/battleNews';
+import { BattleNewsService } from './battleNews.service';
 
 @Injectable()
 export class TileReportService {
@@ -30,7 +32,8 @@ export class TileReportService {
     private readonly mapBlocksService: MapBlocksService,
     private readonly mapTileAssigneeService: MapTileAssigneeService,
     private readonly mapTileBenefitsService: MapTileUpgradeBenefitsService,
-    private readonly mapNeighborsService: MapNeighborsService
+    private readonly mapNeighborsService: MapNeighborsService,
+    private readonly newsService: BattleNewsService
   ) {}
 
   /**
@@ -96,6 +99,28 @@ export class TileReportService {
         const userConfig = await this.usersConfigService.findByUserConfigId(attack.srcUserConfigId);
         tiles.targetTile.extra.conquer.userConfigId = userConfig!.id;
         tiles.targetTile.extra.conquer.color = userConfig!.color;
+
+        //create news report
+        const desUserConfig = await this.usersConfigService.findByUserConfigId(attack.desUserConfigId);
+        if (desUserConfig) {
+          const news: BattleNewsDetails = {
+            profile: {
+              prefix: desUserConfig.prefix,
+              image: desUserConfig.image,
+              name: desUserConfig.name,
+            },
+            messageType: BattleNewsType.ca,
+            messageData: Math.floor(report.scores.defense * 100),
+          };
+          await this.newsService.create(
+            {
+              mapId: attack.desAddress.mapId,
+              coordinateX: +attack.desAddress.blockCo.split(',')[0],
+              coordinateY: +attack.desAddress.blockCo.split(',')[1],
+            },
+            news
+          );
+        }
       }
 
       //tile updated

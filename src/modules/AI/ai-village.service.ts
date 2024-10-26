@@ -17,9 +17,9 @@ export class AiVillageService {
   // @Cron('45 * * * * *') // Runs every minute at 45 seconds
 
   /**
-   * Running every 9 days at 12:00 PM
+   * Running every 16 days at 12:00 PM
    */
-  @Cron('0 12 */9 * *')
+  @Cron('0 12 */16 * *')
   async handleVillageUpdate() {
     this.logger.log('AI Upgrade Village Service Started');
     await this.helperService.upgradeVillages();

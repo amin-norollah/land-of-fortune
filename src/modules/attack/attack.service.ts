@@ -77,20 +77,23 @@ export class AttackService {
           },
         },
       })
-    ).map((x) => ({
-        id: x.id,
-        type: x.type,
-        finishedAt: x.finishedAt,
-        createAt: x.createAt,
-        members: x.members,
-        srcVillageId: x.srcVillageId,
-        destVillageId: x.destVillageId,
-        srcUserConfigId: x.srcUserConfigId,
-        desUserConfigId: x.desUserConfigId,
-        attackPeople: x.attackPeople,
-        srcAddress: JSON.parse(x.srcAddress),
-        desAddress: JSON.parse(x.desAddress),
-      } as AttackWithPeople));
+    ).map(
+      (x) =>
+        ({
+          id: x.id,
+          type: x.type,
+          finishedAt: x.finishedAt,
+          createAt: x.createAt,
+          members: x.members,
+          srcVillageId: x.srcVillageId,
+          destVillageId: x.destVillageId,
+          srcUserConfigId: x.srcUserConfigId,
+          desUserConfigId: x.desUserConfigId,
+          attackPeople: x.attackPeople,
+          srcAddress: JSON.parse(x.srcAddress),
+          desAddress: JSON.parse(x.desAddress),
+        }) as AttackWithPeople
+    );
 
     await this.cacheManager.set(`attack-src-${user.username}`, attacks, this.cacheTTL);
     return attacks;
@@ -143,9 +146,10 @@ export class AttackService {
   /*
    *
    */
-  async remove(user: IUserPayload, vilAttackId: number): Promise<void> {
-    await this.cacheManager.del(`attack-src-${user.username}`);
-    await this.cacheManager.del(`attack-des-${user.username}`);
+  async remove(members: string, vilAttackId: number): Promise<void> {
+    const usernames = members.split(',');
+    await this.cacheManager.del(`attack-src-${usernames[0]}`);
+    await this.cacheManager.del(`attack-des-${usernames[1]}`);
 
     await this.prisma.attackPeople.deleteMany({
       where: { villageAttackId: vilAttackId },

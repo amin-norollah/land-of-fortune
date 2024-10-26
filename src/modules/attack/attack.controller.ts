@@ -62,9 +62,9 @@ export class AttackController {
     await this.peopleService.blockPeople(
       body.src.villageId,
       body.agents.map((x) => ({
-          num: x.num,
-          peopleId: x.peopleId,
-        }))
+        num: x.num,
+        peopleId: x.peopleId,
+      }))
     );
 
     //calculate finish time
@@ -133,7 +133,7 @@ export class AttackController {
           srcUserConfigId: s.srcUserConfigId,
           desUserConfigId: s.desUserConfigId,
         });
-        await this.attackService.remove(user, s.id);
+        await this.attackService.remove(s.members, s.id);
         removedIds.push(s.id);
       }
     }
@@ -163,7 +163,7 @@ export class AttackController {
           srcUserConfigId: d.srcUserConfigId,
           desUserConfigId: d.desUserConfigId,
         });
-        await this.attackService.remove(user, d.id);
+        await this.attackService.remove(d.members, d.id);
         removedIds.push(d.id);
       }
     }
@@ -172,7 +172,10 @@ export class AttackController {
 
     return [
       ...src,
-      ...dest.map((x) => ({ ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) } as AttackWithPeople)),
+      ...dest.map(
+        (x) =>
+          ({ ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) }) as AttackWithPeople
+      ),
     ];
   }
 
@@ -226,10 +229,10 @@ export class AttackController {
     } else {
       //tile reward
       await this.tileReportService.claimAttacker(user.configId, battleReport);
-
-      //level progress in userConfig
-      await this.userConfigService.levelProgress(user, 2);
     }
+
+    //level progress in userConfig
+    await this.userConfigService.levelProgress(user, 2);
   }
 
   /**
@@ -247,9 +250,9 @@ export class AttackController {
       throw new BadRequestException('User has to capital village!');
     }
     return (await this.battleNewsService.find(capital.mapId, capital.coordinate)).map((x) => ({
-        time: x.createAt,
-        coordinate: `${x.coordinateX},${x.coordinateY}`,
-        report: Object.values(new Uint8Array(x.report)),
-      }));
+      time: x.createAt,
+      coordinate: `${x.coordinateX},${x.coordinateY}`,
+      report: Object.values(new Uint8Array(x.report)),
+    }));
   }
 }

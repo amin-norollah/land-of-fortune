@@ -12,18 +12,23 @@ import { VillageWithPeople } from '../village/dtos/village.dto';
 import { AttackWithPeople } from './models/attack.dto';
 import { BattleReportDetails, BattleScores, DeadPerson, CapturedPerson, LootItem } from './models/battleReport';
 import { ResourceWithConsumption } from '../resource/dtos/resource.dto';
+import { BattleNewsService } from './battleNews.service';
+import { BattleNewsDetails, BattleNewsType } from './models/battleNews';
+import { UsersConfigService } from '../users/userConfig.service';
 
 @Injectable()
 export class VillageReportService {
   constructor(
     private readonly generalService: GeneralService,
+    private readonly userConfigService: UsersConfigService,
     private readonly battleReportService: BattleReportService,
     private readonly userScoreService: UsersScoreService,
     private readonly villageService: VillageService,
     private readonly coinService: CoinService,
     private readonly resourceService: ResourceService,
     private readonly peopleService: PeopleService,
-    private readonly peopleTypesService: PeopleTypesService
+    private readonly peopleTypesService: PeopleTypesService,
+    private readonly newsService: BattleNewsService
   ) {}
 
   /**
@@ -66,6 +71,54 @@ export class VillageReportService {
 
     //reduce the defender's options
     await this.claimDefender(vilAttack.desUserConfigId, report, desVillage);
+
+    //create news report
+    if (report.scores.attack > 0.75) {
+      const desUserConfig = await this.userConfigService.findByUserConfigId(desVillage.usersConfigId);
+      if (!desUserConfig) return report;
+
+      const news: BattleNewsDetails = {
+        profile: {
+          prefix: desUserConfig.prefix,
+          image: desUserConfig.image,
+          name: desUserConfig.name,
+          village: desVillage.title,
+        },
+        messageType: BattleNewsType['ra-s'],
+        messageData: Math.floor(report.scores.defense * 100),
+      };
+      await this.newsService.create(
+        {
+          mapId: vilAttack.desAddress.mapId,
+          coordinateX: +vilAttack.desAddress.blockCo.split(',')[0],
+          coordinateY: +vilAttack.desAddress.blockCo.split(',')[1],
+        },
+        news
+      );
+    } else if (report.scores.attack < 0.25) {
+      const srcUserConfig = await this.userConfigService.findByUserConfigId(vilAttack.srcUserConfigId);
+      const srcVillage = await this.villageService.findOne(vilAttack.srcUserConfigId, report.srcVillageId);
+      if (!srcUserConfig || !srcVillage) return report;
+
+      const news: BattleNewsDetails = {
+        profile: {
+          prefix: srcUserConfig.prefix,
+          image: srcUserConfig.image,
+          name: srcUserConfig.name,
+          village: srcVillage.title,
+        },
+        messageType: BattleNewsType['ra-f'],
+        messageData: Math.floor(report.scores.attack * 100),
+      };
+      await this.newsService.create(
+        {
+          mapId: vilAttack.srcAddress.mapId,
+          coordinateX: +vilAttack.srcAddress.blockCo.split(',')[0],
+          coordinateY: +vilAttack.srcAddress.blockCo.split(',')[1],
+        },
+        news
+      );
+    }
 
     return report;
   }
@@ -110,6 +163,54 @@ export class VillageReportService {
 
     //reduce the defender's options
     await this.claimDefender(vilAttack.desUserConfigId, report, desVillage);
+
+    //create news report
+    if (report.scores.attack > 0.75) {
+      const desUserConfig = await this.userConfigService.findByUserConfigId(desVillage.usersConfigId);
+      if (!desUserConfig) return report;
+
+      const news: BattleNewsDetails = {
+        profile: {
+          prefix: desUserConfig.prefix,
+          image: desUserConfig.image,
+          name: desUserConfig.name,
+          village: desVillage.title,
+        },
+        messageType: BattleNewsType['ra-s'],
+        messageData: Math.floor(report.scores.defense * 100),
+      };
+      await this.newsService.create(
+        {
+          mapId: vilAttack.desAddress.mapId,
+          coordinateX: +vilAttack.desAddress.blockCo.split(',')[0],
+          coordinateY: +vilAttack.desAddress.blockCo.split(',')[1],
+        },
+        news
+      );
+    } else if (report.scores.attack < 0.25) {
+      const srcUserConfig = await this.userConfigService.findByUserConfigId(vilAttack.srcUserConfigId);
+      const srcVillage = await this.villageService.findOne(vilAttack.srcUserConfigId, report.srcVillageId);
+      if (!srcUserConfig || !srcVillage) return report;
+
+      const news: BattleNewsDetails = {
+        profile: {
+          prefix: srcUserConfig.prefix,
+          image: srcUserConfig.image,
+          name: srcUserConfig.name,
+          village: srcVillage.title,
+        },
+        messageType: BattleNewsType['ra-f'],
+        messageData: Math.floor(report.scores.attack * 100),
+      };
+      await this.newsService.create(
+        {
+          mapId: vilAttack.srcAddress.mapId,
+          coordinateX: +vilAttack.srcAddress.blockCo.split(',')[0],
+          coordinateY: +vilAttack.srcAddress.blockCo.split(',')[1],
+        },
+        news
+      );
+    }
 
     return report;
   }

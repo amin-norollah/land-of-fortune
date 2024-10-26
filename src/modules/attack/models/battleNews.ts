@@ -1,4 +1,11 @@
-export type BattleNewsType = 'ca' | 'ra-s' | 'ra-f' | 'ro-k' | 'ro-s' | 'ro-f';
+export enum BattleNewsType {
+  'ca',
+  'ra-s',
+  'ra-f',
+  'ro-k',
+  'ro-s',
+  'ro-f',
+}
 
 export class UserProfile {
   prefix: string;
