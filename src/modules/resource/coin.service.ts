@@ -92,7 +92,30 @@ export class CoinService {
     //update only then new amount changed
     const newCoin = await this.prisma.coin.update({
       where: { usersConfigId },
-      data: { updatedAt: now, amount: newAmount, rate: { increment: giftRate }, extra: newExtra },
+      data: {
+        updatedAt: now,
+        amount: newAmount,
+        rate: giftRate > 0 ? { increment: giftRate } : undefined,
+        extra: newExtra,
+      },
+    });
+
+    return await this.setCache(usersConfigId, newCoin);
+  }
+
+  /**
+   *
+   */
+  async updateExtra(usersConfigId: number, extra?: number): Promise<Coin | null> {
+    const coin = await this.findOneOrCreate(usersConfigId);
+    if (!coin) return null;
+
+    //update only then new amount changed
+    const newCoin = await this.prisma.coin.update({
+      where: { usersConfigId },
+      data: {
+        extra: extra,
+      },
     });
 
     return await this.setCache(usersConfigId, newCoin);

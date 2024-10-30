@@ -26,6 +26,8 @@ export class FriendsController {
   })
   @Get()
   async getFriends(@UserPayload() user: IUserPayload): Promise<GetFriendRefDto[]> {
+    let isModified = false;
+
     // if the data was on cache, return it
     const cache = await this.friendsService.getCache(user.configId);
     if (cache) {
@@ -49,52 +51,28 @@ export class FriendsController {
       if (friend.rate !== newRate) {
         await this.friendsService.updateOne(friend.id, newRate);
         friend.rate = newRate;
+        isModified = true;
       }
     }
 
-    const newData = friends.map((x) => ({
-        name: x.userConfig.name,
-        image: x.userConfig.image,
-        rate: x.rate,
-        level: x.userConfig.level,
-      } as GetFriendRefDto));
+    const newData = friends.map(
+      (x) =>
+        ({
+          name: x.userConfig.name,
+          image: x.userConfig.image,
+          rate: x.rate,
+          level: x.userConfig.level,
+        }) as GetFriendRefDto
+    );
 
     await this.friendsService.setCache(user.configId, newData);
 
+    //new rate for coin
+    if (isModified) {
+      const extra = newData.map((x) => x.rate).reduce((total, rate) => total + rate, 0);
+      await this.coinService.updateExtra(user.configId, extra);
+    }
+
     return newData;
   }
-
-  // /**
-  //  *
-  //  */
-  // @ApiOperation({
-  //   summary: 'Send reference',
-  // })
-  // @ApiQuery({
-  //   name: 'ref',
-  //   required: true,
-  //   description: 'The config ID the reference user',
-  // })
-  // @Post('/reference')
-  // @HttpCode(204)
-  // async createNewFriend(@UserPayload() user: IUserPayload, @Query() query) {
-  //   const ref = +((query.ref as string).substring(4) || '0'); //throw 4 first chars
-
-  //   //get reference if any
-  //   const reference = await this.friendsService.findOne(user.configId, ref);
-
-  //   if (reference) {
-  //     throw new BadRequestException('Reference already assigned.');
-  //   }
-
-  //   const dto = {
-  //     rate: 5,
-
-  //     usersConfigId: user.configId,
-  //     refUsersConfigId: ref,
-  //   } as CreateFriendRefDto;
-  //   await this.friendsService.create(dto);
-
-  //   return;
-  // }
 }

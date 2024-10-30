@@ -80,8 +80,9 @@ export class VillageController {
         }
 
         //check village level and update it in village and map
-        const minBuildingLevel = buildings.reduce((min, building) => Math.min(min, building.level), Infinity);
-        if (minBuildingLevel < 100 && minBuildingLevel > village.level) {
+        const palaceType = await this.buildingTypesService.findOne({ buildingName: 'palace' });
+        const palaceLevel = buildings.find((x) => x.buildingTypeId === palaceType?.id)?.level || 0;
+        if (palaceLevel < 100 && palaceLevel > village.level) {
           //update village level
           await this.vilService.updateOne(user.configId, village.id, { level: 1 });
           village.level++;
