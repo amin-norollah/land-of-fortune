@@ -96,12 +96,12 @@ export class TileReportService {
           conquerType,
           tiles.targetTile.extra.resource || []
         );
-        const userConfig = await this.usersConfigService.findByUserConfigId(attack.srcUserConfigId);
+        const userConfig = await this.usersConfigService.findOne({ userConfigId: attack.srcUserConfigId });
         tiles.targetTile.extra.conquer.userConfigId = userConfig!.id;
         tiles.targetTile.extra.conquer.color = userConfig!.color;
 
         //create news report
-        const desUserConfig = await this.usersConfigService.findByUserConfigId(attack.desUserConfigId);
+        const desUserConfig = await this.usersConfigService.findOne({ userConfigId: attack.desUserConfigId });
         if (desUserConfig) {
           const news: BattleNewsDetails = {
             profile: {

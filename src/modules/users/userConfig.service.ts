@@ -22,31 +22,29 @@ export class UsersConfigService {
   /**
    *
    */
-  async findByUserId(user: IUserPayload): Promise<UserConfigIncluded | null> {
+  async findOne(
+    options: { userId?: string; userConfigId?: number },
+    firstCache = true
+  ): Promise<UserConfigIncluded | null> {
     //cache section
-    const cache = await this.cacheManager.get<UserConfigIncluded>('uc-' + user.id);
+    if (firstCache && options.userConfigId) {
+      const cache = await this.cacheManager.get<UserConfigIncluded>('uc-' + options.userConfigId);
 
-    if (cache) return cache;
+      if (cache) return cache;
+    }
 
     //get user config and cache it
     const tmp = await this.prisma.userConfig.findFirst({
-      where: { usersId: user.id },
+      where: { usersId: options.userId, id: !options.userId ? options.userConfigId : undefined },
       include: { notification: true, score: true },
     });
     if (tmp) {
       const config = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
 
-      await this.cacheManager.set('uc-' + user.id, config, this.cacheTTL);
+      await this.cacheManager.set('uc-' + config.id, config, this.cacheTTL);
       return config;
     }
     return null;
-  }
-
-  /**
-   * without cache
-   */
-  findByUserConfigId(id: number): Promise<UserConfig | null> {
-    return this.prisma.userConfig.findUnique({ where: { id } });
   }
 
   /**
@@ -79,7 +77,7 @@ export class UsersConfigService {
     });
 
     // Cache the created user config with relations
-    await this.cacheManager.set('uc-' + user.id, config, this.cacheTTL);
+    await this.cacheManager.set('uc-' + config.id, config, this.cacheTTL);
 
     return config;
   }
@@ -95,7 +93,7 @@ export class UsersConfigService {
       include: { notification: true, score: true },
     });
     const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
-    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
+    await this.cacheManager.set('uc-' + newConfig.id, newConfig, this.cacheTTL);
 
     return newConfig;
   }
@@ -104,7 +102,7 @@ export class UsersConfigService {
    *
    */
   async levelProgress(user: IUserPayload, progress: number): Promise<UserConfigIncluded | null> {
-    const found = await this.findByUserId(user);
+    const found = await this.findOne({ userId: user.id });
     if (!found) return null;
 
     //update new config and add to cache
@@ -117,7 +115,7 @@ export class UsersConfigService {
       include: { notification: true, score: true },
     });
     const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
-    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
+    await this.cacheManager.set('uc-' + newConfig.id, newConfig, this.cacheTTL);
 
     return newConfig;
   }
@@ -126,7 +124,7 @@ export class UsersConfigService {
    *
    */
   async updateConqueredNum(user: IUserPayload, action: 'add' | 'sub'): Promise<UserConfigIncluded | null> {
-    const found = await this.findByUserId(user);
+    const found = await this.findOne({ userId: user.id });
     if (!found) return null;
 
     //update new config and add to cache
@@ -136,7 +134,7 @@ export class UsersConfigService {
       include: { notification: true, score: true },
     });
     const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
-    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
+    await this.cacheManager.set('uc-' + newConfig.id, newConfig, this.cacheTTL);
 
     return newConfig;
   }
@@ -145,7 +143,7 @@ export class UsersConfigService {
    *
    */
   async updateLastTryChance(user: IUserPayload): Promise<UserConfigIncluded | null> {
-    const found = await this.findByUserId(user);
+    const found = await this.findOne({ userId: user.id });
     if (!found) return null;
 
     //update new config and add to cache
@@ -155,7 +153,7 @@ export class UsersConfigService {
       include: { notification: true, score: true },
     });
     const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
-    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
+    await this.cacheManager.set('uc-' + newConfig.id, newConfig, this.cacheTTL);
 
     return newConfig;
   }
@@ -164,7 +162,7 @@ export class UsersConfigService {
    *
    */
   async updateHappiness(user: IUserPayload, configId: number, happiness: number): Promise<UserConfigIncluded | null> {
-    const found = await this.findByUserId(user);
+    const found = await this.findOne({ userId: user.id });
     if (!found) return null;
 
     const tmp = await this.prisma.userConfig.update({
@@ -175,7 +173,7 @@ export class UsersConfigService {
 
     const newConfig = this.convertDbUserConfig(tmp, tmp.score, tmp.notification);
 
-    await this.cacheManager.set('uc-' + user.id, newConfig, this.cacheTTL);
+    await this.cacheManager.set('uc-' + newConfig.id, newConfig, this.cacheTTL);
 
     return newConfig;
   }
@@ -183,13 +181,13 @@ export class UsersConfigService {
   /**
    *
    */
-  async manageNotification(userId: string, userConfigId: number, action: 'add' | 'clear'): Promise<Date> {
+  async manageNotification(userConfigId: number, action: 'add' | 'clear'): Promise<Date> {
     const data = await this.prisma.userNotification.update({
       where: { usersConfigId: userConfigId },
       data: { count: action === 'add' ? { increment: 1 } : 0 },
     });
 
-    await this.cacheManager.del('uc-' + userId);
+    await this.cacheManager.del('uc-' + userConfigId);
     return data.lastCheck;
   }
 

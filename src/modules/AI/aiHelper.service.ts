@@ -79,12 +79,7 @@ export class AiHelperService {
     let config = await this.cacheManager.get<UserConfigIncluded>(AICacheKeys.AI_USER_CONFIG);
 
     if (!config) {
-      config = await this.userConfigService.findByUserId({
-        id: user.id,
-        username: user.username,
-        configId: 0, // not used
-        lang: 'en', // not used
-      });
+      config = await this.userConfigService.findOne({ userId: user.id });
       await this.cacheManager.set(AICacheKeys.AI_USER_CONFIG, config, this.cacheTTL);
     }
 
@@ -319,7 +314,7 @@ export class AiHelperService {
     }
 
     //get destination user config
-    const desUserConfig = await this.userConfigService.findByUserConfigId(desVillage.usersConfigId);
+    const desUserConfig = await this.userConfigService.findOne({ userConfigId: desVillage.usersConfigId });
     if (!desUserConfig) return;
 
     //calculate army to attack
@@ -369,7 +364,7 @@ export class AiHelperService {
     );
 
     //send notification about attack to defender
-    await this.userConfigService.manageNotification(desUserConfig.usersId, desUserConfig.id, 'add');
+    await this.userConfigService.manageNotification(desUserConfig.id, 'add');
   }
 
   /**

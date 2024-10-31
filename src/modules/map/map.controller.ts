@@ -98,7 +98,7 @@ export class MapController {
     }
 
     //find userConfig
-    const userConfig = await this.usersConfigService.findByUserId(user);
+    const userConfig = await this.usersConfigService.findOne({ userId: user.id });
     if (!userConfig) {
       throw new BadRequestException('User config not found!');
     }

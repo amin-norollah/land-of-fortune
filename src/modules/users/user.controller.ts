@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { JwtGuard } from '../auth/jwt.guard';
@@ -17,6 +17,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { ColorService } from 'src/shared/services/color.service';
 import { FriendsService } from '../friends/friends.service';
 import { CoinService } from '../resource/coin.service';
+import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 
 @ApiTags('users')
 @Controller('users')
@@ -46,7 +47,7 @@ export class UserController {
       throw new BadRequestException('No user found!');
     }
 
-    const config = await this.userConfigService.findByUserId(user);
+    const config = await this.userConfigService.findOne({ userId: user.id });
 
     if (!config) {
       throw new BadRequestException('User has no config!');
@@ -70,7 +71,7 @@ export class UserController {
   })
   @Post('config')
   async createConfig(@UserPayload() user: IUserPayload, @Body() body: CreateInputUserConfigDto) {
-    let config = await this.userConfigService.findByUserId(user);
+    let config = await this.userConfigService.findOne({ userId: user.id });
 
     if (!config) {
       const found_user = await this.usersService.findById(user.id);
@@ -99,7 +100,7 @@ export class UserController {
         const refConfigId = Number.parseInt(body.refCode) - 18580;
 
         if (refConfigId > 0) {
-          const refConfig = await this.userConfigService.findByUserConfigId(refConfigId);
+          const refConfig = await this.userConfigService.findOne({ userConfigId: refConfigId });
           if (refConfig) {
             await this.friendsService.create({
               rate: 5,
@@ -139,11 +140,37 @@ export class UserController {
    *
    */
   @ApiOperation({
+    summary: 'Get rival user config',
+  })
+  @Get('config/rival/:id')
+  async getRivalUserConfig(@Param('id', new IsIntPipe()) id: number) {
+    let config = await this.userConfigService.findOne({ userConfigId: id });
+
+    if (!config) {
+      throw new BadRequestException('User is not exist!');
+    }
+
+    return {
+      image: config.image,
+      prefix: config.prefix,
+      name: config.name,
+      level: config.level,
+      scores: {
+        rank: config.scores.rank,
+        overall: Math.floor(((config.scores.attack + config.scores.defense) * 1000) / 2) / 100,
+      },
+    };
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
     summary: 'Reset notification count',
   })
   @Post('notification/reset')
   resetNotification(@UserPayload() user: IUserPayload): Promise<Date> {
-    return this.userConfigService.manageNotification(user.id, user.configId, 'clear');
+    return this.userConfigService.manageNotification(user.configId, 'clear');
   }
 
   /**
@@ -154,7 +181,7 @@ export class UserController {
   })
   @Get('chance')
   async getChance(@UserPayload() user: IUserPayload) {
-    const userConfig = await this.userConfigService.findByUserId(user);
+    const userConfig = await this.userConfigService.findOne({ userId: user.id });
 
     if (!userConfig) {
       throw new BadRequestException('User has no config!');

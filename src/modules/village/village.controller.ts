@@ -112,7 +112,7 @@ export class VillageController {
     //create a capital village + people and building for this village
     if (villagesWithBuildingsAndPeople.length === 0) {
       //get userConfig
-      const userConfig: UserConfigIncluded | null = await this.userConfigService.findByUserId(user);
+      const userConfig: UserConfigIncluded | null = await this.userConfigService.findOne({ userId: user.id });
       if (!userConfig) {
         throw new BadRequestException('No valid user config!');
       }
@@ -161,7 +161,7 @@ export class VillageController {
   @Put('/:villageId')
   async updateVillageTitle(
     @UserPayload() user: IUserPayload,
-    @Param('id', new IsIntPipe()) viId: number,
+    @Param('villageId', new IsIntPipe()) viId: number,
     @Body() body: { name: string }
   ): Promise<Villages> {
     if (body.name.length > 20) {
@@ -231,7 +231,7 @@ export class VillageController {
     }
 
     //get userConfig
-    const userConfig: UserConfigIncluded | null = await this.userConfigService.findByUserId(user);
+    const userConfig: UserConfigIncluded | null = await this.userConfigService.findOne({ userId: user.id });
     if (!userConfig) {
       throw new BadRequestException('No user config found!');
     }

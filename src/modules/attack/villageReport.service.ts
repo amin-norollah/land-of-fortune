@@ -74,7 +74,7 @@ export class VillageReportService {
 
     //create news report
     if (report.scores.attack > 0.75) {
-      const desUserConfig = await this.userConfigService.findByUserConfigId(desVillage.usersConfigId);
+      const desUserConfig = await this.userConfigService.findOne({ userConfigId: desVillage.usersConfigId });
       if (!desUserConfig) return report;
 
       const news: BattleNewsDetails = {
@@ -96,7 +96,7 @@ export class VillageReportService {
         news
       );
     } else if (report.scores.attack < 0.25) {
-      const srcUserConfig = await this.userConfigService.findByUserConfigId(vilAttack.srcUserConfigId);
+      const srcUserConfig = await this.userConfigService.findOne({ userConfigId: vilAttack.srcUserConfigId });
       const srcVillage = await this.villageService.findOne(vilAttack.srcUserConfigId, report.srcVillageId);
       if (!srcUserConfig || !srcVillage) return report;
 
@@ -166,7 +166,7 @@ export class VillageReportService {
 
     //create news report
     if (report.scores.attack > 0.75) {
-      const desUserConfig = await this.userConfigService.findByUserConfigId(desVillage.usersConfigId);
+      const desUserConfig = await this.userConfigService.findOne({ userConfigId: desVillage.usersConfigId });
       if (!desUserConfig) return report;
 
       const news: BattleNewsDetails = {
@@ -188,7 +188,7 @@ export class VillageReportService {
         news
       );
     } else if (report.scores.attack < 0.25) {
-      const srcUserConfig = await this.userConfigService.findByUserConfigId(vilAttack.srcUserConfigId);
+      const srcUserConfig = await this.userConfigService.findOne({ userConfigId: vilAttack.srcUserConfigId });
       const srcVillage = await this.villageService.findOne(vilAttack.srcUserConfigId, report.srcVillageId);
       if (!srcUserConfig || !srcVillage) return report;
 

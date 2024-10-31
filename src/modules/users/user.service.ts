@@ -21,7 +21,7 @@ export class UsersService {
    *  Find a user by their ID
    */
   findById(id: string): Promise<UserWithAuthToken | null> {
-    return this.prisma.user.findUnique({ where: { id }, include: { secret: true } });
+    return this.prisma.user.findUnique({ where: { id }, include: { secret: true, userConfig: true } });
   }
 
   /**
@@ -33,7 +33,7 @@ export class UsersService {
     const cache = await this.cacheManager.get<UserWithAuthToken>(cacheKey);
     if (cache) return cache;
 
-    const user = await this.prisma.user.findFirst({ where: { telId }, include: { secret: true } });
+    const user = await this.prisma.user.findFirst({ where: { telId }, include: { secret: true, userConfig: true } });
 
     if (user) await this.cacheManager.set(cacheKey, user, this.cacheTTL);
     return user;
@@ -48,7 +48,7 @@ export class UsersService {
     const cache = await this.cacheManager.get<UserWithAuthToken>(cacheKey);
     if (cache) return true;
 
-    const user = await this.prisma.user.findFirst({ where: { telId }, include: { secret: true } });
+    const user = await this.prisma.user.findFirst({ where: { telId }, include: { secret: true, userConfig: true } });
 
     if (user) await this.cacheManager.set(cacheKey, user, this.cacheTTL);
     return user !== null;

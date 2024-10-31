@@ -72,8 +72,8 @@ export class AttackController {
     const finishAt = new Date(Date.now() + timeSpan * 1000); //new Date(Date.now() + 25000); //
 
     //get src and dest user configs, and check if exist
-    const srcUserConfig = await this.userConfigService.findByUserConfigId(body.src.userConfigId);
-    const desUserConfig = await this.userConfigService.findByUserConfigId(body.des.userConfigId);
+    const srcUserConfig = await this.userConfigService.findOne({ userConfigId: body.src.userConfigId });
+    const desUserConfig = await this.userConfigService.findOne({ userConfigId: body.des.userConfigId });
     if (!srcUserConfig || !desUserConfig) {
       throw new BadRequestException('Src or/and des users are not found!');
     }
@@ -95,7 +95,7 @@ export class AttackController {
     const createdAttack = await this.attackService.create(user, attack, body.agents);
 
     //send notification about attack to defender
-    await this.userConfigService.manageNotification(desUserConfig.usersId, desUserConfig.id, 'add');
+    await this.userConfigService.manageNotification(desUserConfig.id, 'add');
 
     //get attack from db
     return this.attackService.findOne(createdAttack.id);

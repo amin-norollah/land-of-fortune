@@ -1,10 +1,9 @@
-import { BadRequestException, Controller, Get, HttpCode, Post, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, UseGuards } from '@nestjs/common';
 import { FriendsService } from './friends.service';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { ResourceService } from '../resource/resource.service';
-import { CreateFriendRefDto, GetFriendRefDto } from './dtos/friends.dto';
+import { GetFriendRefDto } from './dtos/friends.dto';
 import { CoinService } from '../resource/coin.service';
 
 @ApiTags('friends')
@@ -14,8 +13,7 @@ import { CoinService } from '../resource/coin.service';
 export class FriendsController {
   constructor(
     private readonly friendsService: FriendsService,
-    private readonly coinService: CoinService,
-    private readonly resourceService: ResourceService
+    private readonly coinService: CoinService
   ) {}
 
   /**

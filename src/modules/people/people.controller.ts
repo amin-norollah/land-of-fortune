@@ -192,10 +192,10 @@ export class PeopleController {
       peopleReqs
         .filter((x) => x.type === 'resource')
         .map((x) => ({
-            resourceTypesId: x.resourceTypesId!,
-            value: x.value * body.num,
-            consume: x.type === 'food' ? body.num : undefined, //add food consumption
-          }))
+          resourceTypesId: x.resourceTypesId!,
+          value: x.value * body.num,
+          consume: x.type === 'food' ? body.num : undefined, //add food consumption
+        }))
     );
 
     //use unemployed people (fixed to 1)
@@ -298,7 +298,7 @@ export class PeopleController {
       this.coinService.findOneOrCreate(user.configId),
       this.resourceService.findAll(user.configId),
       this.peopleService.findUnemployed(villageId),
-      this.userConfigService.findByUserId(user),
+      this.userConfigService.findOne({ userId: user.id }),
     ]);
 
     //guard
@@ -353,9 +353,9 @@ export class PeopleController {
       settlerReqs
         .filter((x) => x.resourceTypesId !== undefined)
         .map((x) => ({
-            resourceTypesId: x.resourceTypesId!,
-            value: x.value * userConfig.level,
-          }))
+          resourceTypesId: x.resourceTypesId!,
+          value: x.value * userConfig.level,
+        }))
     );
 
     //use unemployed people (fixed to 1)

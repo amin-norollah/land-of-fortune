@@ -57,7 +57,7 @@ export class AuthController {
       user = await this.userService.create(createUser);
 
       //generate access and refresh tokens
-      accessToken = await this.authService.generateJwtToken(user, undefined);
+      accessToken = await this.authService.generateJwtToken(user);
       refreshToken = await this.authService.generateRefreshTokens(user);
 
       //insert refresh token for user
@@ -80,15 +80,15 @@ export class AuthController {
       }
 
       //get user config
-      const userConfig = await this.userConfigService.findByUserId({
-        id: user.id,
-        username: user.username,
-        configId: 0, //not used
-        lang: 'en', //not used
-      });
+      // const userConfig = await this.userConfigService.findByUserId({
+      //   id: user.id,
+      //   username: user.username,
+      //   configId: 0, //not used
+      //   lang: 'en', //not used
+      // });
 
       //generate access token
-      accessToken = await this.authService.generateJwtToken(user, userConfig || undefined);
+      accessToken = await this.authService.generateJwtToken(user);
 
       //generate refresh token
       //if refreshToken exist
@@ -130,6 +130,9 @@ export class AuthController {
       if (!user) {
         throw new UnauthorizedException();
       }
+      if (!user.userConfig) {
+        throw new BadRequestException('User has no config!');
+      }
 
       //for compromised token
       if (!user.secret || user.secret.authToken !== refreshTokenDto.refreshToken) {
@@ -145,18 +148,15 @@ export class AuthController {
       }
 
       //get user config
-      const userConfig = await this.userConfigService.findByUserId({
-        id: user.id,
-        username: user.username,
-        configId: 0, //not used
-        lang: 'en', //not used
-      } as IUserPayload);
-      if (!userConfig) {
-        throw new BadRequestException('User has no config!');
-      }
+      // const userConfig = await this.userConfigService.findByUserId({
+      //   id: user.id,
+      //   username: user.username,
+      //   configId: 0, //not used
+      //   lang: 'en', //not used
+      // } as IUserPayload);
 
       //generate new access token
-      const accessToken = await this.authService.generateJwtToken(user, userConfig);
+      const accessToken = await this.authService.generateJwtToken(user);
       return { accessToken };
     } catch (error) {
       throw new UnauthorizedException(error.message);

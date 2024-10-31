@@ -9,6 +9,7 @@ export class WhitelistMiddleware implements NestMiddleware {
       '/api/v1.2/health',
       '/api/v1.2/auth',
       '/api/v1.2/users/config',
+      '/api/v1.2/users/config/rival',
       '/api/v1.2/users/notification',
       '/api/v1.2/users/chance',
       '/api/v1.2/maps',

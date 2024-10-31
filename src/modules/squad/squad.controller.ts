@@ -187,7 +187,7 @@ export class SquadController {
    *
    */
   @ApiOperation({
-    summary: 'Admin: Kike member',
+    summary: 'Admin: Kick member',
   })
   @Delete('/requests/admin/:squadId')
   async kickMemberFromSquad(
@@ -242,7 +242,7 @@ export class SquadController {
     }
 
     //get sender user config
-    const config = await this.usersConfigService.findByUserConfigId(user.configId);
+    const config = await this.usersConfigService.findOne({ userConfigId: user.configId });
     if (!config) {
       throw new BadRequestException('No user config found!');
     }

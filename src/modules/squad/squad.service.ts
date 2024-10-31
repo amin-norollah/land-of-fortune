@@ -3,11 +3,12 @@ import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { Cron } from '@nestjs/schedule';
-import { ChatMessage, Prisma, SquadMember, SquadRequest, SquadRoles, UserConfig } from '@prisma/client';
+import { ChatMessage, Prisma, SquadMember, SquadRequest, SquadRoles } from '@prisma/client';
 import { SquadList, SquadWithPolicies } from './models/squad.model';
 import { Pagination } from 'src/shared/models/pagination.model';
 import { GeneralService } from 'src/shared/services/general.service';
 import { CustomCacheManagerService } from '../cache/cachManager.service';
+import { UserConfigIncluded } from '../users/dtos/userConfig.dto';
 
 @Injectable()
 export class SquadService {
@@ -342,7 +343,7 @@ export class SquadService {
   /**
    * Save a message in the squad's chatroom
    */
-  async saveMessageToSquad(squadId: number, senderUserConfig: UserConfig, message: string): Promise<void> {
+  async saveMessageToSquad(squadId: number, senderUserConfig: UserConfigIncluded, message: string): Promise<void> {
     //save the message in the squad chat room
     const newMessage = await this.prisma.chatMessage.create({
       data: {

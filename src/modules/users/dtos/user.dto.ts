@@ -1,4 +1,4 @@
-import { UserSecret } from '@prisma/client';
+import { UserConfig, UserSecret } from '@prisma/client';
 
 export class UserWithAuthToken {
   id: string;
@@ -9,6 +9,7 @@ export class UserWithAuthToken {
   password: string | null;
   createdAt: Date;
   secret?: UserSecret | null;
+  userConfig?: UserConfig | null;
 }
 
 export class CreateUserDto {
