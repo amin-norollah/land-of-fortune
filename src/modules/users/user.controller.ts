@@ -140,6 +140,35 @@ export class UserController {
    *
    */
   @ApiOperation({
+    summary: 'Update user avatar',
+  })
+  @Put('config/avatar')
+  async updateUserAvatar(
+    @UserPayload() user: IUserPayload,
+    @Body() body: { code: string }
+  ): Promise<UserConfigIncluded> {
+    //validate code format
+    const isValidCode = /^([mw])-\d+$/.test(body.code);
+    if (!isValidCode) {
+      throw new BadRequestException('Code must be in the format "m-{number}" or "w-{number}".');
+    }
+
+    //burn coins if exist
+    const coins = await this.coinService.findOneOrCreate(user.configId);
+    if (!coins || coins.amount < 5000) {
+      throw new BadRequestException('User has not enough money!');
+    }
+    await this.coinService.updateAmount(user.configId, 'sub', 5000);
+
+    //update image
+    const updateUserConfigDto: UpdateUserConfigDto = { image: body.code };
+    return this.userConfigService.update(user, updateUserConfigDto);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
     summary: 'Get rival user config',
   })
   @Get('config/rival/:id')
