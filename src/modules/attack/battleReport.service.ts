@@ -142,7 +142,7 @@ export class BattleReportService {
           const valid = peopleType.find((x) => x.id === person.peopleTypesId)?.type;
           if (allWarriors > 10 && valid)
             return {
-              num: Math.floor((person.amount - person.block) * percent),
+              num: Math.floor(Math.floor((person.amount - person.block) * percent)),
               peopleTypeId: person.peopleTypesId,
             };
           else return { num: 0, peopleTypeId: 0 };
@@ -227,7 +227,7 @@ export class BattleReportService {
       return people
         .sort((x, y) => y.people.peopleTypesId - x.people.peopleTypesId)
         .map((person) => {
-          const prisoners = Math.max(Math.min(person.num, (traps - count) * percent), 0);
+          const prisoners = Math.floor(Math.max(Math.min(person.num, (traps - count) * percent), 0));
           count += prisoners;
           return {
             num: prisoners,
