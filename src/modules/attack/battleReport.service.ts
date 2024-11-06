@@ -198,12 +198,22 @@ export class BattleReportService {
   /**
    *
    */
-  calcDeadDefender(result: BattleScores, people: People[], defCaptives: CapturedPerson[]): DeadPerson[] {
+  calcDeadDefender(
+    result: BattleScores,
+    people: People[],
+    defCaptives: CapturedPerson[],
+    exceptionPeopleTypes: PeopleTypes[]
+  ): DeadPerson[] {
     const margin = 0.5;
     const percent = result.attack > margin ? result.attack * 0.5 : 0;
 
     if (percent > 0)
       return people
+        .filter((p) => {
+          !exceptionPeopleTypes.some((ex) => {
+            p.peopleTypesId === ex.id;
+          });
+        })
         .map((person) => {
           const cap = defCaptives.find((x) => x.peopleTypeId === person.peopleTypesId)?.num || 0;
           return {

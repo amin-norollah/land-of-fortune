@@ -374,7 +374,8 @@ export class VillageReportService {
     const deadDefender: DeadPerson[] = this.battleReportService.calcDeadDefender(
       scores,
       desVil.people,
-      captivesAttacker
+      captivesAttacker,
+      peopleTypes.filter((p) => ['unemployed', 'worker'].includes(p.name))
     );
 
     //NOTE: Exception scenario

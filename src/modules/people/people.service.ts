@@ -202,15 +202,17 @@ export class PeopleService {
   ): Promise<void> {
     const allPeople = await this.findAll(vilId);
     const updatePromises = peopleBlocks
-      .map(({ peopleId, release, captives, dead }) => {
-        const target = allPeople.data.find((p) => p.id === peopleId);
+      .map((pb: { release: number; dead: number; captives: number; peopleId: number }) => {
+        const target = allPeople.data.find((p) => p.id === pb.peopleId);
         if (!target) return undefined;
 
+        const newBlock = target.block - pb.release;
+        const newAmount = target.amount - pb.dead - pb.captives;
         return this.prisma.people.update({
-          where: { id: peopleId, villageId: vilId },
+          where: { id: pb.peopleId, villageId: vilId },
           data: {
-            block: target.block - release,
-            amount: target.amount - dead - captives,
+            block: Math.max(newBlock, 0),
+            amount: Math.max(newAmount, 0),
           },
         });
       })
@@ -236,7 +238,10 @@ export class PeopleService {
     }
 
     const numOfVillagePeople = allPeople.reduce((total, person) => total + person.amount, 0);
-    const addValue = Math.min(max - numOfVillagePeople, this.calculateUnemployedAddingValue(unemployed, peopleRate));
+    const addValue = Math.max(
+      Math.min(max - numOfVillagePeople, this.calculateUnemployedAddingValue(unemployed, peopleRate)),
+      0
+    );
     return this.prisma.people.update({
       where: { id: unemployed.id, villageId: vilId },
       data: {
