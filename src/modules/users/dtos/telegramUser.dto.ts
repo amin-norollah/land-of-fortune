@@ -42,6 +42,11 @@ export class TelegramUserDto {
   @IsOptional()
   @IsBoolean()
   allows_write_to_pm?: boolean;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsString()
+  photo_url?: boolean;
 }
 
 export class TelegramWebAppDataDto {
