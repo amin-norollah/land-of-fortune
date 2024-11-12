@@ -2,9 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ApiProperty } from '@nestjs/swagger';
 import { User } from '@prisma/client';
-import { IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsString } from 'class-validator';
 import { ConfigService } from '@nestjs/config';
 import { UserWithAuthToken } from '../users/dtos/user.dto';
+import { IGoogleToken } from '../users/dtos/googleToken.model';
+import axios from 'axios';
 
 export class RefreshTokenDto {
   @ApiProperty()
@@ -12,21 +14,31 @@ export class RefreshTokenDto {
   refreshToken: string;
 }
 
+export class GoogleTokenDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  token: string;
+}
+
 @Injectable()
 export class AuthService {
   public readonly RefreshTokenExpiration: number;
+  private readonly googleClientId: string;
 
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService
   ) {
     this.RefreshTokenExpiration = +(configService.get<string>('REFRESH_TOKEN_EXPIRATION_SPAN') ?? 30000);
+    this.googleClientId = configService.get<string>('GOOGLE_CLIENT_ID') || '';
   }
 
   async generateJwtToken(user: UserWithAuthToken) {
     const payload = {
       sub: user.id,
-      username: user.username,
+      type: user.type,
+      name: user.userConfig?.name,
       configId: user.userConfig?.id,
       lang: user.userConfig?.lang,
     };
@@ -57,5 +69,26 @@ export class AuthService {
     });
 
     return sub;
+  }
+
+  /**
+   *
+   */
+  async verifyAndDecodeGoogleToken(token: string): Promise<{ valid: boolean; decoded: IGoogleToken | null }> {
+    try {
+      const response = await axios.get(`https://oauth2.googleapis.com/tokeninfo?id_token=${token}`);
+      const decoded = response.data;
+
+      //check if the token is for your specific client ID
+      if (decoded.aud === this.googleClientId) {
+        return { valid: true, decoded };
+      } else {
+        console.error('Token audience mismatch');
+        return { valid: false, decoded: null };
+      }
+    } catch (error) {
+      console.error('Token verification failed:', error);
+      return { valid: false, decoded: null };
+    }
   }
 }

@@ -1,9 +1,11 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { SignupSourceType } from '@prisma/client';
 import { Request } from 'express';
 
 export interface IUserPayload {
   id: string;
-  username: string;
+  type: SignupSourceType;
+  name: string;
   configId: number;
   lang: string;
 }
@@ -12,7 +14,8 @@ export const UserPayload = createParamDecorator((data: unknown, ctx: ExecutionCo
   const request: any = ctx.switchToHttp().getRequest<Request>();
   return {
     id: request.user.sub,
-    username: request.user.username,
+    type: request.user.type,
+    name: request.user.name,
     configId: request.user.configId,
     lang: request.user.lang,
   } as IUserPayload;

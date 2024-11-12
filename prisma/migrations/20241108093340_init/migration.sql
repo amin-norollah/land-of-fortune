@@ -1,4 +1,7 @@
 -- CreateEnum
+CREATE TYPE "SignupSourceType" AS ENUM ('own', 'google', 'telegram');
+
+-- CreateEnum
 CREATE TYPE "TaskCommands" AS ENUM ('social_media', 'referral', 'tutorial', 'game');
 
 -- CreateEnum
@@ -19,10 +22,10 @@ CREATE TYPE "SquadPolicyType" AS ENUM ('attack', 'defence', 'resource');
 -- CreateTable
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
+    "type" "SignupSourceType" NOT NULL,
     "status" BOOLEAN NOT NULL,
-    "telId" TEXT NOT NULL,
-    "telPremium" BOOLEAN NOT NULL,
-    "username" TEXT NOT NULL,
+    "verify" BOOLEAN NOT NULL,
+    "email" TEXT,
     "password" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -30,8 +33,16 @@ CREATE TABLE "User" (
 );
 
 -- CreateTable
+CREATE TABLE "UserTelegram" (
+    "userId" TEXT NOT NULL,
+    "telId" TEXT NOT NULL,
+    "telPremium" BOOLEAN NOT NULL,
+    "username" TEXT NOT NULL
+);
+
+-- CreateTable
 CREATE TABLE "UserSecret" (
-    "usersId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
     "authToken" TEXT NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL
 );
@@ -49,7 +60,7 @@ CREATE TABLE "UserConfig" (
     "happiness" SMALLINT NOT NULL,
     "conquered" SMALLINT NOT NULL,
     "lastTryChance" TIMESTAMP(3),
-    "usersId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
 
     CONSTRAINT "UserConfig_pkey" PRIMARY KEY ("id")
 );
@@ -485,16 +496,34 @@ CREATE TABLE "RoyalUpdates" (
 );
 
 -- CreateIndex
-CREATE INDEX "User_telId_idx" ON "User"("telId");
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "UserSecret_usersId_key" ON "UserSecret"("usersId");
+CREATE INDEX "User_id_idx" ON "User"("id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "UserConfig_usersId_key" ON "UserConfig"("usersId");
+CREATE INDEX "User_email_idx" ON "User"("email");
 
 -- CreateIndex
-CREATE INDEX "UserConfig_usersId_idx" ON "UserConfig"("usersId");
+CREATE UNIQUE INDEX "UserTelegram_userId_key" ON "UserTelegram"("userId");
+
+-- CreateIndex
+CREATE INDEX "UserTelegram_telId_idx" ON "UserTelegram"("telId");
+
+-- CreateIndex
+CREATE INDEX "UserTelegram_userId_idx" ON "UserTelegram"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "UserSecret_userId_key" ON "UserSecret"("userId");
+
+-- CreateIndex
+CREATE INDEX "UserSecret_userId_idx" ON "UserSecret"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "UserConfig_userId_key" ON "UserConfig"("userId");
+
+-- CreateIndex
+CREATE INDEX "UserConfig_userId_idx" ON "UserConfig"("userId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "UserNotification_usersConfigId_key" ON "UserNotification"("usersConfigId");
@@ -584,10 +613,13 @@ CREATE INDEX "Royals_usersConfigId_idx" ON "Royals"("usersConfigId");
 CREATE UNIQUE INDEX "RoyalUpdates_royalId_key" ON "RoyalUpdates"("royalId");
 
 -- AddForeignKey
-ALTER TABLE "UserSecret" ADD CONSTRAINT "UserSecret_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserTelegram" ADD CONSTRAINT "UserTelegram_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserConfig" ADD CONSTRAINT "UserConfig_usersId_fkey" FOREIGN KEY ("usersId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserSecret" ADD CONSTRAINT "UserSecret_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserConfig" ADD CONSTRAINT "UserConfig_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "UserNotification" ADD CONSTRAINT "UserNotification_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

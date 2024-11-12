@@ -80,6 +80,7 @@ jobs:
       REFRESH_TOKEN_EXPIRATION_SPAN: ${{ vars.REFRESH_TOKEN_EXPIRATION_SPAN }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
 
     steps:
       - name: Set environment variable
@@ -122,6 +123,7 @@ jobs:
             sudo echo "REFRESH_TOKEN_EXPIRATION_SPAN=${REFRESH_TOKEN_EXPIRATION_SPAN}" >> docker.env
             sudo echo "TELEGRAM_TOKEN=${TELEGRAM_TOKEN}" >> docker.env
             sudo echo "REDIS_PASSWORD=${REDIS_PASSWORD}" >> docker.env
+            sudo echo "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" >> docker.env
 
             # rename main .nofoz.env file
             sudo mv docker.env .nofoz.env

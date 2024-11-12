@@ -54,8 +54,11 @@ export class UserController {
     }
 
     return {
-      username: _user.username,
-      isPremium: _user.telPremium,
+      sourceType: _user.type,
+      isPremium: _user.userTelegram?.telPremium,
+      email: _user.email,
+      emailVerified: _user.verify,
+      hasPassword: _user.password !== '' && _user.password !== null,
       ...config,
     };
   }
@@ -74,11 +77,11 @@ export class UserController {
     let config = await this.userConfigService.findOne({ userId: user.id });
 
     if (!config) {
-      const found_user = await this.usersService.findById(user.id);
+      // const found_user = await this.usersService.findById(user.id);
 
-      if (!found_user) {
-        throw new BadRequestException('There is no user with this id!');
-      }
+      // if (!found_user) {
+      //   throw new BadRequestException('There is no user with this id!');
+      // }
 
       const createUserConfig: CreateUserConfigDto = {
         prefix: body.prefix as UserPrefix,
@@ -90,9 +93,9 @@ export class UserController {
         color: this.colorService.generateRandomColorHex(),
         happiness: 0,
         conquered: 1,
-        usersId: found_user.id,
+        userId: user.id,
       };
-      config = await this.userConfigService.create(user, createUserConfig);
+      config = await this.userConfigService.create(createUserConfig);
 
       //create new friend connection based on ref config id,
       //if exist and not compromised
@@ -116,8 +119,11 @@ export class UserController {
     const _user = await this.usersService.findById(user.id);
 
     return {
-      username: _user?.username || '',
-      isPremium: _user?.telPremium || '',
+      sourceType: _user?.type,
+      isPremium: _user?.userTelegram?.telPremium,
+      email: _user?.email,
+      emailVerified: _user?.verify,
+      hasPassword: _user?.password !== '' && _user?.password !== null,
       ...config,
     };
   }

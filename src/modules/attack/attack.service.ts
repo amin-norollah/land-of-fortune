@@ -58,16 +58,16 @@ export class AttackService {
   /**
    *
    */
-  async findSrcAttacks(user: IUserPayload): Promise<AttackWithPeople[]> {
+  async findSrcAttacks(userConfigId: number): Promise<AttackWithPeople[]> {
     //cache section
-    let attacks = await this.cacheManager.get<AttackWithPeople[]>(`attack-src-${user.username}`);
+    let attacks = await this.cacheManager.get<AttackWithPeople[]>(`attack-src-${userConfigId}`);
     if (attacks) return attacks;
 
     //find all village attacks
     attacks = (
       await this.prisma.attacks.findMany({
         where: {
-          srcUserConfigId: user.configId,
+          srcUserConfigId: userConfigId,
         },
         include: {
           attackPeople: {
@@ -95,32 +95,37 @@ export class AttackService {
         }) as AttackWithPeople
     );
 
-    await this.cacheManager.set(`attack-src-${user.username}`, attacks, this.cacheTTL);
+    await this.cacheManager.set(`attack-src-${userConfigId}`, attacks, this.cacheTTL);
     return attacks;
   }
 
   /**
    *
    */
-  async findDesAttacks(user: IUserPayload): Promise<Attacks[]> {
+  async findDesAttacks(userConfigId: number): Promise<Attacks[]> {
     //cache section
-    let attacks = await this.cacheManager.get<Attacks[]>(`attack-des-${user.username}`);
+    let attacks = await this.cacheManager.get<Attacks[]>(`attack-des-${userConfigId}`);
     if (attacks) return attacks;
 
     //find all village attacks
     attacks = await this.prisma.attacks.findMany({
-      where: { desUserConfigId: user.configId },
+      where: { desUserConfigId: userConfigId },
     });
-    await this.cacheManager.set(`attack-des-${user.username}`, attacks, this.cacheTTL);
+    await this.cacheManager.set(`attack-des-${userConfigId}`, attacks, this.cacheTTL);
     return attacks;
   }
 
   /**
    *
    */
-  async create(user: IUserPayload, createDto: CreateAttackDto, agents: BodyAttackPeopleDto[]): Promise<Attacks> {
-    if (user.username !== 'ai') {
-      await this.cacheManager.del(`attack-src-${user.username}`);
+  async create(
+    userConfigId: number,
+    createDto: CreateAttackDto,
+    agents: BodyAttackPeopleDto[],
+    isAI = false
+  ): Promise<Attacks> {
+    if (!isAI) {
+      await this.cacheManager.del(`attack-src-${userConfigId}`);
     }
 
     //create the village attack

@@ -8,26 +8,48 @@ datasource db {
 }
 
 model User {
-  id         String   @id @default(uuid())
-  status     Boolean
+  id        String           @id @default(uuid())
+  type      SignupSourceType
+  status    Boolean
+  verify    Boolean
+  email     String?          @unique
+  password  String?
+  createdAt DateTime         @default(now())
+
+  userConfig   UserConfig?
+  secret       UserSecret?
+  userTelegram UserTelegram?
+
+  @@index([id])
+  @@index([email])
+}
+
+enum SignupSourceType {
+  own
+  google
+  telegram
+}
+
+model UserTelegram {
+  userId     String  @unique
   telId      String
   telPremium Boolean
   username   String
-  password   String?
-  createdAt  DateTime @default(now())
 
-  userConfig UserConfig?
-  secret     UserSecret?
+  user User @relation(fields: [userId], references: [id])
 
   @@index([telId])
+  @@index([userId])
 }
 
 model UserSecret {
-  usersId   String   @unique
+  userId    String   @unique
   authToken String
   expiresAt DateTime
 
-  users User @relation(fields: [usersId], references: [id])
+  users User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
 }
 
 model UserConfig {
@@ -42,8 +64,8 @@ model UserConfig {
   happiness     Int       @db.SmallInt
   conquered     Int       @db.SmallInt
   lastTryChance DateTime?
-  usersId       String    @unique
-  users         User      @relation(fields: [usersId], references: [id])
+  userId        String    @unique
+  users         User      @relation(fields: [userId], references: [id])
 
   notification            UserNotification?
   score                   Score?
@@ -64,7 +86,7 @@ model UserConfig {
 
   UserTasksCompleted UserTasksCompleted?
 
-  @@index([usersId])
+  @@index([userId])
 }
 
 model UserNotification {

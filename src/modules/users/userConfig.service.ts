@@ -35,7 +35,7 @@ export class UsersConfigService {
 
     //get user config and cache it
     const tmp = await this.prisma.userConfig.findFirst({
-      where: { usersId: options.userId, id: !options.userId ? options.userConfigId : undefined },
+      where: { userId: options.userId, id: !options.userId ? options.userConfigId : undefined },
       include: { notification: true, score: true },
     });
     if (tmp) {
@@ -50,7 +50,7 @@ export class UsersConfigService {
   /**
    *
    */
-  async create(user: IUserPayload, createDto: CreateUserConfigDto): Promise<UserConfigIncluded> {
+  async create(createDto: CreateUserConfigDto): Promise<UserConfigIncluded> {
     const config = await this.prisma.$transaction(async (prisma) => {
       // Create the user config
       const userConfig = await prisma.userConfig.create({ data: { ...createDto } });
@@ -88,7 +88,7 @@ export class UsersConfigService {
   async update(user: IUserPayload, updateDto: UpdateUserConfigDto): Promise<UserConfigIncluded> {
     //update new config and add to cache
     const tmp = await this.prisma.userConfig.update({
-      where: { id: user.configId, usersId: user.id },
+      where: { id: user.configId, userId: user.id },
       data: updateDto,
       include: { notification: true, score: true },
     });
@@ -107,7 +107,7 @@ export class UsersConfigService {
 
     //update new config and add to cache
     const tmp = await this.prisma.userConfig.update({
-      where: { id: found.id, usersId: user.id },
+      where: { id: found.id, userId: user.id },
       data: {
         level: found.progress + progress > 100 ? { increment: 1 } : undefined,
         progress: found.progress + (progress % 100),
@@ -129,7 +129,7 @@ export class UsersConfigService {
 
     //update new config and add to cache
     const tmp = await this.prisma.userConfig.update({
-      where: { id: found.id, usersId: user.id },
+      where: { id: found.id, userId: user.id },
       data: { conquered: action === 'add' ? { increment: 1 } : { decrement: 1 } },
       include: { notification: true, score: true },
     });
@@ -148,7 +148,7 @@ export class UsersConfigService {
 
     //update new config and add to cache
     const tmp = await this.prisma.userConfig.update({
-      where: { id: found.id, usersId: user.id },
+      where: { id: found.id, userId: user.id },
       data: { lastTryChance: new Date(Date.now()) },
       include: { notification: true, score: true },
     });
@@ -166,7 +166,7 @@ export class UsersConfigService {
     if (!found) return null;
 
     const tmp = await this.prisma.userConfig.update({
-      where: { id: configId, usersId: user.id },
+      where: { id: configId, userId: user.id },
       data: { happiness: { increment: happiness } },
       include: { notification: true, score: true },
     });

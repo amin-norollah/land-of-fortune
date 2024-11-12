@@ -92,7 +92,7 @@ export class AttackController {
     };
 
     //create attack
-    const createdAttack = await this.attackService.create(user, attack, body.agents);
+    const createdAttack = await this.attackService.create(user.configId, attack, body.agents);
 
     //send notification about attack to defender
     await this.userConfigService.manageNotification(desUserConfig.id, 'add');
@@ -112,8 +112,8 @@ export class AttackController {
   @Get()
   async getAttacks(@UserPayload() user: IUserPayload): Promise<AttackWithPeople[]> {
     //get src and dest attacks
-    let src: AttackWithPeople[] = await this.attackService.findSrcAttacks(user);
-    let dest: Attacks[] = await this.attackService.findDesAttacks(user);
+    let src: AttackWithPeople[] = await this.attackService.findSrcAttacks(user.configId);
+    let dest: Attacks[] = await this.attackService.findDesAttacks(user.configId);
 
     //update previous attacks
     const nowUtc = Date.now() + 5000; //add 5 seconds to handle attack that are almost

@@ -115,16 +115,15 @@ export class AiHelperService {
   async initialUser() {
     //create user
     const createUser: CreateUserDto = {
-      status: true,
-      telId: '0',
-      telPremium: false,
-      username: 'ai',
+      sourceType: 'own',
+      email: 'ai@go.co',
+      verifyEmail: true,
     };
     const user = await this.userService.create(createUser);
 
     //create config
     const createUserConfig: CreateUserConfigDto = {
-      prefix: 'King' as UserPrefix,
+      prefix: 'king' as UserPrefix,
       name: this.firstName + ' ' + this.lastName,
       image: 'm-2',
       level: 2,
@@ -133,17 +132,9 @@ export class AiHelperService {
       color: '#7d1616',
       happiness: 100,
       conquered: 1,
-      usersId: user.id,
+      userId: user.id,
     };
-    const userConfig = await this.userConfigService.create(
-      {
-        id: user.id,
-        username: user.username,
-        configId: 0, //not used
-        lang: 'en', //not used
-      },
-      createUserConfig
-    );
+    const userConfig = await this.userConfigService.create(createUserConfig);
 
     //add new village
     await this.addNewBlockVillage(userConfig);
@@ -352,16 +343,7 @@ export class AiHelperService {
     };
 
     //create attack
-    await this.attackService.create(
-      {
-        id: '', //not used
-        username: 'ai',
-        configId: 0, //not used
-        lang: 'en', //not used
-      },
-      attack,
-      agents
-    );
+    await this.attackService.create(aiInfo.config!.id, attack, agents, true);
 
     //send notification about attack to defender
     await this.userConfigService.manageNotification(desUserConfig.id, 'add');

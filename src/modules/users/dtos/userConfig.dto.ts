@@ -62,7 +62,7 @@ export class CreateUserConfigDto {
   color: string;
   happiness: number;
   conquered: number;
-  usersId: string;
+  userId: string;
 }
 
 export class UpdateUserConfigDto {

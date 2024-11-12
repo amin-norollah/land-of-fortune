@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GeneralService } from 'src/shared/services/general.service';
 import { PeopleService } from '../people/people.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { CoinService } from '../resource/coin.service';
@@ -19,7 +18,6 @@ import { UsersConfigService } from '../users/userConfig.service';
 @Injectable()
 export class VillageReportService {
   constructor(
-    private readonly generalService: GeneralService,
     private readonly userConfigService: UsersConfigService,
     private readonly battleReportService: BattleReportService,
     private readonly userScoreService: UsersScoreService,
