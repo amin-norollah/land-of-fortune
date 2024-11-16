@@ -16,7 +16,6 @@ import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { FriendsService } from '../friends/friends.service';
 import { BuildingsService } from '../buildings/buildings.service';
 import { PeopleReqsService } from '../people/peopleReqs.service';
-import { PeopleQueueService } from '../people/peopleQueue.service';
 import { CoinService } from '../resource/coin.service';
 import { UsersConfigService } from '../users/userConfig.service';
 import { BuildingTypesService } from '../buildings/buildingTypes.service';
@@ -60,7 +59,6 @@ import { BuildingGiftsService } from '../buildings/buildingGifts.service';
     PeopleTypesService,
     FriendsService,
     PeopleReqsService,
-    PeopleQueueService,
     CoinService,
     BattleReportsProtobufService,
     AiHelperService,

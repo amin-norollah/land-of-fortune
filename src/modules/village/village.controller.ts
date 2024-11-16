@@ -65,7 +65,7 @@ export class VillageController {
     const villagesWithBuildingsAndPeople = await Promise.all(
       villages.map(async (village) => {
         const buildings = await this.buildingsService.findAll(village.id);
-        const people = await this.peopleService.findAllAndUpdate(village.id, village.peopleRate, village.maxPeople);
+        const people = await this.peopleService.findAll(village.id);
 
         //check if building upgrade finished and automatically approve
         for (let i = 0; i < buildings.length; i++) {
@@ -104,7 +104,7 @@ export class VillageController {
         return {
           ...village,
           buildings: buildings,
-          people: people.data,
+          people: people,
         } as VillageWithBuildingAndPeople;
       })
     );
@@ -269,12 +269,7 @@ export class VillageController {
     );
 
     //use settler
-    await this.peopleService.useForBuildingOrPeople(capitalVillage.id, [
-      {
-        peopleTypesId: settler.peopleTypesId,
-        value: 1,
-      },
-    ]);
+    await this.peopleService.dismissUnits(capitalVillage.id, settler.id, 1);
 
     //level progress in userConfig
     await this.userConfigService.levelProgress(user, 50);
@@ -311,7 +306,6 @@ export class VillageController {
       level: 0,
       defense: 0,
       traps: 0,
-      peopleRate: 2,
       maxPeople: 50,
       usersConfigId: user.configId,
     };

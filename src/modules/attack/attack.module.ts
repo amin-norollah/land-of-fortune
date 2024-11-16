@@ -22,7 +22,6 @@ import { VillageService } from '../village/village.service';
 import { BattleReportService } from './battleReport.service';
 import { FriendsService } from '../friends/friends.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
-import { PeopleQueueService } from '../people/peopleQueue.service';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
 import { BattleNewsService } from './battleNews.service';
@@ -55,7 +54,6 @@ import { BattleNewsProtobufService } from 'src/shared/services/protobuf/battleNe
     UsersScoreService,
     FriendsService,
     ResourceTypesService,
-    PeopleQueueService,
     BattleNewsService,
     BattleNewsProtobufService,
   ],

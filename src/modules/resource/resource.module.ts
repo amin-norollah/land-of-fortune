@@ -12,7 +12,6 @@ import { CoinService } from './coin.service';
 import { VillageService } from '../village/village.service';
 import { PeopleService } from '../people/people.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
-import { PeopleQueueService } from '../people/peopleQueue.service';
 
 @Module({
   controllers: [ResourceController],
@@ -28,7 +27,6 @@ import { PeopleQueueService } from '../people/peopleQueue.service';
     VillageService,
     PeopleService,
     PeopleTypesService,
-    PeopleQueueService,
   ],
 })
 export class ResourceModule {}

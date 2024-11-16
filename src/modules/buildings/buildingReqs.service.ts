@@ -26,16 +26,26 @@ export class BuildingReqsService {
     const cache = await this.cacheManager.get('buildingReqs');
     if (cache) return cache as IBuildingReqs[];
 
-    const buildingReqs: IBuildingReqs[] = (await this.prisma.buildingReqs.findMany()).map((x) => ({
-        id: x.id,
-        value: x.value,
-        type: x.type as ConfigFixTypes,
-        buildingTypesId: x.buildingTypesId,
-        resourceTypesId: x.resourceTypesId,
-        peopleTypesId: x.peopleTypesId,
-      } as IBuildingReqs));
+    const buildingReqs: IBuildingReqs[] = (await this.prisma.buildingReqs.findMany()).map(
+      (x) =>
+        ({
+          id: x.id,
+          value: x.value,
+          type: x.type as ConfigFixTypes,
+          buildingTypesId: x.buildingTypesId,
+          resourceTypesId: x.resourceTypesId,
+          peopleTypesId: x.peopleTypesId,
+        }) as IBuildingReqs
+    );
     await this.cacheManager.set('buildingReqs', buildingReqs, this.cacheTTL);
 
     return buildingReqs;
+  }
+
+  /**
+   *
+   */
+  async findOne(buildingTypeId: number): Promise<IBuildingReqs[]> {
+    return (await this.findAll()).filter((x) => x.buildingTypesId === buildingTypeId);
   }
 }

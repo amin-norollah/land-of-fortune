@@ -5,7 +5,7 @@ import { BuildingTypesService } from './buildingTypes.service';
 import { BuildingGiftsService } from './buildingGifts.service';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
-import { BuildingsWithUpdateRequests, CreateBuildingUpdateDto } from './models/building.model';
+import { BuildingsWithUpdateRequests, ClaimUpdateDto, CreateBuildingUpdateDto } from './models/building.model';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
 import { VillageService } from '../village/village.service';
 import { ResourceService } from '../resource/resource.service';
@@ -61,9 +61,7 @@ export class BuildingsController {
       throw new BadRequestException('The building is not found.');
     }
 
-    const buildingReqs = (await this.buildingReqsService.findAll()).filter(
-      (x) => x.buildingTypesId === building.buildingTypeId
-    );
+    const buildingReqs = await this.buildingReqsService.findOne(building.buildingTypeId);
 
     //check if building has no other updates
     if (building.buildingUpdate) {
@@ -77,7 +75,7 @@ export class BuildingsController {
     if (!userCoin) {
       throw new BadRequestException('User coins not found!');
     }
-    const villagePeople = (await this.peopleService.findAll(body.vilId)).data;
+    const villagePeople = await this.peopleService.findAll(body.vilId);
 
     for (const req of buildingReqs) {
       switch (req.type) {
@@ -99,7 +97,7 @@ export class BuildingsController {
         case 'people':
           const person = villagePeople.find((p) => p.peopleTypesId === req.peopleTypesId);
           req.value = this.getReqValue(req.value, building.level + 1);
-          if (person!.amount < req.value) {
+          if (person!.amount - person!.block - person!.training < req.value) {
             throw new BadRequestException('Insufficient people for this update.');
           }
           break;
@@ -121,15 +119,14 @@ export class BuildingsController {
     );
 
     //reduce people
-    await this.peopleService.useForBuildingOrPeople(
-      body.vilId,
-      buildingReqs
-        .filter((x) => x.type === 'people')
-        .map((x) => ({
-          peopleTypesId: x.peopleTypesId,
-          value: x.value,
-        }))
-    );
+    for (const req of buildingReqs) {
+      if (req.type === 'people') {
+        const targetPeople = await this.peopleService.findOneByPeopleTypeId(body.vilId, req.peopleTypesId);
+        if (targetPeople) {
+          await this.peopleService.dismissUnits(body.vilId, targetPeople?.id, req.value);
+        }
+      }
+    }
 
     //get related building type
     const buildingTypes = (await this.buildingTypesService.findAll()).find((x) => x.id === building.buildingTypeId);
@@ -158,13 +155,17 @@ export class BuildingsController {
     required: true,
     description: 'The id of village',
   })
+  @ApiBody({
+    type: ClaimUpdateDto,
+  })
   @Put('/:id')
   async claimBuildingUpdate(
     @UserPayload() user: IUserPayload,
     @Param('id', new IsIntPipe()) _buildingId: number,
-    @Query() query
+    @Body() body: ClaimUpdateDto
   ): Promise<void> {
-    const vilId = +query.villageId;
+    const vilId = +body.vilId;
+    const purchase = body.purchase;
     const buildingId = +_buildingId;
 
     //guards
@@ -178,6 +179,22 @@ export class BuildingsController {
     });
     if (!building || !building.buildingUpdate) {
       throw new BadRequestException('No building found for update.');
+    }
+
+    //check for be completed
+    if (!purchase) {
+      const time = Date.now() - new Date(building.buildingUpdate.finishAt).getTime();
+      if (time < 0) {
+        throw new BadRequestException('Building is not completed yet!');
+      }
+    } else {
+      //check to have enough coins and burn coins
+      const co = await this.coinService.findOneOrCreate(user.configId);
+      const targetCoin = (building.level + 1) * 1000;
+      if (!co || targetCoin > co.amount) {
+        throw new BadRequestException('Not enough coins!');
+      }
+      await this.coinService.updateAmount(user.configId, 'sub', targetCoin);
     }
 
     //proceed the claim gifts
@@ -235,14 +252,6 @@ export class BuildingsController {
 
     if (resourceGiftsAndMaxResources.length > 0) {
       await this.resourceService.updateRatesAndMax(user.configId, resourceGiftsAndMaxResources);
-    }
-
-    //people
-    const peopleGifts = gifts.find((x) => x.type === 'people');
-    if (peopleGifts) {
-      await this.villageService.updateOne(user.configId, building.villageId, {
-        peopleRate: peopleGifts.value,
-      });
     }
 
     //village defense

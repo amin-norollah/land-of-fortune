@@ -16,7 +16,6 @@ import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { FriendsService } from '../friends/friends.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { PeopleReqsService } from '../people/peopleReqs.service';
-import { PeopleQueueService } from '../people/peopleQueue.service';
 import { CoinService } from '../resource/coin.service';
 import { UsersConfigService } from '../users/userConfig.service';
 
@@ -39,7 +38,6 @@ import { UsersConfigService } from '../users/userConfig.service';
     PeopleService,
     FriendsService,
     PeopleReqsService,
-    PeopleQueueService,
     CoinService,
   ],
 })

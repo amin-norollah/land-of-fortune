@@ -85,6 +85,7 @@ model UserConfig {
   refUserConfigFriends Friend[] @relation("refUserConfigFriends")
 
   UserTasksCompleted UserTasksCompleted?
+  Bank               Bank?
 
   @@index([userId])
 }
@@ -133,6 +134,17 @@ model Coin {
   rate      Float
   extra     Float
   updatedAt DateTime
+
+  usersConfigId Int        @unique
+  userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
+
+  @@index([usersConfigId])
+}
+
+model Bank {
+  id     Int   @id @default(autoincrement())
+  amount Float
+  max    Float
 
   usersConfigId Int        @unique
   userConfig    UserConfig @relation(fields: [usersConfigId], references: [id])
@@ -213,25 +225,23 @@ enum TaskCommands {
 
 ///////////////////////////////////
 model Villages {
-  id                    Int          @id @default(autoincrement())
+  id                    Int         @id @default(autoincrement())
   mapId                 Int
   coordinate            String
-  tileId                Int          @db.SmallInt
+  tileId                Int         @db.SmallInt
   title                 String
   capital               Boolean
-  level                 Int          @db.SmallInt
-  defense               Int          @db.SmallInt
-  traps                 Int          @db.SmallInt
-  peopleRate            Int
+  level                 Int         @db.SmallInt
+  defense               Int         @db.SmallInt
+  traps                 Int         @db.SmallInt
   maxPeople             Int
-  createdAt             DateTime     @default(now())
+  createdAt             DateTime    @default(now())
   usersConfigId         Int
-  UserConfig            UserConfig   @relation(fields: [usersConfigId], references: [id])
-  attacks_srcVillageId  Attacks[]    @relation("attacks_srcVillageId")
-  attacks_destVillageId Attacks[]    @relation("attacks_destVillageId")
+  UserConfig            UserConfig  @relation(fields: [usersConfigId], references: [id])
+  attacks_srcVillageId  Attacks[]   @relation("attacks_srcVillageId")
+  attacks_destVillageId Attacks[]   @relation("attacks_destVillageId")
   people                People[]
   buildings             Buildings[]
-  PeopleQueue           PeopleQueue?
 
   @@index([usersConfigId])
 }
@@ -241,35 +251,22 @@ model People {
   id            Int      @id @default(autoincrement())
   amount        Int
   block         Int
-  updatedAt     DateTime @updatedAt
+  training      Int
+  updatedAt     DateTime
   peopleTypesId Int
   villageId     Int
 
   peopleTypes  PeopleTypes    @relation(fields: [peopleTypesId], references: [id])
   villages     Villages       @relation(fields: [villageId], references: [id])
-  PeopleQueue  PeopleQueue?
   AttackPeople AttackPeople[]
 
   @@index([villageId])
 }
 
-model PeopleQueue {
-  id        Int      @id @default(autoincrement())
-  num       Int
-  createdAt DateTime @default(now())
-
-  peopleId      Int         @unique
-  peopleTypesId Int
-  villageId     Int         @unique
-  people        People      @relation(fields: [peopleId], references: [id])
-  peopleTypes   PeopleTypes @relation(fields: [peopleTypesId], references: [id])
-  villages      Villages    @relation(fields: [villageId], references: [id])
-}
-
 model PeopleTypes {
   id            Int             @id @default(autoincrement())
   name          String
-  type          Boolean //false: worker, true: warrior
+  type          Boolean //false: settler, true: warrior
   attack        Int
   defense       Int
   speed         Int
@@ -279,7 +276,6 @@ model PeopleTypes {
   peopleReqs    PeopleReqs[]
   buildingReqs  BuildingReqs[]
   buildingGifts BuildingGifts[]
-  peopleQueue   PeopleQueue[]
 }
 
 model PeopleReqs {

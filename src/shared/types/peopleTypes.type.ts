@@ -1,6 +1,4 @@
 export type PeopleFixTypes =
-  | 'unemployed'
-  | 'worker'
   | 'settler'
   | 'scout'
   | 'archer'

@@ -71,6 +71,11 @@ export class AuthController {
     }
     //for existing users
     else {
+      //check for valid username
+      if (telegramWebAppData.user.username !== user.userTelegram?.username) {
+        throw new UnauthorizedException();
+      }
+
       //for blocked users
       if (!user.status) {
         throw new BadRequestException(`The user's access privileges have been revoked due to a policy violation.`);

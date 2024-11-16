@@ -110,6 +110,16 @@ CREATE TABLE "Coin" (
 );
 
 -- CreateTable
+CREATE TABLE "Bank" (
+    "id" SERIAL NOT NULL,
+    "amount" DOUBLE PRECISION NOT NULL,
+    "max" DOUBLE PRECISION NOT NULL,
+    "usersConfigId" INTEGER NOT NULL,
+
+    CONSTRAINT "Bank_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Resource" (
     "id" SERIAL NOT NULL,
     "amount" INTEGER NOT NULL,
@@ -185,7 +195,6 @@ CREATE TABLE "Villages" (
     "level" SMALLINT NOT NULL,
     "defense" SMALLINT NOT NULL,
     "traps" SMALLINT NOT NULL,
-    "peopleRate" INTEGER NOT NULL,
     "maxPeople" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "usersConfigId" INTEGER NOT NULL,
@@ -198,23 +207,12 @@ CREATE TABLE "People" (
     "id" SERIAL NOT NULL,
     "amount" INTEGER NOT NULL,
     "block" INTEGER NOT NULL,
+    "training" INTEGER NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "peopleTypesId" INTEGER NOT NULL,
     "villageId" INTEGER NOT NULL,
 
     CONSTRAINT "People_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "PeopleQueue" (
-    "id" SERIAL NOT NULL,
-    "num" INTEGER NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "peopleId" INTEGER NOT NULL,
-    "peopleTypesId" INTEGER NOT NULL,
-    "villageId" INTEGER NOT NULL,
-
-    CONSTRAINT "PeopleQueue_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -553,6 +551,12 @@ CREATE UNIQUE INDEX "Coin_usersConfigId_key" ON "Coin"("usersConfigId");
 CREATE INDEX "Coin_usersConfigId_idx" ON "Coin"("usersConfigId");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "Bank_usersConfigId_key" ON "Bank"("usersConfigId");
+
+-- CreateIndex
+CREATE INDEX "Bank_usersConfigId_idx" ON "Bank"("usersConfigId");
+
+-- CreateIndex
 CREATE INDEX "Resource_usersConfigId_idx" ON "Resource"("usersConfigId");
 
 -- CreateIndex
@@ -563,12 +567,6 @@ CREATE INDEX "Villages_usersConfigId_idx" ON "Villages"("usersConfigId");
 
 -- CreateIndex
 CREATE INDEX "People_villageId_idx" ON "People"("villageId");
-
--- CreateIndex
-CREATE UNIQUE INDEX "PeopleQueue_peopleId_key" ON "PeopleQueue"("peopleId");
-
--- CreateIndex
-CREATE UNIQUE INDEX "PeopleQueue_villageId_key" ON "PeopleQueue"("villageId");
 
 -- CreateIndex
 CREATE INDEX "Buildings_villageId_idx" ON "Buildings"("villageId");
@@ -637,6 +635,9 @@ ALTER TABLE "Friend" ADD CONSTRAINT "Friend_refUsersConfigId_fkey" FOREIGN KEY (
 ALTER TABLE "Coin" ADD CONSTRAINT "Coin_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Bank" ADD CONSTRAINT "Bank_usersConfigId_fkey" FOREIGN KEY ("usersConfigId") REFERENCES "UserConfig"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Resource" ADD CONSTRAINT "Resource_resourceTypesId_fkey" FOREIGN KEY ("resourceTypesId") REFERENCES "ResourceTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -662,15 +663,6 @@ ALTER TABLE "People" ADD CONSTRAINT "People_peopleTypesId_fkey" FOREIGN KEY ("pe
 
 -- AddForeignKey
 ALTER TABLE "People" ADD CONSTRAINT "People_villageId_fkey" FOREIGN KEY ("villageId") REFERENCES "Villages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "PeopleQueue" ADD CONSTRAINT "PeopleQueue_peopleId_fkey" FOREIGN KEY ("peopleId") REFERENCES "People"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "PeopleQueue" ADD CONSTRAINT "PeopleQueue_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "PeopleQueue" ADD CONSTRAINT "PeopleQueue_villageId_fkey" FOREIGN KEY ("villageId") REFERENCES "Villages"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "PeopleReqs" ADD CONSTRAINT "PeopleReqs_peopleTypesId_fkey" FOREIGN KEY ("peopleTypesId") REFERENCES "PeopleTypes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

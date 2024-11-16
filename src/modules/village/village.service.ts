@@ -176,7 +176,6 @@ export class VillageService {
       level?: number;
       defense?: number;
       traps?: number;
-      peopleRate?: number;
       maxPeople?: number;
     }
   ): Promise<Villages> {
@@ -187,7 +186,6 @@ export class VillageService {
         level: updates.level ? { increment: updates.level } : undefined,
         defense: updates.defense ? { increment: updates.defense } : undefined,
         traps: updates.traps ? { increment: updates.traps } : undefined,
-        peopleRate: updates.peopleRate ? { increment: updates.peopleRate } : undefined,
         maxPeople: updates.maxPeople ? { increment: updates.maxPeople } : undefined,
       },
     });

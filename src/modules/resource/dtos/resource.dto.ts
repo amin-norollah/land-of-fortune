@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ResourceConsumption } from '@prisma/client';
-import { IsNotEmpty, IsString, IsNumber, Min, Length } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, Min, Length, IsBoolean } from 'class-validator';
 
 export class ResourceWithConsumption {
   id: number;
@@ -58,4 +58,21 @@ export class CreateTradeDto {
   @Min(1)
   @IsNumber()
   numBuckets: number;
+}
+
+export class ManageBankDto {
+  @ApiProperty()
+  @IsNotEmpty()
+  @IsString()
+  type: 'deposit' | 'withdrawal';
+
+  @ApiProperty()
+  @IsBoolean()
+  complete: boolean;
+
+  @ApiProperty()
+  @IsNotEmpty()
+  @Min(1)
+  @IsNumber()
+  amount: number;
 }

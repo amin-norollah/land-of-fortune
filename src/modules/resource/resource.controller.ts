@@ -1,16 +1,17 @@
-import { BadRequestException, Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { ResourceService } from './resource.service';
 import { IUserPayload, UserPayload } from 'src/shared/decorators/user-payload.decorator';
-import { Coin, Prisma } from '@prisma/client';
+import { Bank, Coin, Prisma } from '@prisma/client';
 import { ResourceTypesService } from './resourceTypes.service';
 import { ResourceTypes } from './dtos/resourceTypes.model';
 import { GeneralService } from 'src/shared/services/general.service';
-import { CreateTradeDto, ResourceToFrontEnd, ResourceWithConsumption } from './dtos/resource.dto';
+import { CreateTradeDto, ManageBankDto, ResourceToFrontEnd, ResourceWithConsumption } from './dtos/resource.dto';
 import { ConfigService } from '@nestjs/config';
 import { CoinService } from './coin.service';
 import { VillageService } from '../village/village.service';
+import { BankService } from './bank.service';
 
 @ApiTags('resource')
 @Controller('resource')
@@ -24,6 +25,7 @@ export class ResourceController {
   constructor(
     private readonly configService: ConfigService,
     private readonly coinService: CoinService,
+    private readonly bankService: BankService,
     private readonly resourceService: ResourceService,
     private readonly resourceTypesService: ResourceTypesService,
     private readonly villageService: VillageService,
@@ -289,5 +291,136 @@ export class ResourceController {
     }
 
     return { numItemInTrade, worth, newPrice };
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Get bank data',
+  })
+  @Get('bank')
+  async getBankDeposit(@UserPayload() user: IUserPayload): Promise<Bank | null> {
+    const data = await this.bankService.findOne(user.configId);
+    return data;
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Create bank',
+  })
+  @Post('bank')
+  async createBank(@UserPayload() user: IUserPayload): Promise<Bank> {
+    //burn cost
+    const coin = await this.coinService.findOneOrCreate(user.configId);
+    if (!coin || coin.amount < 1000) {
+      throw new BadRequestException('Not enough coins!');
+    }
+    await this.coinService.updateAmount(user.configId, 'sub', 1000);
+
+    //create
+    return this.bankService.create(user.configId);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Upgrade bank',
+  })
+  @Put('bank/upgrade')
+  async upgradeBank(@UserPayload() user: IUserPayload): Promise<Bank | null> {
+    //get bank
+    const bank = await this.bankService.findOne(user.configId);
+    if (!bank) {
+      throw new BadRequestException('User has no bank!');
+    }
+    const newMax = bank.max * 2;
+
+    //burn cost
+    const coin = await this.coinService.findOneOrCreate(user.configId);
+
+    if (!coin || coin.amount < newMax) {
+      throw new BadRequestException('Not enough coins!');
+    }
+    await this.coinService.updateAmount(user.configId, 'sub', newMax);
+
+    //update it
+    return this.bankService.upgrade(user.configId, newMax);
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Manage bank',
+  })
+  @ApiBody({
+    type: ManageBankDto,
+  })
+  @Put('bank/manage')
+  async manageBank(@UserPayload() user: IUserPayload, @Body() dto: ManageBankDto): Promise<Bank | null> {
+    // Fetch the user's bank details
+    const bank = await this.bankService.findOne(user.configId);
+    if (!bank) {
+      throw new BadRequestException('User has no bank!');
+    }
+
+    // Fetch or create the user's coin details
+    const coin = await this.coinService.findOneOrCreate(user.configId);
+    if (!coin) {
+      throw new BadRequestException('User has no coins!');
+    }
+
+    // Handle deposit operations
+    if (dto.type === 'deposit') {
+      const freeSpace = bank.max - bank.amount;
+
+      if (!dto.complete) {
+        // Check if there is enough space in the bank for the deposit
+        if (freeSpace < dto.amount) {
+          throw new BadRequestException('Bank does not have enough space!');
+        }
+
+        // Check if the user has enough coins to deposit
+        if (coin.amount < dto.amount) {
+          throw new BadRequestException('Insufficient coins!');
+        }
+
+        // Deduct the deposited amount from coins and add to the bank
+        await this.coinService.updateAmount(user.configId, 'sub', dto.amount);
+        return this.bankService.manage(user.configId, 'add', dto.amount);
+      } else {
+        // If the transaction is marked as complete, deposit as much as possible
+        const value = Math.min(freeSpace, coin.amount);
+        if (value > 0) {
+          await this.coinService.updateAmount(user.configId, 'sub', value);
+          return this.bankService.manage(user.configId, 'add', value);
+        } else {
+          // Return the unchanged bank if no transaction is possible
+          return bank;
+        }
+      }
+    }
+
+    // Handle withdraw operations
+    else {
+      if (!dto.complete) {
+        // Check if the bank has enough funds to withdraw
+        if (bank.amount < dto.amount) {
+          throw new BadRequestException('Insufficient bank funds!');
+        }
+
+        // Deduct the withdrawn amount from the bank and add to coins
+        await this.coinService.updateAmount(user.configId, 'add', dto.amount);
+        return this.bankService.manage(user.configId, 'sub', dto.amount);
+      } else {
+        // If the transaction is marked as complete, withdraw all available funds
+        await this.coinService.updateAmount(user.configId, 'add', bank.amount);
+        return this.bankService.manage(user.configId, 'sub', bank.amount);
+      }
+    }
   }
 }

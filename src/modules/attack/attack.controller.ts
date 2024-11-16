@@ -51,9 +51,9 @@ export class AttackController {
     //check if num people to attack available
     const allPeople = await this.peopleService.findAll(+body.src.villageId);
     for (const agent of body.agents) {
-      const peo = allPeople.data.find((x) => x.id === agent.peopleId);
+      const peo = allPeople.find((x) => x.id === agent.peopleId);
 
-      if (!peo || peo.amount - peo.block < agent.num) {
+      if (!peo || peo.amount - peo.block - peo.training < agent.num) {
         throw new BadRequestException(`Not available units. pId:${peo?.id} `);
       }
     }

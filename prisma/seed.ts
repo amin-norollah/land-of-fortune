@@ -337,24 +337,6 @@ async function main() {
   await prisma.peopleTypes.createMany({
     data: [
       {
-        name: 'unemployed',
-        type: false,
-        attack: 0,
-        defense: 0,
-        time: 0,
-        speed: 0,
-        food: 1,
-      },
-      {
-        name: 'worker',
-        type: false,
-        attack: 0,
-        defense: 2,
-        time: 0,
-        speed: 0,
-        food: 1,
-      },
-      {
         name: 'settler',
         type: false,
         attack: 0,
@@ -373,21 +355,21 @@ async function main() {
         food: 1,
       },
       {
-        name: 'archer',
-        type: true,
-        attack: 70,
-        defense: 15,
-        time: 360,
-        speed: 4,
-        food: 1,
-      },
-      {
         name: 'swordsman',
         type: true,
         attack: 60,
         defense: 40,
         time: 360,
         speed: 2,
+        food: 1,
+      },
+      {
+        name: 'archer',
+        type: true,
+        attack: 70,
+        defense: 15,
+        time: 360,
+        speed: 4,
         food: 1,
       },
       {
@@ -486,38 +468,34 @@ async function main() {
   // Create people requirements
   await prisma.peopleReqs.createMany({
     data: [
-      //unemployed
-
-      //worker
-
       //settler
       {
         value: 1000,
         type: 'coin',
-        peopleTypesId: 3,
+        peopleTypesId: 1,
       },
       {
         value: 500,
         type: 'resource',
-        peopleTypesId: 3,
+        peopleTypesId: 1,
         resourceTypesId: 1,
       },
       {
         value: 500,
         type: 'resource',
-        peopleTypesId: 3,
+        peopleTypesId: 1,
         resourceTypesId: 2,
       },
       {
         value: 250,
         type: 'resource',
-        peopleTypesId: 3,
+        peopleTypesId: 1,
         resourceTypesId: 3,
       },
       {
         value: 1000,
         type: 'resource',
-        peopleTypesId: 3,
+        peopleTypesId: 1,
         resourceTypesId: 4,
       },
 
@@ -525,68 +503,68 @@ async function main() {
       {
         value: 50,
         type: 'coin',
-        peopleTypesId: 4,
+        peopleTypesId: 2,
       },
       {
         value: 50,
         type: 'resource',
-        peopleTypesId: 4,
+        peopleTypesId: 2,
         resourceTypesId: 4,
-      },
-
-      //archer
-      {
-        value: 75,
-        type: 'coin',
-        peopleTypesId: 5,
-      },
-      {
-        value: 50,
-        type: 'resource',
-        peopleTypesId: 5,
-        resourceTypesId: 1,
-      },
-      {
-        value: 5,
-        type: 'resource',
-        peopleTypesId: 5,
-        resourceTypesId: 3,
-      },
-      {
-        value: 75,
-        type: 'resource',
-        peopleTypesId: 5,
-        resourceTypesId: 4,
-      },
-      {
-        value: 1, //min level
-        type: 'building',
-        peopleTypesId: 5,
-        buildingTypesId: 3, //for barracks
       },
 
       //swordsman
       {
         value: 110,
         type: 'coin',
-        peopleTypesId: 6,
+        peopleTypesId: 3,
       },
       {
         value: 15,
         type: 'resource',
-        peopleTypesId: 6,
+        peopleTypesId: 3,
         resourceTypesId: 3,
       },
       {
         value: 60,
         type: 'resource',
-        peopleTypesId: 6,
+        peopleTypesId: 3,
         resourceTypesId: 4,
       },
       {
         value: 1, //min level
         type: 'building',
-        peopleTypesId: 6,
+        peopleTypesId: 3,
+        buildingTypesId: 3, //for barracks
+      },
+
+      //archer
+      {
+        value: 75,
+        type: 'coin',
+        peopleTypesId: 4,
+      },
+      {
+        value: 50,
+        type: 'resource',
+        peopleTypesId: 4,
+        resourceTypesId: 1,
+      },
+      {
+        value: 5,
+        type: 'resource',
+        peopleTypesId: 4,
+        resourceTypesId: 3,
+      },
+      {
+        value: 75,
+        type: 'resource',
+        peopleTypesId: 4,
+        resourceTypesId: 4,
+      },
+      {
+        value: 1, //min level
+        type: 'building',
+        peopleTypesId: 4,
         buildingTypesId: 3, //for barracks
       },
 
@@ -594,24 +572,24 @@ async function main() {
       {
         value: 120,
         type: 'coin',
-        peopleTypesId: 7,
+        peopleTypesId: 5,
       },
       {
         value: 12,
         type: 'resource',
-        peopleTypesId: 7,
+        peopleTypesId: 5,
         resourceTypesId: 3,
       },
       {
         value: 60,
         type: 'resource',
-        peopleTypesId: 7,
+        peopleTypesId: 5,
         resourceTypesId: 4,
       },
       {
         value: 2, //min level
         type: 'building',
-        peopleTypesId: 7,
+        peopleTypesId: 5,
         buildingTypesId: 3, //for barracks
       },
 
@@ -619,30 +597,30 @@ async function main() {
       {
         value: 160,
         type: 'coin',
-        peopleTypesId: 8,
+        peopleTypesId: 6,
       },
       {
         value: 50,
         type: 'resource',
-        peopleTypesId: 8,
+        peopleTypesId: 6,
         resourceTypesId: 1,
       },
       {
         value: 75,
         type: 'resource',
-        peopleTypesId: 8,
+        peopleTypesId: 6,
         resourceTypesId: 3,
       },
       {
         value: 70,
         type: 'resource',
-        peopleTypesId: 8,
+        peopleTypesId: 6,
         resourceTypesId: 4,
       },
       {
         value: 3, //min level
         type: 'building',
-        peopleTypesId: 8,
+        peopleTypesId: 6,
         buildingTypesId: 3, //for barracks
       },
 
@@ -650,36 +628,36 @@ async function main() {
       {
         value: 140,
         type: 'coin',
-        peopleTypesId: 9,
+        peopleTypesId: 7,
       },
       {
         value: 50,
         type: 'resource',
-        peopleTypesId: 9,
+        peopleTypesId: 7,
         resourceTypesId: 1,
       },
       {
         value: 50,
         type: 'resource',
-        peopleTypesId: 9,
+        peopleTypesId: 7,
         resourceTypesId: 2,
       },
       {
         value: 75,
         type: 'resource',
-        peopleTypesId: 9,
+        peopleTypesId: 7,
         resourceTypesId: 3,
       },
       {
         value: 90,
         type: 'resource',
-        peopleTypesId: 9,
+        peopleTypesId: 7,
         resourceTypesId: 4,
       },
       {
         value: 5, //min level
         type: 'building',
-        peopleTypesId: 9,
+        peopleTypesId: 7,
         buildingTypesId: 3, //for barracks
       },
 
@@ -687,36 +665,36 @@ async function main() {
       {
         value: 160,
         type: 'coin',
-        peopleTypesId: 10,
+        peopleTypesId: 8,
       },
       {
         value: 50,
         type: 'resource',
-        peopleTypesId: 10,
+        peopleTypesId: 8,
         resourceTypesId: 1,
       },
       {
         value: 50,
         type: 'resource',
-        peopleTypesId: 10,
+        peopleTypesId: 8,
         resourceTypesId: 2,
       },
       {
         value: 90,
         type: 'resource',
-        peopleTypesId: 10,
+        peopleTypesId: 8,
         resourceTypesId: 3,
       },
       {
         value: 90,
         type: 'resource',
-        peopleTypesId: 10,
+        peopleTypesId: 8,
         resourceTypesId: 4,
       },
       {
         value: 8, //min level
         type: 'building',
-        peopleTypesId: 10,
+        peopleTypesId: 8,
         buildingTypesId: 3, //for barracks
       },
     ],
@@ -755,12 +733,6 @@ async function main() {
         buildingTypesId: 1,
         resourceTypesId: 4,
       },
-      {
-        value: 5,
-        type: 'people',
-        buildingTypesId: 1,
-        peopleTypesId: 1,
-      },
 
       //farm
       {
@@ -791,12 +763,6 @@ async function main() {
         type: 'resource',
         buildingTypesId: 2,
         resourceTypesId: 4,
-      },
-      {
-        value: 5,
-        type: 'people',
-        buildingTypesId: 2,
-        peopleTypesId: 1,
       },
 
       //barracks
@@ -829,12 +795,6 @@ async function main() {
         buildingTypesId: 3,
         resourceTypesId: 4,
       },
-      {
-        value: 1,
-        type: 'people',
-        buildingTypesId: 3,
-        peopleTypesId: 1,
-      },
 
       //granary
       {
@@ -865,12 +825,6 @@ async function main() {
         type: 'resource',
         buildingTypesId: 4,
         resourceTypesId: 4,
-      },
-      {
-        value: 1,
-        type: 'people',
-        buildingTypesId: 4,
-        peopleTypesId: 1,
       },
 
       //Sawmill
@@ -903,12 +857,6 @@ async function main() {
         buildingTypesId: 5,
         resourceTypesId: 4,
       },
-      {
-        value: 1,
-        type: 'people',
-        buildingTypesId: 5,
-        peopleTypesId: 1,
-      },
 
       //Blacksmith
       {
@@ -939,12 +887,6 @@ async function main() {
         type: 'resource',
         buildingTypesId: 6,
         resourceTypesId: 4,
-      },
-      {
-        value: 1,
-        type: 'people',
-        buildingTypesId: 6,
-        peopleTypesId: 1,
       },
 
       //Embassy
@@ -977,12 +919,6 @@ async function main() {
         buildingTypesId: 7,
         resourceTypesId: 4,
       },
-      {
-        value: 5,
-        type: 'people',
-        buildingTypesId: 7,
-        peopleTypesId: 1,
-      },
 
       //Bakery
       {
@@ -1013,12 +949,6 @@ async function main() {
         type: 'resource',
         buildingTypesId: 8,
         resourceTypesId: 4,
-      },
-      {
-        value: 3,
-        type: 'people',
-        buildingTypesId: 8,
-        peopleTypesId: 1,
       },
 
       //fortress
@@ -1055,7 +985,7 @@ async function main() {
         value: 5,
         type: 'people',
         buildingTypesId: 9,
-        peopleTypesId: 6,
+        peopleTypesId: 4,
       },
 
       //Walls
@@ -1129,7 +1059,7 @@ async function main() {
         value: 1,
         type: 'people',
         buildingTypesId: 11,
-        peopleTypesId: 4,
+        peopleTypesId: 3,
       },
 
       //mine
@@ -1162,12 +1092,6 @@ async function main() {
         buildingTypesId: 12,
         resourceTypesId: 4,
       },
-      {
-        value: 5,
-        type: 'people',
-        buildingTypesId: 12,
-        peopleTypesId: 1,
-      },
     ],
   });
 
@@ -1179,12 +1103,6 @@ async function main() {
         value: 12,
         type: 'coin',
         buildingTypesId: 1,
-      },
-      {
-        value: 10,
-        type: 'people',
-        buildingTypesId: 1,
-        peopleTypesId: 1,
       },
       {
         value: 20,
@@ -1202,6 +1120,12 @@ async function main() {
         value: 25,
         type: 'resource',
         buildingTypesId: 2,
+        resourceTypesId: 4,
+      },
+      {
+        value: 250,
+        type: 'maxResource',
+        buildingTypesId: 4,
         resourceTypesId: 4,
       },
 
@@ -1265,6 +1189,12 @@ async function main() {
         buildingTypesId: 5,
         resourceTypesId: 1,
       },
+      {
+        value: 150,
+        type: 'maxResource',
+        buildingTypesId: 4,
+        resourceTypesId: 1,
+      },
 
       // Blacksmith
       {
@@ -1278,18 +1208,18 @@ async function main() {
         buildingTypesId: 6,
         resourceTypesId: 3,
       },
+      {
+        value: 150,
+        type: 'maxResource',
+        buildingTypesId: 4,
+        resourceTypesId: 3,
+      },
 
       // Embassy
       {
         value: 8,
         type: 'coin',
         buildingTypesId: 7,
-      },
-      {
-        value: 5,
-        type: 'people',
-        buildingTypesId: 7,
-        peopleTypesId: 1,
       },
 
       // Bakery
@@ -1302,6 +1232,12 @@ async function main() {
         value: 50,
         type: 'resource',
         buildingTypesId: 8,
+        resourceTypesId: 4,
+      },
+      {
+        value: 150,
+        type: 'maxResource',
+        buildingTypesId: 4,
         resourceTypesId: 4,
       },
 
@@ -1342,6 +1278,18 @@ async function main() {
         value: 7,
         type: 'resource',
         buildingTypesId: 12,
+        resourceTypesId: 3,
+      },
+      {
+        value: 75,
+        type: 'maxResource',
+        buildingTypesId: 4,
+        resourceTypesId: 2,
+      },
+      {
+        value: 75,
+        type: 'maxResource',
+        buildingTypesId: 4,
         resourceTypesId: 3,
       },
     ],

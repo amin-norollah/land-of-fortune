@@ -166,7 +166,6 @@ export class AiHelperService {
       level: 1,
       defense: 150,
       traps: 0,
-      peopleRate: 2,
       maxPeople: 25,
       usersConfigId: config.id,
     };

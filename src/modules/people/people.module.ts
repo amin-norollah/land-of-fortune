@@ -11,7 +11,6 @@ import { PeopleReqsService } from './peopleReqs.service';
 import { ResourceService } from '../resource/resource.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { FriendsService } from '../friends/friends.service';
-import { PeopleQueueService } from './peopleQueue.service';
 import { BuildingsService } from '../buildings/buildings.service';
 import { BuildingTypesService } from '../buildings/buildingTypes.service';
 import { CoinService } from '../resource/coin.service';
@@ -26,7 +25,6 @@ import { VillageService } from '../village/village.service';
     VillageService,
     PeopleService,
     PeopleTypesService,
-    PeopleQueueService,
     PrismaService,
     ConfigService,
     JwtService,

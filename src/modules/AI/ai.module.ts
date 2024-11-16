@@ -17,7 +17,6 @@ import { UsersScoreService } from '../users/userScores.service';
 import { VillageService } from '../village/village.service';
 import { AiHelperService } from './aiHelper.service';
 import { FriendsService } from '../friends/friends.service';
-import { PeopleQueueService } from '../people/peopleQueue.service';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
 import { MapProtobufService } from 'src/shared/services/protobuf/mapProtobuf.service';
 import { VillageNameService } from '../village/villageName.service';
@@ -42,7 +41,6 @@ import { AiVillageService } from './ai-village.service';
     MapService,
     VillageService,
     PeopleService,
-    PeopleQueueService,
     PeopleTypesService,
     MapBlocksService,
     MapProtobufService,

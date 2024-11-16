@@ -373,7 +373,7 @@ export class VillageReportService {
       scores,
       desVil.people,
       captivesAttacker,
-      peopleTypes.filter((p) => ['unemployed', 'worker'].includes(p.name))
+      peopleTypes
     );
 
     //NOTE: Exception scenario

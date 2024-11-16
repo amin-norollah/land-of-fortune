@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { BuildingUpdate } from '@prisma/client';
-import { IsNotEmpty, Min, IsNumber } from 'class-validator';
+import { IsNotEmpty, Min, IsNumber, IsBoolean } from 'class-validator';
 
 export class CreateBuildingUpdateDto {
   @ApiProperty()
@@ -14,6 +14,18 @@ export class CreateBuildingUpdateDto {
   @Min(1)
   @IsNumber()
   buildingId: number;
+}
+
+export class ClaimUpdateDto {
+  @ApiProperty()
+  @IsBoolean()
+  purchase: boolean;
+
+  @ApiProperty()
+  @IsNotEmpty()
+  @Min(1)
+  @IsNumber()
+  vilId: number;
 }
 
 export class BuildingsWithUpdateRequests {
