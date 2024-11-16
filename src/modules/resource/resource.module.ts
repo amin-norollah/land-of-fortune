@@ -12,6 +12,7 @@ import { CoinService } from './coin.service';
 import { VillageService } from '../village/village.service';
 import { PeopleService } from '../people/people.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
+import { BankService } from './bank.service';
 
 @Module({
   controllers: [ResourceController],
@@ -27,6 +28,7 @@ import { PeopleTypesService } from '../people/peopleTypes.service';
     VillageService,
     PeopleService,
     PeopleTypesService,
+    BankService,
   ],
 })
 export class ResourceModule {}
