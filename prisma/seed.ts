@@ -1125,7 +1125,7 @@ async function main() {
       {
         value: 250,
         type: 'maxResource',
-        buildingTypesId: 4,
+        buildingTypesId: 2,
         resourceTypesId: 4,
       },
 
@@ -1192,7 +1192,7 @@ async function main() {
       {
         value: 150,
         type: 'maxResource',
-        buildingTypesId: 4,
+        buildingTypesId: 5,
         resourceTypesId: 1,
       },
 
@@ -1211,7 +1211,7 @@ async function main() {
       {
         value: 150,
         type: 'maxResource',
-        buildingTypesId: 4,
+        buildingTypesId: 6,
         resourceTypesId: 3,
       },
 
@@ -1237,7 +1237,7 @@ async function main() {
       {
         value: 150,
         type: 'maxResource',
-        buildingTypesId: 4,
+        buildingTypesId: 8,
         resourceTypesId: 4,
       },
 
@@ -1283,13 +1283,13 @@ async function main() {
       {
         value: 75,
         type: 'maxResource',
-        buildingTypesId: 4,
+        buildingTypesId: 12,
         resourceTypesId: 2,
       },
       {
         value: 75,
         type: 'maxResource',
-        buildingTypesId: 4,
+        buildingTypesId: 12,
         resourceTypesId: 3,
       },
     ],

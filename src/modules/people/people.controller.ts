@@ -179,15 +179,15 @@ export class PeopleController {
     //coin
     const coinReq = settlerReqs.find((x) => x.type === 'coin');
     if (!coin || !coinReq || coin.amount < coinReq.value * userConfig.level) {
-      throw new BadRequestException('Not enough coins!');
+      throw new BadRequestException('coin');
     }
 
     //resources
-    resources.data.forEach((res) => {
-      const type = settlerReqs.find((x) => x.resourceTypesId === res.resourceTypesId);
-      if (type) {
-        if (res.amount < type.value * userConfig.level) {
-          throw new BadRequestException('Not enough resources!');
+    settlerReqs.forEach((resReq) => {
+      if (resReq.resourceTypesId) {
+        const res = resources.data.find((x) => x.resourceTypesId === resReq.resourceTypesId);
+        if (res && res.amount < resReq.value * userConfig.level) {
+          throw new BadRequestException('resource');
         }
       }
     });
@@ -199,7 +199,7 @@ export class PeopleController {
     await this.resourceService.useForBuildingOrPeople(
       user.configId,
       settlerReqs
-        .filter((x) => x.resourceTypesId !== undefined)
+        .filter((x) => x.type === 'resource')
         .map((x) => ({
           resourceTypesId: x.resourceTypesId!,
           value: x.value * userConfig.level,

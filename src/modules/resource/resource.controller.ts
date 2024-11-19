@@ -316,9 +316,15 @@ export class ResourceController {
     //burn cost
     const coin = await this.coinService.findOneOrCreate(user.configId);
     if (!coin || coin.amount < 1000) {
-      throw new BadRequestException('Not enough coins!');
+      throw new BadRequestException('coin');
     }
     await this.coinService.updateAmount(user.configId, 'sub', 1000);
+
+    //check has no bank
+    const bank = await this.bankService.findOne(user.configId);
+    if (bank) {
+      throw new BadRequestException('bank');
+    }
 
     //create
     return this.bankService.create(user.configId);
@@ -335,7 +341,7 @@ export class ResourceController {
     //get bank
     const bank = await this.bankService.findOne(user.configId);
     if (!bank) {
-      throw new BadRequestException('User has no bank!');
+      throw new BadRequestException('no-bank');
     }
     const newMax = bank.max * 2;
 
@@ -343,7 +349,7 @@ export class ResourceController {
     const coin = await this.coinService.findOneOrCreate(user.configId);
 
     if (!coin || coin.amount < newMax) {
-      throw new BadRequestException('Not enough coins!');
+      throw new BadRequestException('coin');
     }
     await this.coinService.updateAmount(user.configId, 'sub', newMax);
 
@@ -365,13 +371,13 @@ export class ResourceController {
     // Fetch the user's bank details
     const bank = await this.bankService.findOne(user.configId);
     if (!bank) {
-      throw new BadRequestException('User has no bank!');
+      throw new BadRequestException('no-bank');
     }
 
     // Fetch or create the user's coin details
     const coin = await this.coinService.findOneOrCreate(user.configId);
     if (!coin) {
-      throw new BadRequestException('User has no coins!');
+      throw new BadRequestException('coin');
     }
 
     // Handle deposit operations
@@ -381,12 +387,12 @@ export class ResourceController {
       if (!dto.complete) {
         // Check if there is enough space in the bank for the deposit
         if (freeSpace < dto.amount) {
-          throw new BadRequestException('Bank does not have enough space!');
+          throw new BadRequestException('space');
         }
 
         // Check if the user has enough coins to deposit
         if (coin.amount < dto.amount) {
-          throw new BadRequestException('Insufficient coins!');
+          throw new BadRequestException('coin');
         }
 
         // Deduct the deposited amount from coins and add to the bank
@@ -410,7 +416,7 @@ export class ResourceController {
       if (!dto.complete) {
         // Check if the bank has enough funds to withdraw
         if (bank.amount < dto.amount) {
-          throw new BadRequestException('Insufficient bank funds!');
+          throw new BadRequestException('fund');
         }
 
         // Deduct the withdrawn amount from the bank and add to coins
