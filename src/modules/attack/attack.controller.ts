@@ -232,7 +232,7 @@ export class AttackController {
     }
 
     //level progress in userConfig
-    await this.userConfigService.levelProgress(user, 2);
+    await this.userConfigService.levelProgress(user, 5);
   }
 
   /**

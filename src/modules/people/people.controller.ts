@@ -178,7 +178,7 @@ export class PeopleController {
     //check if user has enough coin, resources, unemployed people and building requirement
     //coin
     const coinReq = settlerReqs.find((x) => x.type === 'coin');
-    if (!coin || !coinReq || coin.amount < coinReq.value * userConfig.level) {
+    if (!coin || !coinReq || coin.amount < coinReq.value * userConfig.conquered) {
       throw new BadRequestException('coin');
     }
 
@@ -186,14 +186,14 @@ export class PeopleController {
     settlerReqs.forEach((resReq) => {
       if (resReq.resourceTypesId) {
         const res = resources.data.find((x) => x.resourceTypesId === resReq.resourceTypesId);
-        if (res && res.amount < resReq.value * userConfig.level) {
+        if (res && res.amount < resReq.value * userConfig.conquered) {
           throw new BadRequestException('resource');
         }
       }
     });
 
     //burn coins
-    await this.coinService.updateAmount(user.configId, 'sub', coinReq.value * userConfig.level);
+    await this.coinService.updateAmount(user.configId, 'sub', coinReq.value * userConfig.conquered);
 
     //burn required resources
     await this.resourceService.useForBuildingOrPeople(
@@ -202,7 +202,7 @@ export class PeopleController {
         .filter((x) => x.type === 'resource')
         .map((x) => ({
           resourceTypesId: x.resourceTypesId!,
-          value: x.value * userConfig.level,
+          value: x.value * userConfig.conquered,
         }))
     );
 

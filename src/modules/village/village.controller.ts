@@ -272,7 +272,7 @@ export class VillageController {
     await this.peopleService.dismissUnits(capitalVillage.id, settler.id, 1);
 
     //level progress in userConfig
-    await this.userConfigService.levelProgress(user, 50);
+    await this.userConfigService.levelProgress(user, 100);
 
     return village;
   }

@@ -106,11 +106,12 @@ export class UsersConfigService {
     if (!found) return null;
 
     //update new config and add to cache
+    const newProgress = found.progress + progress;
     const tmp = await this.prisma.userConfig.update({
       where: { id: found.id, userId: user.id },
       data: {
-        level: found.progress + progress > 100 ? { increment: 1 } : undefined,
-        progress: found.progress + (progress % 100),
+        level: newProgress > 1000 ? { increment: 1 } : undefined,
+        progress: newProgress > 1000 ? newProgress - 1000 : newProgress,
       },
       include: { notification: true, score: true },
     });

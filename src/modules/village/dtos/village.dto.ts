@@ -24,7 +24,6 @@ export class InputCreateVillageDto {
   title: string;
 
   @ApiProperty()
-  @IsString()
   @IsNotEmpty()
   @IsNumber()
   @Min(1)
