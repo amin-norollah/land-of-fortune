@@ -1,4 +1,13 @@
-import { BadRequestException, Body, Controller, Post, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Param,
+  Post,
+  Put,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { PeopleService } from './people.service';
 import { ApiTags, ApiBearerAuth, ApiBody, ApiOperation } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
@@ -15,6 +24,7 @@ import { VillageService } from '../village/village.service';
 import { UsersService } from '../users/user.service';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { ResourceTypesService } from '../resource/resourceTypes.service';
+import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 
 @ApiTags('people')
 @Controller('people')
@@ -208,6 +218,46 @@ export class PeopleController {
 
     //add training people
     await this.peopleService.trainPeople(villageId, { peopleId: settler.id, num: 1 });
+  }
+
+  /**
+   *
+   */
+  @ApiOperation({
+    summary: 'Complete settler unit using coins',
+  })
+  @ApiBody({
+    type: CreateNewSettlerDTO,
+  })
+  @Put('/settler/complete/:villageId')
+  async completeSettler(
+    @UserPayload() user: IUserPayload,
+    @Param('villageId', new IsIntPipe()) viId: number
+  ): Promise<void> {
+    //user config
+    const userConfig = await this.userConfigService.findOne({ userId: user.id });
+    if (!userConfig) {
+      throw new BadRequestException('No user config found!');
+    }
+
+    //village
+    const village = await this.villageService.findOne(user.configId, +viId);
+    if (!village) {
+      throw new BadRequestException('No village found!');
+    }
+
+    //check coins
+    const needs = 12000 * userConfig.conquered;
+    const coin = await this.coinService.findOneOrCreate(user.configId);
+    if (!coin || coin.amount < needs) {
+      throw new BadRequestException('Not enough coins!');
+    }
+
+    //burn coins
+    await this.coinService.updateAmount(user.configId, 'sub', needs);
+
+    //complete settler process
+    await this.peopleService.completeSettlerWithCoins(village.id);
   }
 
   /**

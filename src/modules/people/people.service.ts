@@ -157,6 +157,25 @@ export class PeopleService {
     await this.cacheManager.del('peo-' + vilId);
   }
 
+  /**
+   *
+   */
+  async completeSettlerWithCoins(vilId: number): Promise<void> {
+    const person = await this.findSettlers(vilId);
+
+    if (!person) return;
+
+    await this.prisma.people.update({
+      where: { id: person.id, villageId: vilId },
+      data: {
+        amount: 1,
+        training: 0,
+        updatedAt: new Date(Date.now()),
+      },
+    });
+    await this.cacheManager.del('peo-' + vilId);
+  }
+
   /*
    * used for village attacks
    * block people cause they used for attack
