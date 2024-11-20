@@ -125,8 +125,15 @@ export class PeopleService {
   /**
    *
    */
-  async createPeople(vilId: number, peopleType: PeopleTypes[]): Promise<People[]> {
-    const dto = peopleType.map((x) => ({
+  async createPeople(vilId: number, peopleType: PeopleTypes[], isCapital: boolean = false): Promise<People[]> {
+    let _peopleTypes: PeopleTypes[] = peopleType;
+
+    if (!isCapital) {
+      const settler = await this.peopleTypesService.findOne({ peopleName: 'settler' });
+      _peopleTypes = peopleType.filter((x) => x.id !== settler?.id);
+    }
+
+    const dto = _peopleTypes.map((x) => ({
       amount: 0,
       block: 0,
       training: 0,

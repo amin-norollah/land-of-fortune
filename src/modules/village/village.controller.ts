@@ -272,7 +272,7 @@ export class VillageController {
     await this.peopleService.dismissUnits(capitalVillage.id, settler.id, 1);
 
     //level progress in userConfig
-    await this.userConfigService.levelProgress(user, 100);
+    await this.userConfigService.levelProgress(user, 800);
 
     return village;
   }
@@ -333,7 +333,7 @@ export class VillageController {
 
       //create people (all types for capital village)
       const peopleTypes = await this.peopleTypesService.findAll();
-      const people = await this.peopleService.createPeople(village.id, peopleTypes);
+      const people = await this.peopleService.createPeople(village.id, peopleTypes, capital);
 
       //create buildings
       const buildingTypes = await this.buildingTypesService.findAll();

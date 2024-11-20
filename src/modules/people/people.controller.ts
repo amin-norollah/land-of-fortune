@@ -158,19 +158,19 @@ export class PeopleController {
     const villageId = +body.villageId;
 
     //fetch in parallel
-    const [settlerType, coin, resources, userConfig] = await Promise.all([
+    const [settlerType, coin, resources, villages] = await Promise.all([
       this.peopleTypesService.findOne({ peopleName: 'settler' }),
       this.coinService.findOneOrCreate(user.configId),
       this.resourceService.findAll(user.configId),
-      this.userConfigService.findOne({ userId: user.id }),
+      this.villageService.findAll(user.configId),
     ]);
 
     //guard
     if (!settlerType) {
       throw new BadRequestException('No settler type found!');
     }
-    if (!userConfig) {
-      throw new BadRequestException('No user config found!');
+    if (!villages) {
+      throw new BadRequestException('No villages found!');
     }
 
     //should have no settler in progress or available
@@ -187,8 +187,9 @@ export class PeopleController {
 
     //check if user has enough coin, resources, unemployed people and building requirement
     //coin
+    const numVillages = villages.length || 1;
     const coinReq = settlerReqs.find((x) => x.type === 'coin');
-    if (!coin || !coinReq || coin.amount < coinReq.value * userConfig.conquered) {
+    if (!coin || !coinReq || coin.amount < coinReq.value * numVillages) {
       throw new BadRequestException('coin');
     }
 
@@ -196,14 +197,14 @@ export class PeopleController {
     settlerReqs.forEach((resReq) => {
       if (resReq.resourceTypesId) {
         const res = resources.data.find((x) => x.resourceTypesId === resReq.resourceTypesId);
-        if (res && res.amount < resReq.value * userConfig.conquered) {
+        if (res && res.amount < resReq.value * numVillages) {
           throw new BadRequestException('resource');
         }
       }
     });
 
     //burn coins
-    await this.coinService.updateAmount(user.configId, 'sub', coinReq.value * userConfig.conquered);
+    await this.coinService.updateAmount(user.configId, 'sub', coinReq.value * numVillages);
 
     //burn required resources
     await this.resourceService.useForBuildingOrPeople(
@@ -212,7 +213,7 @@ export class PeopleController {
         .filter((x) => x.type === 'resource')
         .map((x) => ({
           resourceTypesId: x.resourceTypesId!,
-          value: x.value * userConfig.conquered,
+          value: x.value * numVillages,
         }))
     );
 

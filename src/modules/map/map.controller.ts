@@ -150,7 +150,7 @@ export class MapController {
     );
 
     //level progress in userConfig
-    await this.usersConfigService.levelProgress(user, 25);
+    await this.usersConfigService.levelProgress(user, 50);
 
     return { coin: newCoin!, block: blocks.targetBlock, userConfig: newUserConfig! };
   }

@@ -276,7 +276,7 @@ export class BuildingsController {
       });
 
     //user level progress in userConfig
-    await this.userConfigService.levelProgress(user, 5);
+    await this.userConfigService.levelProgress(user, 15);
 
     return updatedBuilding;
   }
