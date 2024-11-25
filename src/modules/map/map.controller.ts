@@ -104,6 +104,7 @@ export class MapController {
     }
 
     //check if user has at least conquered one tile in neighbors
+    console.log(tiles.otherTiles, userConfig.id);
     if (!tiles.otherTiles.some((tile) => tile.extra?.conquer?.userConfigId === userConfig.id)) {
       throw new BadRequestException('First conquer the neighboring tiles before proceeding.');
     }
