@@ -67,8 +67,9 @@ export class VillageReportService {
     await this.userScoreService.updateScores(vilAttack.srcUserConfigId, { attack: report.scores.attack });
     await this.userScoreService.updateScores(vilAttack.desUserConfigId, { defense: report.scores.defense });
 
-    //reduce the defender's options
+    //claim battle results
     await this.claimDefender(vilAttack.desUserConfigId, report, desVillage);
+    await this.claimAttacker(vilAttack.srcUserConfigId, report);
 
     //create news report
     if (report.scores.attack > 0.75) {
@@ -93,6 +94,9 @@ export class VillageReportService {
         },
         news
       );
+
+      //level progress in src user
+      await this.userConfigService.levelProgress({ userConfigId: vilAttack.srcUserConfigId }, 10);
     } else if (report.scores.attack < 0.25) {
       const srcUserConfig = await this.userConfigService.findOne({ userConfigId: vilAttack.srcUserConfigId });
       const srcVillage = await this.villageService.findOne(vilAttack.srcUserConfigId, report.srcVillageId);
@@ -159,8 +163,9 @@ export class VillageReportService {
     await this.userScoreService.updateScores(vilAttack.srcUserConfigId, { attack: report.scores.attack });
     await this.userScoreService.updateScores(vilAttack.desUserConfigId, { defense: report.scores.defense });
 
-    //reduce the defender's options
+    //claim battle results
     await this.claimDefender(vilAttack.desUserConfigId, report, desVillage);
+    await this.claimAttacker(vilAttack.srcUserConfigId, report);
 
     //create news report
     if (report.scores.attack > 0.75) {
@@ -185,6 +190,9 @@ export class VillageReportService {
         },
         news
       );
+
+      //level progress in src user
+      await this.userConfigService.levelProgress({ userConfigId: vilAttack.srcUserConfigId }, 10);
     } else if (report.scores.attack < 0.25) {
       const srcUserConfig = await this.userConfigService.findOne({ userConfigId: vilAttack.srcUserConfigId });
       const srcVillage = await this.villageService.findOne(vilAttack.srcUserConfigId, report.srcVillageId);
@@ -387,7 +395,11 @@ export class VillageReportService {
     }
 
     //loots
-    const lootsAttacker: LootItem[] = this.battleReportService.calcLoots(scores, desRes);
+    const remainedArmy =
+      (attack.attackPeople?.reduce((total, person) => total + person.num, 0) || 0) -
+      deadAttacker.reduce((total, person) => total + person.num, 0) -
+      captivesAttacker.reduce((total, person) => total + person.num, 0);
+    const lootsAttacker: LootItem[] = this.battleReportService.calcLoots(scores, desRes, remainedArmy);
 
     //coins
     const coinAttacker: number = this.battleReportService.calcCoins(scores, coin);

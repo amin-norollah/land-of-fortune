@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { AttackService } from './attack.service';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
@@ -6,7 +6,7 @@ import { UserPayload, IUserPayload } from 'src/shared/decorators/user-payload.de
 import { JwtGuard } from '../auth/jwt.guard';
 import { BattleReportService } from './battleReport.service';
 import { AttackWithPeople, BodyAttackDto, CreateAttackDto } from './models/attack.dto';
-import { Attacks, BattleReports } from '@prisma/client';
+import { Attacks } from '@prisma/client';
 import { PeopleService } from '../people/people.service';
 import { VillageReportService } from './villageReport.service';
 import { TileReportService } from './tileReport.service';
@@ -14,7 +14,6 @@ import { UsersConfigService } from '../users/userConfig.service';
 import { BattleReportsProtobufService } from 'src/shared/services/protobuf/battleReportsProtobuf.service';
 import { VillageService } from '../village/village.service';
 import { BattleNewsService } from './battleNews.service';
-import { IsIntPipe } from 'src/shared/pipes/isIntPipe.pipe';
 
 @ApiTags('attacks')
 @Controller('attacks')
@@ -110,10 +109,11 @@ export class AttackController {
     summary: 'Get and manage attacks',
   })
   @Get()
-  async getAttacks(@UserPayload() user: IUserPayload): Promise<AttackWithPeople[]> {
+  async getAttacks(@UserPayload() user: IUserPayload): Promise<{ refresh: boolean; attacks: AttackWithPeople[] }> {
     //get src and dest attacks
     let src: AttackWithPeople[] = await this.attackService.findSrcAttacks(user.configId);
     let dest: Attacks[] = await this.attackService.findDesAttacks(user.configId);
+    let refresh = false;
 
     //update previous attacks
     const nowUtc = Date.now() + 5000; //add 5 seconds to handle attack that are almost
@@ -136,6 +136,8 @@ export class AttackController {
         await this.attackService.remove(s.members, s.id);
         removedIds.push(s.id);
       }
+
+      refresh = true;
     }
 
     //removed src based of id
@@ -166,17 +168,22 @@ export class AttackController {
         await this.attackService.remove(d.members, d.id);
         removedIds.push(d.id);
       }
+
+      refresh = true;
     }
     //removed des based of id
     dest = dest.filter((x) => !removedIds.includes(x.id));
 
-    return [
-      ...src,
-      ...dest.map(
-        (x) =>
-          ({ ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) }) as AttackWithPeople
-      ),
-    ];
+    return {
+      refresh,
+      attacks: [
+        ...src,
+        ...dest.map(
+          (x) =>
+            ({ ...x, srcAddress: JSON.parse(x.srcAddress), desAddress: JSON.parse(x.desAddress) }) as AttackWithPeople
+        ),
+      ],
+    };
   }
 
   /**
@@ -196,43 +203,6 @@ export class AttackController {
       mode: x.srcUserConfigId === user.configId ? 'src' : 'des',
       report: Object.values(new Uint8Array(x.report)),
     }));
-  }
-
-  /**
-   *
-   *
-   *
-   */
-  @ApiOperation({
-    summary: 'Claim battle report reward',
-  })
-  @Put('claim/:reportId')
-  async claimVillageAttack(
-    @UserPayload() user: IUserPayload,
-    @Param('reportId', new IsIntPipe()) reportId: number
-  ): Promise<void> {
-    const report: BattleReports | null = await this.battleReportService.findOne(user.configId, +reportId);
-
-    //guard
-    if (!report || report.claim) {
-      throw new BadRequestException('The request is not valid');
-    }
-
-    //update claim to true
-    await this.battleReportService.updateClaim(user.configId, +reportId);
-
-    //claim all rewards
-    const battleReport = this.protobufService.deserializeData(report.report);
-    if (battleReport.desVillageId) {
-      //village reward
-      await this.villageReportService.claimAttacker(user.configId, battleReport);
-    } else {
-      //tile reward
-      await this.tileReportService.claimAttacker(user.configId, battleReport);
-    }
-
-    //level progress in userConfig
-    await this.userConfigService.levelProgress(user, 10);
   }
 
   /**

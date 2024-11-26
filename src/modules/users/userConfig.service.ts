@@ -101,14 +101,17 @@ export class UsersConfigService {
   /**
    *
    */
-  async levelProgress(user: IUserPayload, progress: number): Promise<UserConfigIncluded | null> {
-    const found = await this.findOne({ userId: user.id });
+  async levelProgress(
+    identifier: { userId?: string; userConfigId?: number },
+    progress: number
+  ): Promise<UserConfigIncluded | null> {
+    const found = await this.findOne(identifier);
     if (!found) return null;
 
-    //update new config and add to cache
+    // Update new config and add to cache
     const newProgress = found.progress + progress;
     const tmp = await this.prisma.userConfig.update({
-      where: { id: found.id, userId: user.id },
+      where: { id: found.id },
       data: {
         level: newProgress > 1000 ? { increment: 1 } : undefined,
         progress: newProgress > 1000 ? newProgress - 1000 : newProgress,

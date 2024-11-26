@@ -437,7 +437,6 @@ model AttackPeople {
 
 model BattleReports {
   id              Int      @id @default(autoincrement())
-  claim           Boolean
   report          Bytes
   members         String
   srcUserConfigId Int

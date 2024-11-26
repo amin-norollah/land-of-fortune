@@ -104,15 +104,15 @@ export class AttackSchedulerService {
   }
 
   /**
-   * Remove old reports
-   * each 14 days
+   * Remove reports older than 12 days
+   * run each 1 days
    */
-  @Cron('0 0 */14 * *')
+  @Cron('0 0 */1 * *')
   async handleRemoveOldReports() {
     this.logger.log('Remove Old Battle Report Service Started');
 
     const daysAgo = new Date(Date.now());
-    daysAgo.setDate(daysAgo.getDate() - 14);
+    daysAgo.setDate(daysAgo.getDate() - 12);
     let batch: BattleReports[] = [];
     const batchSize = 100;
 
@@ -128,21 +128,6 @@ export class AttackSchedulerService {
 
       // Process each attack in the batch
       for (const report of batch) {
-        if (!report.claim) {
-          //update claim to true
-          await this.battleReportService.updateClaim(report.srcUserConfigId, report.id);
-
-          //claim all rewards
-          const battleReport = this.protobufService.deserializeData(report.report);
-          if (battleReport.desVillageId) {
-            //village reward
-            await this.villageReportService.claimAttacker(report.srcUserConfigId, battleReport);
-          } else {
-            //tile reward
-            await this.tileReportService.claimAttacker(report.srcUserConfigId, battleReport);
-          }
-        }
-
         //remove report
         await this.prisma.battleReports.delete({
           where: { id: report.id },
@@ -154,10 +139,10 @@ export class AttackSchedulerService {
   }
 
   /**
-   * Remove old news
-   * each 7 days
+   * Remove news older than 7 days
+   * run each 1 days
    */
-  @Cron('0 0 */7 * *')
+  @Cron('0 6 */1 * *')
   async handleRemoveOldNews() {
     this.logger.log('Remove Old News Report Service Started');
 

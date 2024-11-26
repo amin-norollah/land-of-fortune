@@ -63,7 +63,7 @@ export class BattleReportService {
     //create new report
     const serialized_report = Buffer.from(this.protobufService.serializeData(createDto.report));
     const report = await this.prisma.battleReports.create({
-      data: { ...createDto, report: serialized_report, claim: false },
+      data: { ...createDto, report: serialized_report },
     });
 
     //add new report to cache for users has data in cache
@@ -80,28 +80,6 @@ export class BattleReportService {
     }
 
     return report;
-  }
-
-  /**
-   *
-   */
-  async updateClaim(userConfigId: number, reportId: number) {
-    const reports = await this.findAll(userConfigId);
-    const found = reports.find((report) => report.id === reportId);
-
-    //guard
-    if (!found || found.claim || found.srcUserConfigId !== userConfigId) {
-      return false;
-    }
-
-    //update db and cache
-    await this.prisma.battleReports.update({
-      where: { id: found.id },
-      data: { claim: true },
-    });
-    found.claim = true;
-    await this.cacheManager.set(`ba-reports-${userConfigId}`, reports, this.cacheTTL);
-    return true;
   }
 
   /**
@@ -154,26 +132,19 @@ export class BattleReportService {
   /**
    *
    */
-  calcLoots(result: BattleScores, resource: ResourceWithConsumption[]): LootItem[] {
-    let percent = 0;
-    if (result.attack > 0.6) {
-      let factor = this.generalService.mapToRange(result.attack, 0, 1, 0.6, 1);
-      percent = factor * 0.75;
-    }
-
-    if (percent > 0)
+  calcLoots(result: BattleScores, resource: ResourceWithConsumption[], remainedArmy: number): LootItem[] {
+    if (result.attack > 0.6 && remainedArmy > 0) {
       return resource
         .map((res) => {
-          const amount = res.rate < res.amount ? res.rate * 2 : res.rate;
-          const rnd = Math.random() / 10; //10 percent random data
+          const amount = Math.floor(Math.min(res.amount * result.attack, remainedArmy * 5)); //total 20 for each soldier
 
           return {
-            amount: Math.floor(amount * (percent + rnd)),
+            amount: amount,
             resourceTypesId: res.resourceTypesId,
           };
         })
         .filter((x) => x.amount > 0);
-    else return [];
+    } else return [];
   }
 
   /**

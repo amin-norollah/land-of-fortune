@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { GeneralService } from 'src/shared/services/general.service';
 import { PeopleService } from '../people/people.service';
 import { PeopleTypesService } from '../people/peopleTypes.service';
 import { CoinService } from '../resource/coin.service';
@@ -22,7 +21,6 @@ import { BattleNewsService } from './battleNews.service';
 @Injectable()
 export class TileReportService {
   constructor(
-    private readonly generalService: GeneralService,
     private readonly battleReportService: BattleReportService,
     private readonly usersConfigService: UsersConfigService,
     private readonly userScoreService: UsersScoreService,
@@ -125,6 +123,12 @@ export class TileReportService {
 
       //tile updated
       await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, rowTiles.targetBlock.tiles);
+
+      //claim battle results
+      await this.claimAttacker(attack.srcUserConfigId, report);
+
+      //level progress in src user
+      await this.usersConfigService.levelProgress({ userConfigId: attack.srcUserConfigId }, 10);
     }
 
     return report;
