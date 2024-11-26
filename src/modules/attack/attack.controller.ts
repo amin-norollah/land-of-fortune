@@ -133,7 +133,7 @@ export class AttackController {
           srcUserConfigId: s.srcUserConfigId,
           desUserConfigId: s.desUserConfigId,
         });
-        await this.attackService.remove(s.members, s.id);
+        await this.attackService.remove(s.srcUserConfigId, s.desUserConfigId, s.id);
         removedIds.push(s.id);
       }
 
@@ -165,7 +165,7 @@ export class AttackController {
           srcUserConfigId: d.srcUserConfigId,
           desUserConfigId: d.desUserConfigId,
         });
-        await this.attackService.remove(d.members, d.id);
+        await this.attackService.remove(d.srcUserConfigId, d.desUserConfigId, d.id);
         removedIds.push(d.id);
       }
 

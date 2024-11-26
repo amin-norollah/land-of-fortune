@@ -95,7 +95,7 @@ export class AttackSchedulerService {
         });
 
         //remove for src and dest
-        await this.attackService.remove(attack.members, attack.id);
+        await this.attackService.remove(attack.srcUserConfigId, attack.desUserConfigId, attack.id);
       }
     } while (batch.length > 0);
 

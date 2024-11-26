@@ -42,7 +42,7 @@ export class TileReportService {
     const peopleTypes = await this.peopleTypesService.findAll();
 
     // create address
-    const address: IMapAddress = attack.srcAddress;
+    const address: IMapAddress = attack.desAddress;
 
     //find tile data
     const rowTiles = await this.mapNeighborsService.findNeighborsBlocks(address);

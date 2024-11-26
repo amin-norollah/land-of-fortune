@@ -151,18 +151,21 @@ export class AttackService {
   /*
    *
    */
-  async remove(members: string, vilAttackId: number): Promise<void> {
-    const usernames = members.split(',');
-    await this.cacheManager.del(`attack-src-${usernames[0]}`);
-    await this.cacheManager.del(`attack-des-${usernames[1]}`);
+  async remove(srcUserConfigId: number, destUserConfigId: number, vilAttackId: number): Promise<void> {
+    await this.cacheManager.del(`attack-src-${srcUserConfigId}`);
+    await this.cacheManager.del(`attack-des-${destUserConfigId}`);
 
-    await this.prisma.attackPeople.deleteMany({
-      where: { villageAttackId: vilAttackId },
-    });
+    try {
+      await this.prisma.attackPeople.deleteMany({
+        where: { villageAttackId: vilAttackId },
+      });
 
-    await this.prisma.attacks.delete({
-      where: { id: vilAttackId },
-    });
+      await this.prisma.attacks.delete({
+        where: { id: vilAttackId },
+      });
+    } catch {
+      console.log('Error: attack is not found to remove!');
+    }
   }
 
   /**
