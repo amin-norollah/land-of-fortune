@@ -115,6 +115,7 @@ export class TileReportService {
               mapId: attack.desAddress.mapId,
               coordinateX: +attack.desAddress.blockCo.split(',')[0],
               coordinateY: +attack.desAddress.blockCo.split(',')[1],
+              tileId: address.tileId,
             },
             news
           );

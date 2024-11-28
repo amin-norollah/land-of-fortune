@@ -214,7 +214,9 @@ export class AttackController {
     summary: 'Get battle news for this user',
   })
   @Get('news')
-  async getNews(@UserPayload() user: IUserPayload): Promise<{ time: Date; coordinate: string; report: number[] }[]> {
+  async getNews(
+    @UserPayload() user: IUserPayload
+  ): Promise<{ time: Date; coordinate: string; tileId: number | null; report: number[] }[]> {
     const capital = await this.villageService.findCapital(user.configId);
     if (!capital) {
       throw new BadRequestException('User has to capital village!');
@@ -222,6 +224,7 @@ export class AttackController {
     return (await this.battleNewsService.find(capital.mapId, capital.coordinate)).map((x) => ({
       time: x.createAt,
       coordinate: `${x.coordinateX},${x.coordinateY}`,
+      tileId: x.tileId,
       report: Object.values(new Uint8Array(x.report)),
     }));
   }

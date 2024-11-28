@@ -50,7 +50,7 @@ export class BuildingsController {
     //check if user has access to village
     const village = await this.villageService.findOne(user.configId, body.vilId);
     if (!village) {
-      throw new BadRequestException('The requested village does not belong to the user.');
+      throw new BadRequestException('village');
     }
 
     //get building and building requirements for update
@@ -58,14 +58,14 @@ export class BuildingsController {
       buildingId: body.buildingId,
     });
     if (!building) {
-      throw new BadRequestException('The building is not found.');
+      throw new BadRequestException('building');
     }
 
     const buildingReqs = await this.buildingReqsService.findOne(building.buildingTypeId);
 
     //check if building has no other updates
     if (building.buildingUpdate) {
-      throw new BadRequestException('The building is currently being updated.');
+      throw new BadRequestException('updated');
     }
 
     //check if user has enough resource for request
@@ -73,7 +73,7 @@ export class BuildingsController {
     const userResources = (await this.resourceService.findAll(user.configId)).data;
     const userCoin = await this.coinService.findOneOrCreate(user.configId);
     if (!userCoin) {
-      throw new BadRequestException('User coins not found!');
+      throw new BadRequestException('no-coin');
     }
     const villagePeople = await this.peopleService.findAll(body.vilId);
 
@@ -82,7 +82,7 @@ export class BuildingsController {
         case 'coin':
           req.value = this.getReqValue(req.value, building.level + 1);
           if (userCoin.amount < req.value) {
-            throw new BadRequestException('Insufficient coins for this update.');
+            throw new BadRequestException('low-coin');
           }
           break;
         case 'resource':
@@ -91,14 +91,14 @@ export class BuildingsController {
           );
           req.value = this.getReqValue(req.value, building.level + 1);
           if (resource!.amount < req.value) {
-            throw new BadRequestException('Insufficient resources for this update.');
+            throw new BadRequestException('insufficient');
           }
           break;
         case 'people':
           const person = villagePeople.find((p) => p.peopleTypesId === req.peopleTypesId);
           req.value = this.getReqValue(req.value, building.level + 1);
           if (person!.amount - person!.block - person!.training < req.value) {
-            throw new BadRequestException('Insufficient people for this update.');
+            throw new BadRequestException('low-people');
           }
           break;
       }

@@ -454,6 +454,7 @@ model BattleNews {
   mapId       Int
   coordinateX Int      @db.SmallInt
   coordinateY Int      @db.SmallInt
+  tileId      Int?     @db.SmallInt
   report      Bytes
   createAt    DateTime @default(now())
 

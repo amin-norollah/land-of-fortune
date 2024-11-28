@@ -91,6 +91,7 @@ export class VillageReportService {
           mapId: vilAttack.desAddress.mapId,
           coordinateX: +vilAttack.desAddress.blockCo.split(',')[0],
           coordinateY: +vilAttack.desAddress.blockCo.split(',')[1],
+          tileId: desVillage.tileId,
         },
         news
       );
@@ -117,6 +118,7 @@ export class VillageReportService {
           mapId: vilAttack.srcAddress.mapId,
           coordinateX: +vilAttack.srcAddress.blockCo.split(',')[0],
           coordinateY: +vilAttack.srcAddress.blockCo.split(',')[1],
+          tileId: desVillage.tileId,
         },
         news
       );
@@ -187,6 +189,7 @@ export class VillageReportService {
           mapId: vilAttack.desAddress.mapId,
           coordinateX: +vilAttack.desAddress.blockCo.split(',')[0],
           coordinateY: +vilAttack.desAddress.blockCo.split(',')[1],
+          tileId: desVillage.tileId,
         },
         news
       );
@@ -213,6 +216,7 @@ export class VillageReportService {
           mapId: vilAttack.srcAddress.mapId,
           coordinateX: +vilAttack.srcAddress.blockCo.split(',')[0],
           coordinateY: +vilAttack.srcAddress.blockCo.split(',')[1],
+          tileId: desVillage.tileId,
         },
         news
       );

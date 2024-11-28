@@ -32,7 +32,7 @@ export class BattleNewsService {
     const cacheResults = (
       await Promise.all(
         coordinates.map(async (co) => {
-          const newsKey = `news${mapId}-` + co.convertToString();
+          const newsKey = `news${mapId}-${co.convertToString()}`;
           const news = await this.cacheManager.get<BattleNews[]>(newsKey, true);
           if (news) {
             output.push(...news);
@@ -44,7 +44,10 @@ export class BattleNewsService {
     ).filter((co) => co !== null);
 
     //filter out cached coordinates
-    coordinates = coordinates.filter((item) => !cacheResults.includes(item.convertToString()));
+    coordinates = coordinates.filter((item) => {
+      const target = item.convertToString();
+      return !cacheResults.includes(target);
+    });
 
     //get other coordinates from db and cache them
     //fetch news in a single request
@@ -93,6 +96,7 @@ export class BattleNewsService {
       mapId: number;
       coordinateX: number;
       coordinateY: number;
+      tileId: number;
     },
     report: BattleNewsDetails
   ): Promise<void> {
