@@ -234,14 +234,14 @@ export class VillageReportService {
    */
   async claimDefender(usersConfigId: number, report: BattleReportDetails, village: VillageWithPeople) {
     //reduce the defender's coins
-    if (report.attacker.coins > 0) {
+    if (report.attacker.coins && report.attacker.coins > 0) {
       // we add 100 extra for reward to attacker
       const extra = report.scores.attack > 0.7 ? 100 : 50;
       await this.coinService.updateAmount(usersConfigId, 'sub', report.attacker.coins - extra);
     }
 
     //reduce the defender's resources
-    if (report.attacker.loots.length > 0) {
+    if (report.attacker.loots && report.attacker.loots.length > 0) {
       await this.resourceService.updateLoots(usersConfigId, 'sub', report.attacker.loots);
     }
 
@@ -251,10 +251,13 @@ export class VillageReportService {
     }
 
     //reduce the defender's captives
-    if (report.attacker.captives.length > 0 || report.defender.captives.length > 0) {
+    if (
+      (report.attacker.captives && report.attacker.captives.length > 0) ||
+      (report.defender.captives && report.defender.captives.length > 0)
+    ) {
       const _result = await this.peopleService.updateCaptives(village.id, {
-        add: report.defender.captives,
-        sub: report.attacker.captives,
+        add: report.defender.captives || [],
+        sub: report.attacker.captives || [],
       });
       if (!_result) {
         //TODO: handle it
@@ -265,8 +268,8 @@ export class VillageReportService {
     //reduce the defender's dead
     const peopleDeads: { release: number; dead: number; captives: number; peopleId: number }[] = village.people.map(
       (p) => {
-        const dead = report.defender!.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
-        const captives = report.defender!.captives.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        const dead = report.defender?.dead?.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        const captives = report.defender?.captives?.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
         return {
           release: 0,
           dead: dead,
@@ -275,7 +278,7 @@ export class VillageReportService {
         };
       }
     );
-    await this.peopleService.releasePeople(village.id, peopleDeads);
+    await this.peopleService.releasePeople(village.id, village.people, peopleDeads);
   }
 
   /**
@@ -285,7 +288,7 @@ export class VillageReportService {
    */
   async claimAttacker(usersConfigId: number, report: BattleReportDetails) {
     //get related people
-    const peopleInvolved = await this.peopleService.findAndFilter(
+    const peopleInvolved = await this.peopleService.findByIdsWithoutCache(
       report.srcVillageId,
       report.peopleInvolved.map((x) => x.peopleId)
     );
@@ -299,23 +302,23 @@ export class VillageReportService {
     const peopleBlocks: { release: number; dead: number; captives: number; peopleId: number }[] = peopleInvolved.map(
       (p) => {
         const involved = report.peopleInvolved.find((x) => x.peopleId === p.id);
-        const dead = report.attacker.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
-        const captives = report.attacker.captives.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        const dead = report.attacker.dead?.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
+        const captives = report.attacker.captives?.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
         return {
-          release: involved!.num,
+          release: involved?.num ?? 0,
           dead: dead,
           captives: captives,
           peopleId: p.id,
         };
       }
     );
-    await this.peopleService.releasePeople(report.srcVillageId, peopleBlocks);
+    await this.peopleService.releasePeople(report.srcVillageId, peopleInvolved, peopleBlocks);
 
     //add the captives to the winner
-    if (report.attacker.captives.length > 0) {
+    if (report.attacker.captives && report.attacker.captives.length > 0) {
       const _result = await this.peopleService.updateCaptives(report.srcVillageId, {
-        add: report.attacker.captives,
-        sub: report.defender.captives,
+        add: report.attacker.captives || [],
+        sub: report.defender.captives || [],
       });
       if (!_result) {
         //TODO: handle it
@@ -324,12 +327,12 @@ export class VillageReportService {
     }
 
     //add the coins to the winner
-    if (report.attacker.coins > 0) {
+    if (report.attacker.coins && report.attacker.coins > 0) {
       await this.coinService.updateAmount(usersConfigId, 'add', report.attacker.coins);
     }
 
     //add the resource to the winner
-    if (report.attacker.loots.length > 0) {
+    if (report.attacker.loots && report.attacker.loots.length > 0) {
       await this.resourceService.updateLoots(usersConfigId, 'add', report.attacker.loots);
     }
   }

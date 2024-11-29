@@ -52,9 +52,17 @@ export class PeopleService {
   /**
    *
    */
-  async findAndFilter(vilId: number, peopleIds: number[]): Promise<People[]> {
-    const people = await this.findAll(vilId);
-    return people.filter((x) => peopleIds.includes(x.id));
+  // async findAndFilter(vilId: number, peopleIds: number[]): Promise<People[]> {
+  //   const people = await this.findAll(vilId);
+  //   return people.filter((x) => peopleIds.includes(x.id));
+  // }
+  findByIdsWithoutCache(vilId: number, peopleIds: number[]): Promise<People[]> {
+    return this.prisma.people.findMany({
+      where: {
+        villageId: vilId,
+        id: { in: peopleIds },
+      },
+    });
   }
 
   /**
@@ -208,12 +216,13 @@ export class PeopleService {
    */
   async releasePeople(
     vilId: number,
+    peopleInvolved: People[],
     peopleBlocks: { release: number; dead: number; captives: number; peopleId: number }[]
   ): Promise<void> {
-    const allPeople = await this.findAll(vilId);
+    // const allPeople = await this.findAll(vilId);
     const updatePromises = peopleBlocks
       .map((pb: { release: number; dead: number; captives: number; peopleId: number }) => {
-        const target = allPeople.find((p) => p.id === pb.peopleId);
+        const target = peopleInvolved.find((p) => p.id === pb.peopleId);
         if (!target) return undefined;
 
         const newBlock = target.block - pb.release;

@@ -140,30 +140,28 @@ export class TileReportService {
    *
    * @param {BattleReportDetails} report - The details of the village attack.
    */
-  async claimAttacker(usersConfigId: number, report: BattleReportDetails) {
-    //get related people
-    const peopleInvolved = await this.peopleService.findAndFilter(
-      report.srcVillageId,
-      report.peopleInvolved.map((x) => x.peopleId)
-    );
+  async claimAttacker(usersConfigId: number, report: BattleReportDetails): Promise<void> {
+    // Get related people
+    const peopleIds = report.peopleInvolved.map((x) => x.peopleId);
+    const peopleInvolved = await this.peopleService.findByIdsWithoutCache(report.srcVillageId, peopleIds);
 
-    //release the available blocked people and apply dead
-    const peopleBlocks: { release: number; dead: number; captives: number; peopleId: number }[] = peopleInvolved.map(
-      (p) => {
-        const involved = report.peopleInvolved.find((x) => x.peopleId === p.id);
-        const dead = report.attacker.dead.find((x) => x.peopleTypeId === p.peopleTypesId)?.num || 0;
-        return {
-          release: involved!.num,
-          dead: dead,
-          captives: 0,
-          peopleId: p.id,
-        };
-      }
-    );
-    await this.peopleService.releasePeople(report.srcVillageId, peopleBlocks);
+    // Process and release people blocks
+    const peopleBlocks = peopleInvolved.map((person) => {
+      const involved = report.peopleInvolved.find((x) => x.peopleId === person.id);
+      const dead = report.attacker.dead?.find((x) => x.peopleTypeId === person.peopleTypesId)?.num || 0;
 
-    //add the coins to the winner
-    if (report.attacker.coins > 0) {
+      return {
+        release: involved?.num || 0,
+        dead,
+        captives: 0,
+        peopleId: person.id,
+      };
+    });
+
+    await this.peopleService.releasePeople(report.srcVillageId, peopleInvolved, peopleBlocks);
+
+    // Add coins to the winner
+    if (report.attacker.coins && report.attacker.coins > 0) {
       await this.coinService.updateAmount(usersConfigId, 'add', report.attacker.coins);
     }
   }

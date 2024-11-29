@@ -35,15 +35,15 @@ export class Address {
 }
 
 export class Attacker {
-  coins: number;
-  loots: LootItem[];
-  captives: CapturedPerson[];
-  dead: DeadPerson[];
+  coins?: number;
+  loots?: LootItem[];
+  captives?: CapturedPerson[];
+  dead?: DeadPerson[];
 }
 
 export class Defender {
-  captives: CapturedPerson[];
-  dead: DeadPerson[];
+  captives?: CapturedPerson[];
+  dead?: DeadPerson[];
 }
 
 export class BattleReportDetails {

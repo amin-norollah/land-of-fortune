@@ -68,7 +68,7 @@ export class AiHelperService {
 
     if (!user) {
       //if not in cache, fetch from the database
-      user = await this.userService.findByTelegramId('0');
+      user = await this.userService.findByEmail('ai@go.co');
       if (!user) {
         user = await this.initialUser();
       }
