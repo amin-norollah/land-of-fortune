@@ -125,12 +125,12 @@ export class TileReportService {
       //tile updated
       await this.mapBlocksService.updateBlockTiles(address.mapId, address.blockCo, rowTiles.targetBlock.tiles);
 
-      //claim battle results
-      await this.claimAttacker(attack.srcUserConfigId, report);
-
       //level progress in src user
       await this.usersConfigService.levelProgress({ userConfigId: attack.srcUserConfigId }, 10);
     }
+
+    //claim battle results
+    await this.claimAttacker(attack.srcUserConfigId, report);
 
     return report;
   }
