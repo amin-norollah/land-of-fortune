@@ -56,6 +56,7 @@ services:
 
     networks:
       - internal-network
+      - shared-network
     restart: unless-stopped
     deploy:
       resources:
@@ -70,6 +71,8 @@ services:
 networks:
   internal-network:
     driver: bridge
+  shared-network:
+    external: true
 
 volumes:
   pgdata:

@@ -133,7 +133,7 @@ export class PeopleService {
   /**
    *
    */
-  async createPeople(vilId: number, peopleType: PeopleTypes[], isCapital: boolean = false): Promise<People[]> {
+  async createPeople(vilId: number, peopleType: PeopleTypes[], isCapital = false): Promise<People[]> {
     let _peopleTypes: PeopleTypes[] = peopleType;
 
     if (!isCapital) {

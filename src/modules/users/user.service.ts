@@ -21,7 +21,7 @@ export class UsersService {
   /**
    *  Find a user by their ID
    */
-  async findById(id: string, firstCache: boolean = true): Promise<UserWithAuthToken | null> {
+  async findById(id: string, firstCache = true): Promise<UserWithAuthToken | null> {
     //define cache key
     const cacheKey = `user-${id}`;
 

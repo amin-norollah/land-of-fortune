@@ -193,3 +193,6 @@ sudo systemctl restart fail2ban
 # Copy code
 # ssh -p 2222 your_user@your_server_ip
 # This ensures that you can still access the server using the new port.
+
+##########
+# install mongodb
