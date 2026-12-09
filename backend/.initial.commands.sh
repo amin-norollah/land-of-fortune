@@ -27,8 +27,8 @@ sudo nginx -t
 sudo systemctl reload nginx
 
 ##NOTE: DB
-# connect to db (pass: REDACTED_DB_PASSWORD)
-psql -h postgresql -p 5432 -U REDACTED_DB_USER -d lof_main
+# connect to db (password: see your env file)
+psql -h postgresql -p 5432 -U "$POSTGRES_USER" -d lof_main
 #db list
 \l
 #db connect
@@ -40,16 +40,16 @@ SELECT * FROM User LIMIT 10;
 # exit psql
 \q
 # drop the db
-psql -h postgresql -p 5432 -U REDACTED_DB_USER -d postgres -c "DROP DATABASE lof_main WITH (FORCE);"
+psql -h postgresql -p 5432 -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE lof_main WITH (FORCE);"
 
 ## redis
 #TODO: reset each time db changes
 # in redis container
-redis-cli -h localhost -p 6379 -a REDACTED_REDIS_PASSWORD
+redis-cli -h localhost -p 6379 -a "$REDIS_PASSWORD"
 # flush data
 FLUSHALL
 # or
-sudo npx redis-cli --auth REDACTED_REDIS_PASSWORD FLUSHALL
+sudo npx redis-cli --auth "$REDIS_PASSWORD" FLUSHALL
 #reset container
 sudo docker restart redis-db
 

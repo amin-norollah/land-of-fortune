@@ -1,0 +1,4 @@
+[submodule "frontend"]
+	path = frontend
+	url = https://github.com/amin-norollah/land-of-fortune-web.git
+	branch = master
