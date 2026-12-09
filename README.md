@@ -16,6 +16,12 @@ all from a chat app, with no install.
 
 </div>
 
+> [!WARNING]
+> **This repository is no longer maintained.** It holds the original core of Land of Fortune and is
+> kept public as-is for reference. The live version of the game is built from a private repository,
+> an upgraded version of this project. Changes made there are not published here, and issues and pull
+> requests in this repository will not be answered.
+
 > **The story continues in [Kinhold](https://toyfox.app/en/apps/kinhold/).** Land of Fortune was our
 > first take on a living kingdom. Kinhold is the next version of that idea and goes much further:
 > instead of tapping through menus, you play a character in the world, rescue ducklings from fox
@@ -145,8 +151,8 @@ Details, configuration and gotchas live in the two component READMEs:
 
 ## Make it yours
 
-The original game is retired: its servers, domains, Telegram bot and social channels are gone and
-every key it used has expired. Everything project-specific in the code is now a placeholder you can
+This public core carries none of the live game's servers, domains, Telegram bot, social channels or
+keys. Everything project-specific in the code is now a placeholder you can
 search for and replace with your own:
 
 | Placeholder | Where | Replace with |
@@ -163,13 +169,11 @@ You only need the ones for the features you use: playing locally with email sign
 
 ## Project status
 
-Land of Fortune is no longer running. The code is published as-is for anyone who wants to learn
-from it, run their own world or build on it. Ideas that were on the roadmap and are open for
-contributors:
+This repository is the original core of Land of Fortune and is no longer supported. Development
+continues in a private repository that builds on this code; nothing from it is published here.
 
-- Alliances (the `squad` module exists in the backend but is not wired into the app yet)
-- TON blockchain integration for the in-game coin
-- More buildings, units and map features
+The code stays here as-is under the MIT license for anyone who wants to learn from it, run their own
+world or fork it and build on it.
 
 ## License
 
