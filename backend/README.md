@@ -3,6 +3,9 @@
 The game server behind [Land of Fortune](../README.md). A NestJS API that owns the world, the
 economy and the war: every village, tile, coin and battle lives here.
 
+> Its successor, [Kinhold](https://toyfox.app/en/apps/kinhold/), takes the idea much further. See
+> the [main README](../README.md).
+
 **At a glance:** 44 REST endpoints · 40 Prisma models · 16 feature modules · 7 scheduled jobs ·
 protobuf for map and battle data · Redis cache in front of PostgreSQL.
 
@@ -134,7 +137,11 @@ Everything comes from `.nofoz.env` (see [`.nofoz.env.example`](.nofoz.env.exampl
   share, AI strength and trap limits
 
 `NODE_ENV=development` turns off the Telegram bot and turns on Swagger and open CORS. In production,
-CORS is limited to the game's own domains in `src/main.ts`.
+CORS is limited to the domains listed in `src/main.ts`.
+
+The original servers, domains, bot and keys are retired, so every project-specific value in the
+code (domains, bot link, social links) is a placeholder. The full list, with where to change each
+one, is in [Make it yours](../README.md#make-it-yours).
 
 ## Deployment
 
@@ -152,7 +159,7 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) deploys on every push t
 `backend/` to the server over SSH, writes secrets into the env file and rebuilds the containers. It
 needs these repository secrets and variables: `SSH_PRIVATE_KEY`, `SSH_USER`, `SSH_HOST`,
 `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `REFRESH_TOKEN_SECRET`, `TELEGRAM_TOKEN`,
-`REDIS_PASSWORD`, and the variables `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
+`REDIS_PASSWORD`, and the variables `SSH_PORT`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
 `JWT_EXPIRATION_TIME`, `REFRESH_TOKEN_EXPIRATION_TIME`, `REFRESH_TOKEN_EXPIRATION_SPAN`,
 `GOOGLE_CLIENT_ID`. Forks without these secrets should disable the workflow.
 

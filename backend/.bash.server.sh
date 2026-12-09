@@ -73,11 +73,11 @@ sudo systemctl start nginx
 sudo systemctl enable nginx
 sudo ufw allow 'Nginx Full'
 # creating reserve proxy for subdomains
-sudo nano /etc/nginx/sites-available/api.fortunehunters.org
+sudo nano /etc/nginx/sites-available/api.example.com
 #copy following and press ctrl+o
 # server {
 #     listen 80;
-#     server_name api.fortunehunters.org;
+#     server_name api.example.com;
 
 #     location / {
 #         proxy_pass http://localhost:3000;
@@ -103,11 +103,11 @@ sudo nano /etc/nginx/sites-available/api.fortunehunters.org
 #     }
 # }
 
-sudo ln -s /etc/nginx/sites-available/api.fortunehunters.org /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/api.example.com /etc/nginx/sites-enabled/
 
 # Secure the Subdomain with SSL
 sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d api.fortunehunters.org
+sudo certbot --nginx -d api.example.com
 
 # ncdu is a lightweight, command-line disk usage analyzer.
 sudo apt install ncdu

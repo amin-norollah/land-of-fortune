@@ -33,10 +33,10 @@ jobs:
         working-directory: backend
         run: |
           echo "❗ Copying new files to the server... ❗"
-          scp -r -o StrictHostKeyChecking=no -P 1045 * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/
+          scp -r -o StrictHostKeyChecking=no -P ${{ vars.SSH_PORT }} * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/
 
           echo "❗ Removing old files and building application... ❗"
-          ssh -o StrictHostKeyChecking=no -p 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
+          ssh -o StrictHostKeyChecking=no -p ${{ vars.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             echo "--------------------------------------------"
             echo "⚠️ Removing old files from /var/www/psycho-realm... ⚠️"
             sudo rm -rf /var/www/psycho-realm/*
@@ -102,7 +102,7 @@ jobs:
 
       - name: Deploy to server
         run: |
-          ssh -o StrictHostKeyChecking=no -p 1045 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
+          ssh -o StrictHostKeyChecking=no -p ${{ vars.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             cd /var/www/psycho-realm
 
             echo "--------------------------------------------"
@@ -113,10 +113,10 @@ jobs:
             echo "⚠️ Updating server environment variables ⚠️"
 
             # Append environment variables directly to the docker.env file
-            echo "DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/lof_main" >> docker.env
+            echo "DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/${POSTGRES_DB}" >> docker.env
             sudo echo "POSTGRES_USER=${POSTGRES_USER}" >> docker.env
             sudo echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}" >> docker.env
-            sudo echo "POSTGRES_DB=lof_main" >> docker.env
+            sudo echo "POSTGRES_DB=${POSTGRES_DB}" >> docker.env
             sudo echo "JWT_SECRET=${JWT_SECRET}" >> docker.env
             sudo echo "JWT_EXPIRATION_TIME=${JWT_EXPIRATION_TIME}" >> docker.env
             sudo echo "REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}" >> docker.env

@@ -16,6 +16,12 @@ all from a chat app, with no install.
 
 </div>
 
+> **The story continues in [Kinhold](https://toyfox.app/en/apps/kinhold/).** Land of Fortune was our
+> first take on a living kingdom. Kinhold is the next version of that idea and goes much further:
+> instead of tapping through menus, you play a character in the world, rescue ducklings from fox
+> camps and lead them home, then watch the animals build, research, marry and rule a kingdom of their
+> own while you guide their Leader. It is an Android game in active development.
+
 ---
 
 <p align="center">
@@ -130,17 +136,35 @@ npm install
 npm start                  # http://localhost:4200
 ```
 
-Heads-up: outside Telegram, the dev build signs in with sample Telegram users that only validate
-against the original bot token. To register with email against your local API, follow
+Heads-up: outside Telegram, the dev build signs in with sample Telegram users whose data is only a
+placeholder. To register with email against your local API, follow
 [Signing in locally](frontend/README.md#signing-in-locally).
 
 Details, configuration and gotchas live in the two component READMEs:
 [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
 
+## Make it yours
+
+The original game is retired: its servers, domains, Telegram bot and social channels are gone and
+every key it used has expired. Everything project-specific in the code is now a placeholder you can
+search for and replace with your own:
+
+| Placeholder | Where | Replace with |
+|---|---|---|
+| `api.example.com`, `app.example.com` | `backend/src/main.ts` (CORS), `backend/nginx.conf`, `frontend/src/environments/environment.prod.ts`, frontend `nginx*.conf` | Your API and app domains |
+| `https://t.me/your_bot/your_app` | `frontend/src/environments/*.ts`, `backend/src/modules/telegram-bot/telegram-bot.service.ts` | Your Telegram bot and Mini App link |
+| `YOUR_GOOGLE_CLIENT_ID` | `frontend/src/environments/*.ts`, plus `GOOGLE_CLIENT_ID` in `backend/.nofoz.env` | Your Google OAuth client ID |
+| `your-channel`, `your_account`, `your_channel` | `backend/prisma/seed.ts` (social tasks) | Your YouTube, X and Telegram channels |
+| `REPLACE_WITH_HASH_SIGNED_BY_YOUR_BOT` | `frontend/src/app/pages/login/login.component.ts` (dev sign-in) | Telegram `initData` signed by your bot |
+| `change-me`, `lof` passwords | `backend/.nofoz.env.example` | Your own secrets |
+| `vars.SSH_PORT` and other secrets | `.github/workflows/ci.yml` in both repos | Your server's repository secrets and variables |
+
+You only need the ones for the features you use: playing locally with email sign-in needs none of them.
+
 ## Project status
 
-The public servers are currently offline and the code is published as-is for anyone who wants to
-learn from it, run their own world or build on it. Ideas that were on the roadmap and are open for
+Land of Fortune is no longer running. The code is published as-is for anyone who wants to learn
+from it, run their own world or build on it. Ideas that were on the roadmap and are open for
 contributors:
 
 - Alliances (the `squad` module exists in the backend but is not wired into the app yet)

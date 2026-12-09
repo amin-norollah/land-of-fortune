@@ -56,15 +56,15 @@ export class TelegramBotService {
   private async sendExistingUserMessage(chatId: number) {
     await this.bot.sendMessage(
       chatId,
-      "👑 Welcome back, Commander! 👑\n\nIt's time to continue your adventure in the Land of Fortune! Strengthen your empire, strategize, and expand your territories.\n\nDon't forget: the real-world rewards are waiting for those who conquer the land!\n\nReturn to the battlefield and make your mark today:\nhttps://t.me/fortune_hunters_bot/lof"
+      "👑 Welcome back, Commander! 👑\n\nIt's time to continue your adventure in the Land of Fortune! Strengthen your empire, strategize, and expand your territories.\n\nDon't forget: the real-world rewards are waiting for those who conquer the land!\n\nReturn to the battlefield and make your mark today:\nhttps://t.me/your_bot/your_app"
     );
   }
 
   private async sendWelcomeMessage(chatId: number, newMemberName: string) {
-    // address: https://t.me/fortune_hunters_bot/lof
+    // address: https://t.me/your_bot/your_app
     await this.bot.sendMessage(
       chatId,
-      `🌟 Welcome, ${newMemberName}, to Land of Fortune! 🌟\n\nLand of Fortune is a browser-based Massively Multiplayer Online Game(MMOG) where you can create and grow your own virtual empire while earning cryptocurrency powered by the TON blockchain. Connect your in-game progress to real-world rewards seamlessly.\n\nPlay easily through Telegram with engaging and addictive gameplay that will keep you hooked!\n\nJoin the Land of Fortune community and start building your empire today!\n\nhttps://t.me/fortune_hunters_bot/lof`
+      `🌟 Welcome, ${newMemberName}, to Land of Fortune! 🌟\n\nLand of Fortune is a browser-based Massively Multiplayer Online Game(MMOG) where you can create and grow your own virtual empire while earning cryptocurrency powered by the TON blockchain. Connect your in-game progress to real-world rewards seamlessly.\n\nPlay easily through Telegram with engaging and addictive gameplay that will keep you hooked!\n\nJoin the Land of Fortune community and start building your empire today!\n\nhttps://t.me/your_bot/your_app`
     );
   }
 }

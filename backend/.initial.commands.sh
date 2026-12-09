@@ -22,17 +22,17 @@ sudo docker logs psycho-realm-web_api-1
 sudo docker system prune -af --volumes
 
 # add new nginx config to site enable
-sudo ln -s /etc/nginx/sites-available/app.fortunehunters.org /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/app.example.com /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
 
 ##NOTE: DB
 # connect to db (password: see your env file)
-psql -h postgresql -p 5432 -U "$POSTGRES_USER" -d lof_main
+psql -h postgresql -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 #db list
 \l
 #db connect
-\c lof_main
+\c your_db_name
 # table list
 \dt
 # table select
@@ -40,7 +40,7 @@ SELECT * FROM User LIMIT 10;
 # exit psql
 \q
 # drop the db
-psql -h postgresql -p 5432 -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE lof_main WITH (FORCE);"
+psql -h postgresql -p 5432 -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE your_db_name WITH (FORCE);"
 
 ## redis
 #TODO: reset each time db changes

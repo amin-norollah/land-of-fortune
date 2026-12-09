@@ -28,7 +28,7 @@ async function bootstrap() {
     });
   } else {
     app.enableCors({
-      origin: ['https://api.fortunehunters.org', 'https://app.fortunehunters.org'],
+      origin: ['https://api.example.com', 'https://app.example.com'],
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
       credentials: true,
     });
