@@ -89,7 +89,7 @@ The whole interface is translated into **12 languages**, including right-to-left
 
 ## Performance
 
-Measured on a single Node.js process on a developer laptop (AMD Ryzen 7 5800H, Windows 11), with
+Measured on a single Node.js process on a developer laptop, with
 PostgreSQL and Redis in Docker, 50 concurrent clients for 20 seconds each:
 
 | Endpoint | What it does | Throughput | p50 | p99 | Errors |
