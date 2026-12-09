@@ -13,9 +13,7 @@ RUN npm ci
 # Copy
 COPY . .
 
-# Copy the .env file and set permissions
-COPY .nofoz.env /usr/pr_backend/.nofoz.env
-RUN chown node:node /usr/pr_backend/.nofoz.env
+# Environment comes from docker-compose (env_file: .env), never baked into the image
 RUN chown node:node /usr/pr_backend/prisma
 RUN chown node:node /usr/pr_backend/src
 

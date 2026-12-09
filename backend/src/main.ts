@@ -11,7 +11,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { WhitelistMiddleware } from './shared/middlewares/whitelist.middleware';
 
 //load environment variables from another env
-dotenv.config({ path: '.nofoz.env' });
+dotenv.config({ path: '.env' });
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);

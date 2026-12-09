@@ -97,9 +97,9 @@ Requirements: **Node.js 20**, PostgreSQL, Redis (Docker is the easy way to get b
 docker run -d --name lof-pg -e POSTGRES_USER=lof -e POSTGRES_PASSWORD=lof -e POSTGRES_DB=lof -p 5432:5432 postgres:17
 docker run -d --name lof-redis -p 6379:6379 redis:7.4 redis-server --requirepass lof
 
-cp .nofoz.env.example .nofoz.env
+cp .env.example .env
 npm install
-npx dotenv -e .nofoz.env -- npx prisma migrate deploy
+npx dotenv -e .env -- npx prisma migrate deploy
 npm run prisma:generate
 npm run prisma:seed        # game rules, map, tasks: everything the game needs to start
 npm run start:dev
@@ -128,7 +128,7 @@ gives each a village. Sign-up is rate limited to 5 per minute, so expect it to p
 
 ### Configuration
 
-Everything comes from `.nofoz.env` (see [`.nofoz.env.example`](.nofoz.env.example) for every key):
+Everything comes from `.env` (see [`.env.example`](.env.example) for every key):
 
 - **Core:** `NODE_ENV`, `SERVER_PORT`, `DATABASE_URL`
 - **Auth:** `JWT_*`, `REFRESH_TOKEN_*`, `TELEGRAM_TOKEN`, `GOOGLE_CLIENT_ID`
@@ -156,15 +156,13 @@ npm run docker-compose:build && npm run docker-compose:up
 `nginx.conf` is the reverse proxy we used in front of it.
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) deploys on every push to `master`: it copies
-`backend/` to the server over SSH, writes secrets into the env file and rebuilds the containers. It
+`backend/` to the server over SSH, appends the secrets to `.env.production` (the non-secret
+production settings), saves it as `.env` and rebuilds the containers. It
 needs these repository secrets and variables: `SSH_PRIVATE_KEY`, `SSH_USER`, `SSH_HOST`,
 `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `REFRESH_TOKEN_SECRET`, `TELEGRAM_TOKEN`,
 `REDIS_PASSWORD`, and the variables `SSH_PORT`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
 `JWT_EXPIRATION_TIME`, `REFRESH_TOKEN_EXPIRATION_TIME`, `REFRESH_TOKEN_EXPIRATION_SPAN`,
 `GOOGLE_CLIENT_ID`. Forks without these secrets should disable the workflow.
-
-`.bash.server.sh` and `.initial.commands.sh` are our notes for preparing a fresh Ubuntu VPS
-(Docker, firewall, SSH).
 
 ## Good to know
 

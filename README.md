@@ -123,9 +123,9 @@ docker run -d --name lof-redis -p 6379:6379 redis:7.4 redis-server --requirepass
 
 # 2. Backend
 cd backend
-cp .nofoz.env.example .nofoz.env
+cp .env.example .env
 npm install
-npx dotenv -e .nofoz.env -- npx prisma migrate deploy
+npx dotenv -e .env -- npx prisma migrate deploy
 npm run prisma:generate
 npm run prisma:seed
 npm run start:dev          # API on http://localhost:3000, Swagger on /swagger
@@ -153,10 +153,10 @@ search for and replace with your own:
 |---|---|---|
 | `api.example.com`, `app.example.com` | `backend/src/main.ts` (CORS), `backend/nginx.conf`, `frontend/src/environments/environment.prod.ts`, frontend `nginx*.conf` | Your API and app domains |
 | `https://t.me/your_bot/your_app` | `frontend/src/environments/*.ts`, `backend/src/modules/telegram-bot/telegram-bot.service.ts` | Your Telegram bot and Mini App link |
-| `YOUR_GOOGLE_CLIENT_ID` | `frontend/src/environments/*.ts`, plus `GOOGLE_CLIENT_ID` in `backend/.nofoz.env` | Your Google OAuth client ID |
+| `YOUR_GOOGLE_CLIENT_ID` | `frontend/src/environments/*.ts`, plus `GOOGLE_CLIENT_ID` in `backend/.env` | Your Google OAuth client ID |
 | `your-channel`, `your_account`, `your_channel` | `backend/prisma/seed.ts` (social tasks) | Your YouTube, X and Telegram channels |
 | `REPLACE_WITH_HASH_SIGNED_BY_YOUR_BOT` | `frontend/src/app/pages/login/login.component.ts` (dev sign-in) | Telegram `initData` signed by your bot |
-| `change-me`, `lof` passwords | `backend/.nofoz.env.example` | Your own secrets |
+| `change-me`, `lof` passwords | `backend/.env.example` | Your own secrets |
 | `vars.SSH_PORT` and other secrets | `.github/workflows/ci.yml` in both repos | Your server's repository secrets and variables |
 
 You only need the ones for the features you use: playing locally with email sign-in needs none of them.

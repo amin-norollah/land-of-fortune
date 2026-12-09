@@ -8,7 +8,7 @@ services:
     ports:
       - '3000:3000'
     env_file:
-      - .nofoz.env
+      - .env
     networks:
       - internal-network
     restart: unless-stopped
@@ -28,7 +28,7 @@ services:
     ports:
       - '127.0.0.1:6379:6379'
     env_file:
-      - .nofoz.env
+      - .env
     command: redis-server --save 20 1 --loglevel warning --requirepass "$REDIS_PASSWORD"
     networks:
       - internal-network
@@ -50,7 +50,7 @@ services:
     ports:
       - '5432:5432'
     env_file:
-      - .nofoz.env
+      - .env
     volumes:
       - pgdata:/var/lib/postgresql/data
 

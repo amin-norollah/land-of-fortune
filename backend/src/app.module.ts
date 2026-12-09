@@ -25,7 +25,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     AuthModule,
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.nofoz.env',
+      envFilePath: '.env',
     }),
     CacheModule,
     UsersModule,
